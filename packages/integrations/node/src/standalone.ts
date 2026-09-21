@@ -83,6 +83,7 @@ function addShutdownHandlers(
 
 	const finish = async () => {
 		await server.closed();
+		logger.info('Shutdown complete.');
 		if (options.shutdown.exit) {
 			process.exit(0);
 		}
