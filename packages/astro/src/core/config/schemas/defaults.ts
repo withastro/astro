@@ -62,6 +62,7 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		redirectPage: false,
 		parallelPrerender: false,
 		collectionStorage: 'single-file',
+		collectionMetadata: false,
 	},
 } satisfies AstroUserConfig & {
 	server: { open: boolean };
