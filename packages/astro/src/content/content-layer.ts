@@ -7,6 +7,7 @@ import type { FSWatcher } from 'vite';
 import xxhash from 'xxhash-wasm';
 import type * as z from 'zod/v4';
 import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
+import { normalizeEntrypoint } from '../core/entrypoint.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { ContentEntryType, RefreshContentOptions } from '../types/public/content.js';
@@ -17,6 +18,7 @@ import {
 	COLLECTIONS_METADATA_FILE,
 	CONTENT_LAYER_TYPE,
 	MODULES_IMPORTS_FILE,
+	STORED_COLLECTIONS_FILE,
 } from './consts.js';
 import type { RenderedContent } from './data-store.js';
 import type { LoaderContext, RenderMarkdownOptions } from './loaders/types.js';
@@ -25,6 +27,13 @@ import { writeFileAtomic } from './data-store-writer.js';
 import { runHookCollectionsResolved } from '../integrations/hooks.js';
 import { type AnyCollectionMetadata, getCollectionsMetadata } from './metadata.js';
 import type { MutableDataStore } from './mutable-data-store.js';
+import type { CollectionStorageDescriptor } from './storage.js';
+import {
+	createDriverLoader,
+	type LoadCollectionStorageDriver,
+	type NormalizedStorageDescriptor,
+	writeStoredCollections,
+} from './storage-sync.js';
 import {
 	type ContentObservable,
 	getEntryConfigByExtMap,
@@ -41,6 +50,13 @@ export interface ContentLayerOptions {
 	logger: AstroLogger;
 	watcher?: FSWatcher;
 	contentConfigObserver?: ContentObservable;
+	/** Creates the driver of collections with a storage driver. Defaults to importing the entrypoint of their descriptor. */
+	loadStorageDriver?: LoadCollectionStorageDriver;
+	/**
+	 * Whether syncs write the collections with a storage driver. `astro sync` doesn't, as nothing
+	 * reads what it would write: builds and dev servers write their own snapshots. Defaults to `true`.
+	 */
+	writesStoredCollections?: boolean;
 }
 
 type CollectionLoader<TData> = () =>
@@ -63,6 +79,8 @@ export class ContentLayer {
 	#lastResolvedConfigDigest?: string;
 	/** The metadata of each build-time collection, when `experimental.collectionMetadata` is enabled. */
 	#collectionsMetadata = new Map<string, AnyCollectionMetadata>();
+	#loadStorageDriver: LoadCollectionStorageDriver;
+	#writesStoredCollections: boolean;
 
 	#queue: PQueue;
 
@@ -72,8 +90,12 @@ export class ContentLayer {
 		store,
 		watcher,
 		contentConfigObserver = globalContentConfigObserver,
+		loadStorageDriver,
+		writesStoredCollections = true,
 	}: ContentLayerOptions) {
 		this.#logger = logger;
+		this.#loadStorageDriver = loadStorageDriver ?? createDriverLoader();
+		this.#writesStoredCollections = writesStoredCollections;
 		this.#store = store;
 		this.#settings = settings;
 		this.#contentConfigObserver = contentConfigObserver;
@@ -390,6 +412,9 @@ export class ContentLayer {
 		this.#validateReferences(contentConfig.config.collections, logger);
 		await fs.mkdir(this.#settings.config.cacheDir, { recursive: true });
 		await fs.mkdir(this.#settings.dotAstroDir, { recursive: true });
+		if (this.#writesStoredCollections) {
+			await this.#writeStoredCollections(contentConfig.config.collections);
+		}
 		const assetImportsFile = new URL(ASSET_IMPORTS_FILE, this.#settings.dotAstroDir);
 		await this.#store.writeAssetImports(assetImportsFile);
 		const modulesImportsFile = new URL(MODULES_IMPORTS_FILE, this.#settings.dotAstroDir);
@@ -457,6 +482,38 @@ export class ContentLayer {
 		);
 		// Unchanged files are not written, so development doesn't recompile modules for nothing
 		await writeFileAtomic(file, JSON.stringify(files));
+	}
+
+	/**
+	 * Writes the collections that have a storage driver to a new snapshot, and records where
+	 * they were written for the build. Removes the record when no collection has a driver.
+	 */
+	async #writeStoredCollections(
+		collections: Record<string, { type?: string; storage?: CollectionStorageDescriptor }>,
+	) {
+		const manifestFile = new URL(STORED_COLLECTIONS_FILE, this.#settings.dotAstroDir);
+		const stored = new Map<string, NormalizedStorageDescriptor>();
+		for (const [name, collection] of Object.entries(collections)) {
+			if (collection.storage) {
+				stored.set(name, {
+					...collection.storage,
+					entrypoint: normalizeEntrypoint(
+						collection.storage.entrypoint,
+						this.#settings.config.root,
+					),
+				});
+			}
+		}
+		if (stored.size === 0) {
+			await fs.rm(manifestFile, { force: true });
+			return;
+		}
+		const manifest = await writeStoredCollections({
+			collections: stored,
+			readEntries: (name) => this.#store.values(name),
+			loadDriver: this.#loadStorageDriver,
+		});
+		await fs.writeFile(manifestFile, JSON.stringify(manifest));
 	}
 
 	/**
