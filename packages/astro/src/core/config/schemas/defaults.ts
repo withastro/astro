@@ -65,6 +65,7 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		parallelPrerender: false,
 		collectionStorage: 'single-file',
 		collectionMetadata: false,
+		collectionStorageDrivers: false,
 	},
 } satisfies AstroUserConfig & {
 	server: { open: boolean };

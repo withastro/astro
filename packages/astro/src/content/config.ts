@@ -8,6 +8,7 @@ import {
 import { CONTENT_LAYER_TYPE, LIVE_CONTENT_TYPE } from './consts.js';
 import type { LiveLoader, Loader } from './loaders/types.js';
 import type { CollectionDescriptors } from './metadata.js';
+import type { CollectionStorageDescriptor } from './storage.js';
 
 function getImporterFilename() {
 	// Find the first line in the stack trace that doesn't include 'defineCollection' or 'getImporterFilename'
@@ -101,6 +102,11 @@ type ContentLayerConfig<
 	 * They override the descriptors of the loader with the same key.
 	 */
 	descriptors?: TDescriptors;
+	/**
+	 * Keeps the collection's entries in a storage driver instead of the data store bundled
+	 * with the site. Requires `experimental.collectionStorageDrivers`.
+	 */
+	storage?: CollectionStorageDescriptor;
 };
 
 type DataCollectionConfig<S extends BaseSchema> = {
