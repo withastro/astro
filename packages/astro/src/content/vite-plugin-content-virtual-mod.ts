@@ -32,6 +32,7 @@ import {
 	RESOLVED_DATA_STORE_CHUNK_VIRTUAL_ID_SUFFIX,
 	RESOLVED_DATA_STORE_VIRTUAL_ID,
 	RESOLVED_VIRTUAL_MODULE_ID,
+	STORED_COLLECTIONS_FILE,
 	VIRTUAL_MODULE_ID,
 } from './consts.js';
 import type { MutableDataStore } from './mutable-data-store.js';
@@ -78,8 +79,13 @@ function invalidateDataStore(viteServer: ViteDevServer, { notifyClient = true } 
 		const environment = viteServer.environments[name];
 		if (!environment) continue;
 
-		// The collections metadata module is written by each sync, along with the data store
-		for (const id of [RESOLVED_DATA_STORE_VIRTUAL_ID, RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID]) {
+		// Each sync writes the collections metadata module along with the data store, and the
+		// storage drivers module carries the snapshot of the collections with a storage driver
+		for (const id of [
+			RESOLVED_DATA_STORE_VIRTUAL_ID,
+			RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID,
+			RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID,
+		]) {
 			const module = environment.moduleGraph.getModuleById(id);
 			if (module) {
 				// Pass `true` to mark this as HMR invalidation so Vite drops cached SSR results.
@@ -204,6 +210,9 @@ export function astroContentVirtualModPlugin({
 				devServer.watcher.add(assetImportsPath);
 				devServer.watcher.add(
 					fileURLToPath(new URL(COLLECTIONS_METADATA_FILE, settings.dotAstroDir)),
+				);
+				devServer.watcher.add(
+					fileURLToPath(new URL(STORED_COLLECTIONS_FILE, settings.dotAstroDir)),
 				);
 				// Manually invalidate the data store to avoid a race condition in file watching.
 				// Skip client reload since no browser has loaded content yet at startup.
@@ -453,18 +462,23 @@ export function astroContentVirtualModPlugin({
 			const dataStorePath = fileURLToPath(dataStoreFile);
 			const assetImportsPath = fileURLToPath(new URL(ASSET_IMPORTS_FILE, settings.dotAstroDir));
 			const metadataPath = fileURLToPath(new URL(COLLECTIONS_METADATA_FILE, settings.dotAstroDir));
+			const storedCollectionsPath = fileURLToPath(
+				new URL(STORED_COLLECTIONS_FILE, settings.dotAstroDir),
+			);
 
 			server.watcher.on('add', (addedPath) => {
 				if (addedPath === dataStorePath && !isDirectInvalidationEcho(dataStorePath)) {
 					invalidateDataStore(server);
 					invalidateAssetImports(server, assetImportsPath);
-				} else if (addedPath === metadataPath) {
+				} else if (addedPath === metadataPath || addedPath === storedCollectionsPath) {
 					invalidateDataStore(server);
 				}
 			});
 
 			server.watcher.on('change', (changedPath) => {
-				if (changedPath === metadataPath) {
+				if (changedPath === metadataPath || changedPath === storedCollectionsPath) {
+					// A sync wrote new collections metadata, or a new snapshot of the collections with a
+					// storage driver
 					invalidateDataStore(server);
 				} else if (changedPath === dataStorePath) {
 					if (isDirectInvalidationEcho(dataStorePath)) {
