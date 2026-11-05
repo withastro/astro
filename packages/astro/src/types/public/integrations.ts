@@ -11,6 +11,7 @@ import type { AdapterFeatureStability } from '../../integrations/features-valida
 import type { getToolbarServerCommunicationHelpers } from '../../integrations/hooks.js';
 import type { DeepPartial } from '../../type-utils.js';
 import type { AstroConfig } from './config.js';
+import type { CollectionStorageHandle } from '../../content/storage.js';
 import type { RefreshContentOptions } from './content.js';
 import type { InternalInjectedRoute, RouteData } from './internal.js';
 import type { DevToolbarAppEntry } from './toolbar.js';
@@ -410,6 +411,11 @@ export interface BuildDoneCollections {
 	 * objects. Requires `experimental.collectionMetadata`.
 	 */
 	entries?(name: string, options?: { content?: boolean }): Promise<DataEntry[]>;
+	/**
+	 * A handle for each storage descriptor the build wrote a snapshot with, to delete the
+	 * snapshots of earlier builds. Requires `experimental.collectionStorageDrivers`.
+	 */
+	storage?: CollectionStorageHandle[];
 }
 
 export interface BaseIntegrationHooks {
