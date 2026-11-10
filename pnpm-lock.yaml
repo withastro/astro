@@ -568,6 +568,9 @@ importers:
       '@astrojs/vite-plugin-astro':
         specifier: workspace:^
         version: link:../vite-plugin-astro
+      '@astrojs/vite-plugin-router':
+        specifier: workspace:^
+        version: link:../vite-plugin-router
       '@capsizecss/unpack':
         specifier: ^4.0.1
         version: 4.0.1
@@ -589,9 +592,6 @@ importers:
       ci-info:
         specifier: ^4.5.0
         version: 4.5.0
-      cookie:
-        specifier: ^2.0.2
-        version: 2.0.2
       devalue:
         specifier: ^6.0.4
         version: 6.0.4
@@ -4082,6 +4082,15 @@ importers:
 
   packages/astro/test/fixtures/root-srcdir-css:
     dependencies:
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
+  packages/astro/test/fixtures/router-api:
+    dependencies:
+      '@astrojs/vite-plugin-router':
+        specifier: workspace:*
+        version: link:../../../../vite-plugin-router
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -8060,11 +8069,11 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       devalue:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.4
+        version: 6.0.4
       es-module-lexer:
         specifier: ^3.0.4
-        version: 3.0.4
+        version: 3.0.5
       html-escaper:
         specifier: 3.0.3
         version: 3.0.3
@@ -8076,7 +8085,7 @@ importers:
         version: 0.1.3
       shiki:
         specifier: ^4.6.0
-        version: 4.6.0
+        version: 4.6.1
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -8092,7 +8101,7 @@ importers:
         version: link:../../scripts
       vite:
         specifier: ^8.3.8
-        version: 8.3.8(@types/node@22.19.19)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
 
   scripts:
     dependencies:

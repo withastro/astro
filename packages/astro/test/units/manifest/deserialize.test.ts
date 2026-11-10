@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { normalizePath } from 'vite';
-import { deserializeManifest, resolvePortableKey } from '../../../dist/core/app/manifest.js';
+import { deserializeManifest, resolvePortableKey } from '@astrojs/vite-plugin-router/_internal/core/app/manifest.js';
 import {
 	adjustManifestPathsForChunk,
 	relativizeManifestKeys,
 	toPortableManifest,
-} from '../../../dist/core/build/plugins/plugin-manifest.js';
+} from '@astrojs/vite-plugin-router/_internal/core/build/plugins/plugin-manifest.js';
 import type { SerializedSSRManifest } from '../../../dist/core/app/types.js';
 
 type InternalSerializedSSRManifest = SerializedSSRManifest & { absoluteServerDir?: string };
@@ -206,16 +206,14 @@ describe('toPortableManifest', () => {
 
 	function createOptions(outDir = new URL('project/dist/', root)) {
 		return {
-			settings: {
-				config: {
-					root: new URL('project/', root),
-					cacheDir: new URL('project/node_modules/.astro/', root),
-					outDir,
-					srcDir: new URL('project/src/', root),
-					publicDir: new URL('project/public/', root),
-				},
-				renderers: [],
+			config: {
+				root: new URL('project/', root),
+				cacheDir: new URL('project/node_modules/.astro/', root),
+				outDir,
+				srcDir: new URL('project/src/', root),
+				publicDir: new URL('project/public/', root),
 			},
+			host: { renderers: [] },
 			outputDirectories: {
 				server: new URL('project/dist/server/', root),
 				client: new URL('project/dist/client/', root),
@@ -275,7 +273,7 @@ describe('toPortableManifest', () => {
 });
 
 describe('relativizeManifestKeys', () => {
-	// Only `config.root` and `renderers` are read, so a minimal settings object is enough.
+	// Only `root` and `renderers` are read.
 	// Build the root from a platform-valid URL: `fileURLToPath`, which `relativizeManifestKeys`
 	// calls, requires a drive letter on Windows, so a POSIX-style `file:///project/` URL would
 	// throw before the assertions run.
@@ -283,7 +281,7 @@ describe('relativizeManifestKeys', () => {
 	const projectBase = normalizePath(fileURLToPath(projectRoot));
 	/** A project-absolute path with the current platform's root prefix. */
 	const projectKey = (relative: string) => projectBase + relative;
-	const settings = { config: { root: projectRoot }, renderers: [] } as never;
+	const settings = { root: projectRoot, renderers: [] } as never;
 
 	it('relativizes keys inside the project root', () => {
 		const manifest = createSerializedManifest({
@@ -327,7 +325,7 @@ describe('relativizeManifestKeys', () => {
 		// rewritten, so their manifest keys must match the absolute specifier.
 		const clientEntrypoint = projectKey('node_modules/my-renderer/client.js');
 		const settingsWithRenderer = {
-			config: { root: projectRoot },
+			root: projectRoot,
 			renderers: [{ name: 'my-renderer', clientEntrypoint }],
 		} as never;
 		const manifest = createSerializedManifest({

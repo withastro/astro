@@ -39,7 +39,7 @@
     "@astrojs/runtime": "workspace:^",
     "@astrojs/vite-plugin-astro": "workspace:^",
     "cookie": "^2.0.2",
-    "devalue": "^6.0.3",
+    "devalue": "^6.0.4",
     "es-module-lexer": "^3.0.4",
     "html-escaper": "3.0.3",
     "p-limit": "^7.3.3",

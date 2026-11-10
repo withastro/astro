@@ -13,7 +13,7 @@ import {
 	trackScriptIntegrity,
 	trackStyleHashes,
 } from '../../../dist/core/csp/common.js';
-import { createBuildInternals } from '../../../dist/core/build/internal.js';
+import { createBuildInternals } from '@astrojs/vite-plugin-router/_internal/core/build/internal.js';
 import { generateCspDigest } from '@astrojs/runtime/_internal/core/encryption.js';
 
 function buildSettings({ csp, injected }: { csp: any; injected: string[] }): any {

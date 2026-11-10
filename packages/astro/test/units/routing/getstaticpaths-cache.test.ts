@@ -6,8 +6,8 @@ import {
 	RouteCache,
 	callGetStaticPaths,
 	findPathItemByKey,
-} from '../../../dist/core/render/route-cache.js';
-import { stringifyParams } from '../../../dist/core/routing/params.js';
+} from '@astrojs/vite-plugin-router/_internal/core/render/route-cache.js';
+import { stringifyParams } from '@astrojs/vite-plugin-router/_internal/core/routing/params.js';
 import { SpyLogger } from '../test-utils.ts';
 import { dynamicPart, makeRoute, staticPart } from './test-helpers.ts';
 

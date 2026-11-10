@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import type { IncrementalManifest } from '../../../dist/core/build/incremental.js';
+import type { IncrementalManifest } from '@astrojs/vite-plugin-router/_internal/core/build/incremental.js';
 import {
 	computeContentPruneKeepSet,
 	type ContentPruneCache,

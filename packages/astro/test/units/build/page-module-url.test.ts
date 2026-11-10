@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { resolvePageModuleURL } from '../../../dist/core/build/static-build.js';
+import { resolvePageModuleURL } from '@astrojs/vite-plugin-router/_internal/core/build/static-build.js';
 
 describe('resolvePageModuleURL', () => {
 	let tmp: string;
