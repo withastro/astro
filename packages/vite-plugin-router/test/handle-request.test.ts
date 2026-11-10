@@ -1,16 +1,17 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getEnvironment, setEnvironment } from '../../../dist/core/environment/index.js';
-import { productionEnvironment } from '../../../dist/core/environment/production.js';
-import { createLoader } from '../../../dist/core/module-loader/index.js';
-import { SERIALIZED_MANIFEST_ID } from '../../../dist/manifest/serialized.js';
-import { loadFetchHandler } from '../../../dist/vite-plugin-app/handle-request.js';
-import { defaultLogger } from '../test-utils.ts';
+import { getEnvironment, setEnvironment } from '../dist/internal/core/environment/index.js';
+import { productionEnvironment } from '../dist/internal/core/environment/production.js';
+import { createLoader } from '../dist/internal/core/module-loader/index.js';
+import { SERIALIZED_MANIFEST_ID } from '../dist/internal/core/constants.js';
+import { loadFetchHandler } from '../dist/vite-plugin-app/handle-request.js';
 
-const ENVIRONMENT_MODULE_URL = new URL('../../../dist/core/environment/index.js', import.meta.url)
+const ENVIRONMENT_MODULE_URL = new URL('../dist/internal/core/environment/index.js', import.meta.url)
 	.href;
-const LOGGER_MODULE_URL = new URL('../../../dist/core/logger/manifest-logger.js', import.meta.url)
+const LOGGER_MODULE_URL = new URL('../dist/internal/core/logger/manifest-logger.js', import.meta.url)
 	.href;
+// Only compared by identity.
+const defaultLogger = {} as any;
 
 describe('loadFetchHandler', () => {
 	it('registers the runner manifest in the registries the module runner currently serves', async () => {
