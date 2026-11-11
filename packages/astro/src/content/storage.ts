@@ -56,9 +56,12 @@ export interface CollectionStorageDriver {
 	}): Promise<CollectionStorageWriter>;
 	/** Opens a snapshot for reading. Astro only reads a snapshot after its writer committed it. */
 	openReader(context: { snapshot: string }): Promise<CollectionStorageReader>;
-	/** Returns the committed snapshots, in any order. */
+	/**
+	 * Returns every committed snapshot in the storage, including those of earlier builds, in any
+	 * order. Implement it when the storage keeps data between builds.
+	 */
 	listSnapshots?(): Promise<CollectionStorageSnapshot[]>;
-	/** Deletes a snapshot and its entries. */
+	/** Deletes a snapshot and its entries. Implement it together with `listSnapshots()`. */
 	deleteSnapshot?(snapshot: string): Promise<void>;
 }
 
