@@ -9,6 +9,7 @@ const posts = await getCollection('blog');
 		<title>Content layer dev restart</title>
 	</head>
 	<body>
+		{Astro.site && <p>{Astro.site.href}</p>}
 		{posts.map((post) => <h2>{post.data.title}</h2>)}
 	</body>
 </html>

@@ -2,7 +2,9 @@ import type nodeFs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as vite from 'vite';
 import { globalContentLayer } from '../../content/instance.js';
+import type { MutableDataStore } from '../../content/mutable-data-store.js';
 import { attachContentServerListeners } from '../../content/server-listeners.js';
+import { globalContentConfigObserver } from '../../content/utils.js';
 import { eventCliSession, telemetry } from '../../events/index.js';
 import { runHookConfigDone, runHookConfigSetup } from '../../integrations/hooks.js';
 import { SETTINGS_FILE } from '../../preferences/constants.js';
@@ -10,6 +12,7 @@ import { getPrerenderDefault } from '../../prerender/utils.js';
 import type { AstroSettings } from '../../types/astro.js';
 import type { AstroInlineConfig } from '../../types/public/config.js';
 import { createSettings, resolveConfig } from '../config/index.js';
+import { devServerAppReadySymbol } from '../constants.js';
 import { clearCrawlCache, createVite } from '../create-vite.js';
 import { collectErrorMetadata } from '../errors/dev/utils.js';
 import { isAstroConfigZodError } from '@astrojs/vite-plugin-astro/_internal/core/errors/errors.js';
@@ -71,7 +74,6 @@ function shouldRestartContainer(
  */
 async function restartContainerInPlace(container: Container): Promise<AstroSettings | Error> {
 	const { logger, settings: existingSettings, inlineConfig, fs } = container;
-	container.restartInFlight = true;
 	// Clear the crawlFrameworkPkgs cache since node_modules may have changed
 	clearCrawlCache();
 
@@ -113,6 +115,9 @@ async function restartContainerInPlace(container: Container): Promise<AstroSetti
 		// onto the existing server so Vite's restartServer() uses the new plugins.
 		container.viteServer.config = await vite.resolveConfig(newViteConfig, 'serve');
 
+		// Let background app setup settle before Vite disconnects runnable environments.
+		await (container.viteServer as any)[devServerAppReadySymbol];
+
 		const previousEnvironments = container.viteServer.environments;
 		await container.viteServer.restart();
 		if (container.viteServer.environments !== previousEnvironments) {
@@ -135,8 +140,6 @@ async function restartContainerInPlace(container: Container): Promise<AstroSetti
 		});
 		logger.error(null, 'Continuing with previous valid configuration\n');
 		return error;
-	} finally {
-		container.restartInFlight = false;
 	}
 }
 
@@ -157,6 +160,8 @@ function releasePreviousEnvironments(environments: Record<string, vite.Environme
 interface CreateContainerWithAutomaticRestart {
 	inlineConfig?: AstroInlineConfig;
 	fs?: typeof nodeFs;
+	waitForStartup?: Promise<void>;
+	getStore?: () => MutableDataStore | undefined;
 }
 
 interface Restart {
@@ -168,6 +173,8 @@ interface Restart {
 export async function createContainerWithAutomaticRestart({
 	inlineConfig,
 	fs,
+	waitForStartup,
+	getStore,
 }: CreateContainerWithAutomaticRestart): Promise<Restart> {
 	const { userConfig, astroConfig } = await resolveConfig(inlineConfig ?? {}, 'dev', fs);
 	// For now, we override only when no inline config has been provided. This won't break tests
@@ -189,6 +196,15 @@ export async function createContainerWithAutomaticRestart({
 		inlineConfig,
 		fs,
 	});
+
+	let closed = false;
+	let activeRestart: Promise<void> | undefined;
+	const originalClose = initialContainer.close;
+	initialContainer.close = async () => {
+		closed = true;
+		await activeRestart;
+		await originalClose();
+	};
 
 	let resolveRestart: (value: Error | null) => void;
 	let restartComplete = new Promise<Error | null>((resolve) => {
@@ -222,21 +238,44 @@ export async function createContainerWithAutomaticRestart({
 
 	function handleChangeRestart(logMsg: string) {
 		return async function (changedFile: string) {
-			if (shouldRestartContainer(restart.container, changedFile)) {
-				logger.info(null, (logMsg + ' Restarting...').trim());
-				const result = await restartContainerInPlace(restart.container);
-				if (result instanceof Error) {
-					resolveRestart(result);
-				} else {
-					setupContainer();
-					await attachContentServerListeners(restart.container);
-					await restartContentLayer();
-					resolveRestart(null);
+			if (closed || !shouldRestartContainer(restart.container, changedFile)) return;
+			restart.container.restartInFlight = true;
+			let restartError: Error | null = null;
+			let didAttemptRestart = false;
+			const run = (async () => {
+				try {
+					if (waitForStartup) {
+						try {
+							await waitForStartup;
+						} catch {
+							return;
+						}
+					}
+					if (closed) return;
+					didAttemptRestart = true;
+					logger.info(null, (logMsg + ' Restarting...').trim());
+					const result = await restartContainerInPlace(restart.container);
+					if (result instanceof Error) {
+						restartError = result;
+					} else if (!closed) {
+						setupContainer();
+						await attachContentServerListeners(restart.container);
+						await restartContentLayer();
+					}
+				} finally {
+					restart.container.restartInFlight = false;
+					activeRestart = undefined;
+					if (didAttemptRestart) {
+						const resolve = resolveRestart;
+						restartComplete = new Promise<Error | null>((r) => {
+							resolveRestart = r;
+						});
+						resolve(restartError);
+					}
 				}
-				restartComplete = new Promise<Error | null>((resolve) => {
-					resolveRestart = resolve;
-				});
-			}
+			})();
+			activeRestart = run;
+			await run;
 		};
 	}
 
@@ -244,12 +283,15 @@ export async function createContainerWithAutomaticRestart({
 	// re-registered on the new one, using the new settings.
 	async function restartContentLayer() {
 		const previousContentLayer = globalContentLayer.get();
-		if (!previousContentLayer) return;
+		const store =
+			previousContentLayer?.store ??
+			(globalContentConfigObserver.get().status === 'loaded' ? getStore?.() : undefined);
+		if (!store) return;
 		const contentLayer = globalContentLayer.init({
 			settings: restart.container.settings,
 			logger,
 			watcher: restart.container.viteServer.watcher,
-			store: previousContentLayer.store,
+			store,
 		});
 		contentLayer.watchContentConfig();
 		// A loader error must not reject the watcher callback that triggered the

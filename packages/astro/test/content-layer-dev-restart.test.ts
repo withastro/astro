@@ -76,3 +76,64 @@ describe('Content layer dev restart', () => {
 		assert.deepEqual(unhandled, []);
 	});
 });
+
+describe('Content layer dev restart during startup', () => {
+	let fixture: Fixture;
+	let devServer: DevServer;
+
+	before(async () => {
+		fixture = await loadFixture({ root: './fixtures/content-layer-dev-restart/' });
+	});
+
+	after(async () => {
+		delete (globalThis as any).__onContentConfigLoad;
+		fixture.resetAllFiles();
+		await devServer?.stop();
+	});
+
+	it('initializes the content layer when a config restart triggers during startup', async () => {
+		const unhandled: unknown[] = [];
+		const onUnhandled = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', onUnhandled);
+		try {
+			(globalThis as any).__onContentConfigLoad = async () => {
+				delete (globalThis as any).__onContentConfigLoad;
+				setTimeout(() => {
+					void fixture.editFile('/astro.config.mjs', (content) =>
+						content.replace(
+							'defineConfig({})',
+							"defineConfig({ site: 'https://startup.example.com' })",
+						),
+					);
+				}, 30);
+				await delay(250);
+			};
+
+			devServer = await fixture.startDevServer();
+			assert.ok(devServer, 'Dev server failed to start');
+
+			// Wait for the deferred startup config restart to settle and confirm both
+			// the updated Astro config and the content layer are active.
+			const initialLoaded = await waitFor(async () => {
+				try {
+					const html = await (await fixture.fetch('/')).text();
+					return html.includes('https://startup.example.com/') && html.includes('Original title');
+				} catch {
+					return false;
+				}
+			});
+			assert.ok(initialLoaded, 'Content layer failed to load after startup config restart');
+
+			await fixture.editFile('/src/content/blog/post.md', (content) =>
+				content.replace('Original title', 'After startup restart'),
+			);
+			const updated = await waitFor(async () =>
+				(await (await fixture.fetch('/')).text()).includes('After startup restart'),
+			);
+			assert.ok(updated, 'Content entry edit was not picked up after startup config restart');
+			assert.deepEqual(unhandled, []);
+		} finally {
+			process.off('unhandledRejection', onUnhandled);
+		}
+	});
+});
