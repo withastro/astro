@@ -1,11 +1,12 @@
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { CheckResult } from '../../dist/check.js';
-import { AstroCheck } from '../../dist/check.js';
+import { AstroCheck, DiagnosticSeverity } from '../../dist/check.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -134,5 +135,57 @@ describe('AstroCheck cancellation polling', () => {
 		} finally {
 			volarCommon.sleep = originalSleep;
 		}
+	});
+});
+
+describe('AstroCheck without a tsconfig', async () => {
+	let result: CheckResult;
+
+	before(async () => {
+		// Created outside the monorepo so `ts.findConfigFile` can't pick up a parent tsconfig.
+		const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-check-inferred-'));
+		fs.mkdirSync(path.join(projectDir, '.astro'));
+		fs.writeFileSync(
+			path.join(projectDir, '.astro/types.d.ts'),
+			'declare const generatedValue: string;\n',
+		);
+		fs.mkdirSync(path.join(projectDir, 'node_modules/exports-only'), { recursive: true });
+		fs.writeFileSync(
+			path.join(projectDir, 'node_modules/exports-only/package.json'),
+			JSON.stringify({ name: 'exports-only', exports: { './sub': './sub.d.ts' } }),
+		);
+		fs.writeFileSync(
+			path.join(projectDir, 'node_modules/exports-only/sub.d.ts'),
+			'export declare const subValue: string;\n',
+		);
+		fs.writeFileSync(
+			path.join(projectDir, 'index.astro'),
+			[
+				'---',
+				"import { subValue } from 'exports-only/sub';",
+				'const a: number = generatedValue;',
+				'const b: number = subValue;',
+				'---',
+				'',
+			].join('\n'),
+		);
+
+		const checker = new AstroCheck(
+			projectDir,
+			require.resolve('typescript/lib/typescript.js'),
+			undefined,
+		);
+		result = await checker.lint({});
+		fs.rmSync(projectDir, { recursive: true, force: true });
+	});
+
+	it('Loads the generated .astro/types.d.ts and resolves package exports', async () => {
+		const codes = result.fileResult
+			.flatMap((file) => file.errors)
+			.filter((diagnostic) => diagnostic.severity === DiagnosticSeverity.Error)
+			.map((diagnostic) => diagnostic.code)
+			.sort();
+		// Both assignments are type errors (ts(2322)), not unresolved names/modules (ts(2304)/ts(2307)).
+		assert.deepStrictEqual(codes, [2322, 2322]);
 	});
 });

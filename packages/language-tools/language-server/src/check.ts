@@ -216,19 +216,39 @@ export class AstroCheck {
 				];
 			}
 		} else {
+			// Without a tsconfig, mirror what `astro/tsconfigs/base` provides: the generated
+			// `.astro/types.d.ts` (content collection types, etc.) and `Bundler` resolution, which
+			// is needed for `exports`-only entrypoints like `astro/loaders`. See #18886.
+			const astroTypesPath = this.ts.sys.resolvePath(
+				resolve(this.workspacePath, '.astro/types.d.ts'),
+			);
 			this.linter = kit.createTypeScriptInferredChecker(
 				languagePlugins,
 				services,
 				() => {
-					return globSync('**/*.astro', {
+					const fileNames = globSync('**/*.astro', {
 						cwd: this.workspacePath,
 						ignore: ['node_modules'],
 						absolute: true,
 						// Required to avoid tinyglobby running eternally
 						expandDirectories: false,
 					});
+					if (existsSync(astroTypesPath)) {
+						fileNames.push(astroTypesPath);
+					}
+					return fileNames;
 				},
-				undefined,
+				{
+					allowJs: true,
+					allowNonTsExtensions: true,
+					resolveJsonModule: true,
+					esModuleInterop: true,
+					skipLibCheck: true,
+					jsx: this.ts.JsxEmit.Preserve,
+					module: this.ts.ModuleKind.ESNext,
+					target: this.ts.ScriptTarget.ESNext,
+					moduleResolution: this.ts.ModuleResolutionKind.Bundler,
+				},
 				({ project }) => {
 					const { languageServiceHost } = project.typescript!;
 					const astroInstall = getAstroInstall([this.workspacePath]);
