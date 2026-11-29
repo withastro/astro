@@ -1,0 +1,11 @@
+---
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('posts', Astro.params.post);
+const { Content } = await render(entry);
+---
+<!doctype html>
+<html lang="en">
+  <head><title>Post</title></head>
+  <body><Content /></body>
+</html>
