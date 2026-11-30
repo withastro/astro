@@ -20,9 +20,21 @@ export type RemoteImageLoadResult =
 	| { kind: 'http-error'; status: number }
 	| { kind: 'fetch-error'; error: unknown };
 
+class DisallowedRedirectError extends Error {
+	targetUrl: string;
+	constructor(targetUrl: string) {
+		super(`Redirect to ${targetUrl} is not an allowed remote location.`);
+		this.targetUrl = targetUrl;
+	}
+}
+
 export async function loadRemoteImage(src: URL): Promise<RemoteImageLoadResult> {
 	try {
-		const res = await fetchWithRedirects({ url: src, imageConfig });
+		const res = await fetchWithRedirects({
+			url: src,
+			imageConfig,
+			onDisallowedRedirect: (_current, target) => new DisallowedRedirectError(target),
+		});
 
 		// Local URLs are allowed by default
 		if (!isRemoteAllowed(res.url, imageConfig) && !isLocal(res.url)) {
@@ -35,6 +47,9 @@ export async function loadRemoteImage(src: URL): Promise<RemoteImageLoadResult> 
 
 		return { kind: 'loaded', buffer: Buffer.from(await res.arrayBuffer()) };
 	} catch (error) {
+		if (error instanceof DisallowedRedirectError) {
+			return { kind: 'forbidden', url: error.targetUrl };
+		}
 		return { kind: 'fetch-error', error };
 	}
 }
