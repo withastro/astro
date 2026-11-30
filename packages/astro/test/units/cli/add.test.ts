@@ -18,12 +18,18 @@ describe('CLI add', () => {
 		let root: URL;
 		let commonArgs: Omit<Parameters<typeof addToGitignore>[0], 'entries'>;
 
-		async function setFixture(tree: Parameters<typeof createFixture>[0]) {
+		async function setFixture(tree: Parameters<typeof createFixture>[0], initializeGit = true) {
 			if (fixture) await fixture.rm();
 			fixture = await createFixture(tree);
 			root = pathToFileURL(fixture.path + '/');
 			commonArgs = { root, flags: YES_FLAGS, logger, commandExecutor };
-			await commandExecutor.execute('git', ['init'], { cwd: fixture.path, stdio: 'ignore' });
+			if (initializeGit) {
+				await commandExecutor.execute('git', ['init'], { cwd: fixture.path, stdio: 'ignore' });
+			}
+		}
+
+		async function readGitignore() {
+			return fs.readFile(new URL('.gitignore', root), 'utf-8');
 		}
 
 		beforeEach(async () => {
@@ -37,7 +43,7 @@ describe('CLI add', () => {
 		it('creates .gitignore with entries when it does not exist', async () => {
 			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.equal(content, '.vercel\n');
 		});
 
@@ -50,7 +56,7 @@ describe('CLI add', () => {
 				],
 			});
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.ok(content.includes('.wrangler'));
 			assert.ok(content.includes('worker-configuration.d.ts'));
 		});
@@ -60,7 +66,7 @@ describe('CLI add', () => {
 
 			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.equal(content, '.vercel\n');
 		});
 
@@ -72,7 +78,7 @@ describe('CLI add', () => {
 				entries: [{ type: 'file', path: '.worker-configuration.d.ts' }],
 			});
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.equal(content, '.worker-configuration.d.ts.bak\n\n.worker-configuration.d.ts\n');
 		});
 
@@ -81,7 +87,7 @@ describe('CLI add', () => {
 
 			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.ok(content.includes('node_modules'));
 			assert.ok(content.includes('.vercel'));
 		});
@@ -97,7 +103,7 @@ describe('CLI add', () => {
 				],
 			});
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			// .wrangler is not duplicated
 			assert.equal(content.indexOf('.wrangler'), content.lastIndexOf('.wrangler'));
 			assert.ok(content.includes('worker-configuration.d.ts'));
@@ -115,7 +121,7 @@ describe('CLI add', () => {
 				],
 			});
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.equal(content, original);
 		});
 
@@ -125,7 +131,66 @@ describe('CLI add', () => {
 
 			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
+			assert.equal(content, original);
+		});
+
+		it('adds an adapter directory when broad rules exist that might matche probe names', async () => {
+			const original = '*test*\n*probe*\n';
+			await setFixture({ '.gitignore': original });
+
+			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+
+			const content = await readGitignore();
+			assert.equal(content, `${original}\n.netlify\n`);
+		});
+
+		it('adds an entry ignored only by .git/info/exclude', async () => {
+			await setFixture({ '.gitignore': 'node_modules\n', '.git/info/exclude': '.netlify\n' });
+
+			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+
+			const content = await readGitignore();
+			assert.equal(content, 'node_modules\n\n.netlify\n');
+		});
+
+		it('adds an entry even if ignored by core.excludesFile', async () => {
+			await setFixture({ '.gitignore': 'node_modules\n', 'global-excludes': '.netlify\n' });
+			await commandExecutor.execute(
+				'git',
+				['config', 'core.excludesFile', `${fixture.path}/global-excludes`],
+				{ cwd: fixture.path, stdio: 'ignore' },
+			);
+
+			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+
+			const content = await readGitignore();
+			assert.equal(content, 'node_modules\n\n.netlify\n');
+		});
+
+		it('uses .gitignore content when git checks are unavailable', async () => {
+			await setFixture({ '.gitignore': '.vercel\n' }, false);
+
+			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
+
+			const content = await readGitignore();
+			assert.equal(content, '.vercel\n');
+		});
+
+		it('does not duplicate an ignore rule for a tracked file', async () => {
+			const original = 'worker-configuration.d.ts\n';
+			await setFixture({ '.gitignore': original, 'worker-configuration.d.ts': '' });
+			await commandExecutor.execute('git', ['add', '-f', 'worker-configuration.d.ts'], {
+				cwd: fixture.path,
+				stdio: 'ignore',
+			});
+
+			await addToGitignore({
+				...commonArgs,
+				entries: [{ type: 'file', path: 'worker-configuration.d.ts' }],
+			});
+
+			const content = await readGitignore();
 			assert.equal(content, original);
 		});
 
@@ -134,7 +199,7 @@ describe('CLI add', () => {
 
 			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
 
-			const content = await fs.readFile(new URL('.gitignore', root), 'utf-8');
+			const content = await readGitignore();
 			assert.equal(content, ' .netlify\n\n.netlify\n');
 		});
 	});
