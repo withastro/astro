@@ -28,6 +28,7 @@ import { appendForwardSlash } from '../../core/path.js';
 import { ensureProcessNodeEnv, parseNpmName } from '../../core/util.js';
 import { eventCliSession, telemetry } from '../../events/index.js';
 import type { CommandExecutor } from '../definitions.js';
+import { CommandExecutionError } from '../errors.js';
 import { exec } from '../exec.js';
 import { createLoggerFromFlags, type Flags, flagsToAstroInlineConfig } from '../flags.js';
 import { fetchPackageJson, fetchPackageVersions } from '../install-package.js';
@@ -1246,7 +1247,13 @@ export async function addToGitignore({
 					cwd: fileURLToPath(root),
 				});
 			}
-		} catch {
+		} catch (error) {
+			if (error instanceof CommandExecutionError && error.exitCode !== 1) {
+				if (!content.includes(entry.path)) {
+					entriesToAdd.push(entry.path);
+				}
+				continue;
+			}
 			entriesToAdd.push(entry.path);
 		}
 	}
