@@ -49,7 +49,7 @@
     "@preact/preset-vite": "^2.10.6",
     "astro-scripts": "workspace:*",
     "preact": "^11.2.0",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   },
   "publishConfig": {
     "provenance": true
