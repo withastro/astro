@@ -283,7 +283,7 @@ describe('getStaticPaths caching behavior', () => {
 		);
 	});
 
-	it('resolves paths for every route when routes share one getStaticPaths array', async () => {
+	it('resolves paths even when routes share getStaticPaths array', async () => {
 		const shared = [{ params: { id: 'a' } }, { params: { id: 'b' } }];
 		const getStaticPaths = async () => shared;
 		const indexRoute = makeRoute({
@@ -294,9 +294,9 @@ describe('getStaticPaths caching behavior', () => {
 			prerender: true,
 		});
 		const nestedRoute = makeRoute({
-			segments: [[dynamicPart('id')], [staticPart('track-listing')]],
+			segments: [[dynamicPart('id')], [staticPart('nested')]],
 			trailingSlash: 'never',
-			route: '/[id]/track-listing',
+			route: '/[id]/nested',
 			pathname: undefined,
 			prerender: true,
 		});

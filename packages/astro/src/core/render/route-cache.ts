@@ -104,10 +104,9 @@ async function computeStaticPaths(
 
 	validateGetStaticPathsResult(staticPaths, route);
 
-	// Copy so `keyed` isn't attached to the user's array, which several routes may share.
-	// See https://github.com/withastro/astro/issues/18891
-	const keyedStaticPaths = staticPaths.slice() as GetStaticPathsResultKeyed;
-	keyedStaticPaths.keyed = new Map<string, GetStaticPathsItem>();
+	const keyedStaticPaths: GetStaticPathsResultKeyed = Object.assign(staticPaths.slice(), {
+		keyed: new Map<string, GetStaticPathsItem>(),
+	});
 
 	for (const sp of keyedStaticPaths) {
 		const paramsKey = stringifyParams(sp.params, route, trailingSlash);
