@@ -2,7 +2,7 @@
 import { fsDenyGlob, safeModulePaths, viteFSConfig } from 'astro:assets';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
-import { type AnymatchFn, isFileLoadingAllowed, type ResolvedConfig } from 'vite';
+import { isFileLoadingAllowed } from 'vite';
 import type { APIRoute } from '../../types/public/common.js';
 import { handleImageRequest, type LocalImageLoadResult, loadRemoteImage } from './shared.js';
 
@@ -28,7 +28,8 @@ async function loadLocalImage(src: string, url: URL): Promise<LocalImageLoadResu
 				fsDenyGlob,
 				server: { fs: viteFSConfig },
 				safeModulePaths,
-			} as unknown as ResolvedConfig & { fsDenyGlob: AnymatchFn; safeModulePaths: Set<string> },
+				consumer: 'server',
+			} as unknown as Parameters<typeof isFileLoadingAllowed>[0],
 			fsPath,
 		)
 	) {
