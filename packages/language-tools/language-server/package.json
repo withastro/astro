@@ -51,7 +51,7 @@
     "astro-scripts": "workspace:*",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vscode-languageserver-protocol": "^3.18.6",
+    "vscode-languageserver-protocol": "^3.18.7",
     "vscode-languageserver-textdocument": "^1.0.16"
   },
   "peerDependencies": {

@@ -19,6 +19,6 @@
     "astro": "^7.4.13",
     "canvas-confetti": "^1.9.4",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }

@@ -17,9 +17,9 @@
     "@astrojs/vite-plugin-astro": "^0.1.3",
     "@hono/node-server": "^2.1.11",
     "@vitejs/plugin-react": "^6.3.0",
-    "hono": "^4.13.20",
+    "hono": "^4.13.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }
