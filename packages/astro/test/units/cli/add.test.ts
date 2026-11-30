@@ -1,125 +1,95 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { addToGitignore } from '../../../dist/cli/add/index.js';
+import { CommandExecutionError } from '../../../dist/cli/errors.js';
 import { TinyexecCommandExecutor } from '../../../dist/cli/infra/tinyexec-command-executor.js';
 import { SpyLogger, createFixture } from '../test-utils.ts';
-import type { Flags } from '../../../dist/cli/flags.d.ts';
 
 describe('CLI add', () => {
 	describe('addToGitignore()', () => {
-		// Bypass the interactive prompt in all tests
-		const YES_FLAGS = { yes: true } as Partial<Flags> as Flags;
-
 		const logger = new SpyLogger();
 		const commandExecutor = new TinyexecCommandExecutor();
 		let fixture: Awaited<ReturnType<typeof createFixture>>;
 		let root: URL;
-		let commonArgs: Omit<Parameters<typeof addToGitignore>[0], 'entries'>;
+		let options: Parameters<typeof addToGitignore>[1];
 
-		async function setFixture(tree: Parameters<typeof createFixture>[0], initializeGit = true) {
-			if (fixture) await fixture.rm();
+		async function setFixture(tree: Parameters<typeof createFixture>[0]) {
 			fixture = await createFixture(tree);
 			root = pathToFileURL(fixture.path + '/');
-			commonArgs = { root, flags: YES_FLAGS, logger, commandExecutor };
-			if (initializeGit) {
-				await commandExecutor.execute('git', ['init'], { cwd: fixture.path, stdio: 'ignore' });
-			}
+			options = { root, flags: { _: [], yes: true }, logger, commandExecutor };
+			await commandExecutor.execute('git', ['init'], { cwd: fixture.path, stdio: 'ignore' });
 		}
 
 		async function readGitignore() {
 			return fs.readFile(new URL('.gitignore', root), 'utf-8');
 		}
 
-		beforeEach(async () => {
-			await setFixture({});
-		});
-
 		afterEach(async () => {
 			await fixture.rm();
 		});
 
-		it('creates .gitignore with entries when it does not exist', async () => {
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
-
-			const content = await readGitignore();
-			assert.equal(content, '.vercel\n');
-		});
-
-		it('creates .gitignore with multiple entries when it does not exist', async () => {
-			await addToGitignore({
-				...commonArgs,
-				entries: [
-					{ type: 'folder', path: '.wrangler' },
-					{ type: 'file', path: 'worker-configuration.d.ts' },
-				],
+		for (const [packageName, expected] of [
+			['@astrojs/cloudflare', '.wrangler/\nworker-configuration.d.ts\n'],
+			['@astrojs/netlify', '.netlify/\n'],
+			['@astrojs/vercel', '.vercel\n'],
+		]) {
+			it(`creates .gitignore for ${packageName}`, async () => {
+				await setFixture({});
+				await addToGitignore([packageName], options);
+				assert.equal(await readGitignore(), expected);
 			});
+		}
 
-			const content = await readGitignore();
-			assert.ok(content.includes('.wrangler'));
-			assert.ok(content.includes('worker-configuration.d.ts'));
+		it('leaves .gitignore absent for integrations without adapter rules', async () => {
+			await setFixture({});
+			await addToGitignore(['@astrojs/react', '@astrojs/node'], options);
+			await assert.rejects(readGitignore(), { code: 'ENOENT' });
 		});
 
 		it('does not create .gitignore when all entries are already present', async () => {
 			await setFixture({ '.gitignore': '.vercel\n' });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
+			await addToGitignore(['@astrojs/vercel'], options);
 
 			const content = await readGitignore();
 			assert.equal(content, '.vercel\n');
 		});
 
 		it('still creates entries when similar entries exist', async () => {
-			await setFixture({ '.gitignore': '.worker-configuration.d.ts.bak\n' });
+			const original = '.wrangler/\nworker-configuration.d.ts.bak\n';
+			await setFixture({ '.gitignore': original });
 
-			await addToGitignore({
-				...commonArgs,
-				entries: [{ type: 'file', path: '.worker-configuration.d.ts' }],
-			});
+			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, '.worker-configuration.d.ts.bak\n\n.worker-configuration.d.ts\n');
+			assert.equal(content, `${original}\nworker-configuration.d.ts\n`);
 		});
 
 		it('appends missing entries to an existing .gitignore', async () => {
 			await setFixture({ '.gitignore': 'node_modules\n' });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
+			await addToGitignore(['@astrojs/vercel'], options);
 
 			const content = await readGitignore();
-			assert.ok(content.includes('node_modules'));
-			assert.ok(content.includes('.vercel'));
+			assert.equal(content, 'node_modules\n\n.vercel\n');
 		});
 
 		it('only appends entries not already in .gitignore', async () => {
 			await setFixture({ '.gitignore': '.wrangler\n' });
 
-			await addToGitignore({
-				...commonArgs,
-				entries: [
-					{ type: 'folder', path: '.wrangler' },
-					{ type: 'file', path: 'worker-configuration.d.ts' },
-				],
-			});
+			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
-			// .wrangler is not duplicated
-			assert.equal(content.indexOf('.wrangler'), content.lastIndexOf('.wrangler'));
-			assert.ok(content.includes('worker-configuration.d.ts'));
+			assert.equal(content, '.wrangler\n\nworker-configuration.d.ts\n');
 		});
 
 		it('does not modify .gitignore when all entries are already present', async () => {
 			const original = '.wrangler\nworker-configuration.d.ts\n';
 			await setFixture({ '.gitignore': original });
 
-			await addToGitignore({
-				...commonArgs,
-				entries: [
-					{ type: 'folder', path: '.wrangler' },
-					{ type: 'file', path: 'worker-configuration.d.ts' },
-				],
-			});
+			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
 			assert.equal(content, original);
@@ -129,29 +99,109 @@ describe('CLI add', () => {
 			const original = '.vercel/*\n!.vercel/project.json\n';
 			await setFixture({ '.gitignore': original });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
+			await addToGitignore(['@astrojs/vercel'], options);
 
 			const content = await readGitignore();
 			assert.equal(content, original);
 		});
 
-		it('adds an adapter directory when broad rules exist that might matche probe names', async () => {
-			const original = '*test*\n*probe*\n';
+		for (const rule of ['.vercel/output/', '\\.vercel/output/', '.ver\\cel/output/']) {
+			it(`preserves the Vercel output rule ${rule}`, async () => {
+				const original = `${rule}\n`;
+				await setFixture({ '.gitignore': original });
+
+				await addToGitignore(['@astrojs/vercel'], options);
+
+				assert.equal(await readGitignore(), original);
+			});
+		}
+
+		it('preserves exceptions in the adapter directory’s own .gitignore', async () => {
+			await setFixture({
+				'.netlify/.gitignore': '*\n!state.json\n',
+				'.netlify/state.json': '{}',
+			});
+
+			await addToGitignore(['@astrojs/netlify'], options);
+
+			await assert.rejects(fs.stat(new URL('.gitignore', root)), { code: 'ENOENT' });
+			const { stdout } = await commandExecutor.execute(
+				'git',
+				['ls-files', '--others', '--exclude-standard', '--', '.netlify/state.json'],
+				{ cwd: fixture.path },
+			);
+			assert.equal(stdout.trimEnd(), '.netlify/state.json');
+		});
+
+		it('recognizes a shared wildcard rule for the Cloudflare declaration file', async () => {
+			const original = '.wrangler/\n*.d.ts\n';
 			await setFixture({ '.gitignore': original });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+			await addToGitignore(['@astrojs/cloudflare'], options);
+
+			assert.equal(await readGitignore(), original);
+		});
+
+		it('preserves an inherited Netlify rule without creating a package .gitignore', async () => {
+			const original = 'apps/site/.netlify/*\n!apps/site/.netlify/state.json\n';
+			await setFixture({ '.gitignore': original, 'apps/site/package.json': '{}' });
+			const site = new URL('apps/site/', root);
+
+			await addToGitignore(['@astrojs/netlify'], { ...options, root: site });
+
+			await assert.rejects(fs.stat(new URL('.gitignore', site)), { code: 'ENOENT' });
+			assert.equal(await readGitignore(), original);
+		});
+
+		it('creates a package .gitignore with only entries missing from its ancestor rules', async () => {
+			await setFixture({
+				'apps/.gitignore': '*/.wrangler/state/\nother/worker-configuration.d.ts\n',
+				'apps/site/package.json': '{}',
+			});
+			const site = new URL('apps/site/', root);
+
+			await addToGitignore(['@astrojs/cloudflare'], { ...options, root: site });
+
+			assert.equal(
+				await fs.readFile(new URL('.gitignore', site), 'utf8'),
+				'worker-configuration.d.ts\n',
+			);
+		});
+
+		it('adds an adapter directory when unrelated wildcard rules exist', async () => {
+			const original = '[abc]\n*test*\n*probe*\n';
+			await setFixture({
+				'.gitignore': original,
+				'fixtures/.netlify': '',
+				'.netlify/state.json': '{}',
+			});
+
+			await addToGitignore(['@astrojs/netlify'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, `${original}\n.netlify\n`);
+			assert.equal(content, `${original}\n.netlify/\n`);
+			const { stdout } = await commandExecutor.execute(
+				'git',
+				[
+					'ls-files',
+					'--others',
+					'--exclude-standard',
+					'--',
+					'fixtures/.netlify',
+					'.netlify/state.json',
+				],
+				{ cwd: fixture.path },
+			);
+			assert.equal(stdout.trimEnd(), 'fixtures/.netlify');
 		});
 
 		it('adds an entry ignored only by .git/info/exclude', async () => {
 			await setFixture({ '.gitignore': 'node_modules\n', '.git/info/exclude': '.netlify\n' });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+			await addToGitignore(['@astrojs/netlify'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, 'node_modules\n\n.netlify\n');
+			assert.equal(content, 'node_modules\n\n.netlify/\n');
 		});
 
 		it('adds an entry even if ignored by core.excludesFile', async () => {
@@ -162,33 +212,38 @@ describe('CLI add', () => {
 				{ cwd: fixture.path, stdio: 'ignore' },
 			);
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+			await addToGitignore(['@astrojs/netlify'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, 'node_modules\n\n.netlify\n');
+			assert.equal(content, 'node_modules\n\n.netlify/\n');
 		});
 
 		it('uses .gitignore content when git checks are unavailable', async () => {
-			await setFixture({ '.gitignore': '.vercel\n' }, false);
+			const original = '# regenerate worker-configuration.d.ts\n.vercel\n.netlify-backup\n';
+			await setFixture({ '.gitignore': original });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.vercel' }] });
+			await addToGitignore(['@astrojs/netlify', '@astrojs/cloudflare', '@astrojs/vercel'], {
+				...options,
+				commandExecutor: {
+					async execute() {
+						throw new CommandExecutionError('Not a git repository', { exitCode: 128 });
+					},
+				},
+			});
 
 			const content = await readGitignore();
-			assert.equal(content, '.vercel\n');
+			assert.equal(content, `${original}\n.netlify/\n.wrangler/\nworker-configuration.d.ts\n`);
 		});
 
 		it('does not duplicate an ignore rule for a tracked file', async () => {
-			const original = 'worker-configuration.d.ts\n';
+			const original = '.wrangler/\nworker-configuration.d.ts\n';
 			await setFixture({ '.gitignore': original, 'worker-configuration.d.ts': '' });
 			await commandExecutor.execute('git', ['add', '-f', 'worker-configuration.d.ts'], {
 				cwd: fixture.path,
 				stdio: 'ignore',
 			});
 
-			await addToGitignore({
-				...commonArgs,
-				entries: [{ type: 'file', path: 'worker-configuration.d.ts' }],
-			});
+			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
 			assert.equal(content, original);
@@ -197,10 +252,10 @@ describe('CLI add', () => {
 		it('does not treat a leading space as an existing ignore rule', async () => {
 			await setFixture({ '.gitignore': ' .netlify\n' });
 
-			await addToGitignore({ ...commonArgs, entries: [{ type: 'folder', path: '.netlify' }] });
+			await addToGitignore(['@astrojs/netlify'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, ' .netlify\n\n.netlify\n');
+			assert.equal(content, ' .netlify\n\n.netlify/\n');
 		});
 	});
 });

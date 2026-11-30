@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as clack from '@clack/prompts';
 import { assertValidPackageName } from '@astrojs/internal-helpers/cli';
-import { isParentDirectory } from '@astrojs/internal-helpers/path';
 import { diffWords } from 'diff';
 import { type ASTNode, builders, generateCode, loadFile, type ProxifiedModule } from 'magicast';
 import { getDefaultExportOptions } from 'magicast/helpers';
 import { detect, resolveCommand } from 'package-manager-detector';
 import colors from 'piccolore';
+import picomatch from 'picomatch';
 import { findMaxSatisfying } from 'verkit';
 import {
 	loadTSConfig,
@@ -296,44 +296,10 @@ export async function add(names: string[], { flags, commandExecutor }: AddOption
 			break;
 	}
 
-	if (hasCloudflareIntegration) {
-		await addToGitignore({
-			root,
-			flags,
-			logger,
-			commandExecutor,
-			entries: [
-				{ type: 'folder', path: '.wrangler' },
-				{ type: 'file', path: 'worker-configuration.d.ts' },
-			],
-		});
-	}
-	if (
-		integrations.find(
-			(integration) => integration.packageName === OFFICIAL_ADAPTER_TO_IMPORT_MAP.vercel,
-		)
-	) {
-		await addToGitignore({
-			root,
-			flags,
-			logger,
-			commandExecutor,
-			entries: [{ type: 'folder', path: '.vercel' }],
-		});
-	}
-	if (
-		integrations.find(
-			(integration) => integration.packageName === OFFICIAL_ADAPTER_TO_IMPORT_MAP.netlify,
-		)
-	) {
-		await addToGitignore({
-			root,
-			flags,
-			logger,
-			commandExecutor,
-			entries: [{ type: 'folder', path: '.netlify' }],
-		});
-	}
+	await addToGitignore(
+		integrations.map((integration) => integration.packageName),
+		{ root, flags, logger, commandExecutor },
+	);
 
 	let mod: ProxifiedModule<any> | undefined;
 	try {
@@ -1203,80 +1169,103 @@ async function setupIntegrationConfig(opts: {
 	}
 }
 
-export async function addToGitignore({
-	root,
-	entries,
-	flags,
-	logger,
-	commandExecutor,
-}: {
-	root: URL;
-	entries: { type: 'file' | 'folder'; path: string }[];
-	flags: Flags;
-	logger: AstroLogger;
-	commandExecutor: CommandExecutor;
-}) {
+type GitignoreEntry = { type: 'file' | 'folder'; pattern: string };
+
+const adapterGitignoreEntries = new Map<string, GitignoreEntry[]>([
+	[
+		OFFICIAL_ADAPTER_TO_IMPORT_MAP.cloudflare,
+		[
+			{ type: 'folder', pattern: '.wrangler/' },
+			{ type: 'file', pattern: 'worker-configuration.d.ts' },
+		],
+	],
+	// The Vercel adapter outputs to .vercel/output which should be gitignored
+	[OFFICIAL_ADAPTER_TO_IMPORT_MAP.vercel, [{ type: 'folder', pattern: '.vercel' }]],
+	[OFFICIAL_ADAPTER_TO_IMPORT_MAP.netlify, [{ type: 'folder', pattern: '.netlify/' }]],
+]);
+
+function hasAdapterRule(content: string, prefix: string, entry: GitignoreEntry) {
+	const name = path.posix.basename(entry.pattern);
+	const target = path.posix.join(prefix, name);
+	return content.split(/\r?\n/).some((line) => {
+		if (!line || line.startsWith('#')) return false;
+		const pattern = line.replace(/^!/, '').replace(/(?<!\\) +$/, '');
+		if (pattern.endsWith('/') && entry.type === 'file') return false;
+		const segments = pattern.replace(/^\//, '').replace(/\/$/, '').split('/');
+		const index = segments.findIndex((segment) => segment.replace(/\\(.)/g, '$1') === name);
+		if (index < 0 || (entry.type === 'file' && index !== segments.length - 1)) return false;
+		if (!pattern.startsWith('/') && segments.length === 1) return true;
+		const adapterPattern = [...segments.slice(0, index), name].join('/');
+		return picomatch.isMatch(target, adapterPattern, {
+			dot: true,
+			nobrace: true,
+			noext: true,
+			nonegate: true,
+		});
+	});
+}
+
+export async function addToGitignore(
+	packageNames: string[],
+	{ root, flags, logger, commandExecutor }: AddOptions & { root: URL; logger: AstroLogger },
+) {
+	const entries = [...new Set(packageNames)].flatMap(
+		(name) => adapterGitignoreEntries.get(name) ?? [],
+	);
+	if (entries.length === 0) return;
 	const gitignorePath = new URL('./.gitignore', root);
-	const entryPaths = entries.map(({ path: entryPath }) => entryPath);
-	const allEntries = new Intl.ListFormat('en', {
-		style: 'long',
-		type: 'conjunction',
-	}).format(entryPaths);
-
-	if (!existsSync(gitignorePath)) {
-		logger.info(
-			'SKIP_FORMAT',
-			`\n  ${magenta(`Astro will create ${green('.gitignore')} with ${green(allEntries)}.`)}\n`,
-		);
-
-		if (await askToContinue({ flags, logger })) {
-			await fs.writeFile(fileURLToPath(gitignorePath), `${entryPaths.join('\n')}\n`, {
-				encoding: 'utf-8',
-			});
-			logger.debug('add', `Created .gitignore with ${allEntries}`);
-		}
-		return;
+	const exists = existsSync(gitignorePath);
+	const content = exists ? await fs.readFile(gitignorePath, 'utf8') : '';
+	const rootPath = path.resolve(fileURLToPath(root));
+	let repoPrefix: string | undefined;
+	try {
+		const { stdout } = await commandExecutor.execute('git', ['rev-parse', '--show-prefix'], {
+			cwd: rootPath,
+		});
+		repoPrefix = stdout.replace(/\r?\n$/, '');
+	} catch (error) {
+		logger.debug('add', 'Using local .gitignore rules because Git is unavailable', error);
 	}
 
-	const content = await fs.readFile(fileURLToPath(gitignorePath), { encoding: 'utf-8' });
-	const rootPath = path.resolve(fileURLToPath(root));
+	const rules = [{ prefix: '', content }];
+	const projectDirs = repoPrefix?.split('/').filter(Boolean) ?? [];
+	let directory = rootPath;
+	let prefix = '';
+	for (const segment of projectDirs.reverse()) {
+		directory = path.dirname(directory);
+		prefix = path.posix.join(segment, prefix);
+		const ignoreFile = path.join(directory, '.gitignore');
+		if (existsSync(ignoreFile)) {
+			rules.push({ prefix, content: await fs.readFile(ignoreFile, 'utf8') });
+		}
+	}
 	const entriesToAdd: string[] = [];
 	for (const entry of entries) {
-		const checkPaths = entry.type === 'file' ? [entry.path] : [`${entry.path}/a`, `${entry.path}/b/c`];
-		try {
-			for (const checkPath of checkPaths) {
+		if (rules.some((rule) => hasAdapterRule(rule.content, rule.prefix, entry))) continue;
+		if (entry.type === 'folder' && existsSync(path.join(rootPath, entry.pattern, '.gitignore'))) {
+			continue;
+		}
+		if (repoPrefix !== undefined) {
+			try {
+				const target = entry.type === 'folder' ? appendForwardSlash(entry.pattern) : entry.pattern;
 				const { stdout } = await commandExecutor.execute(
 					'git',
-					['check-ignore', '-v', '--no-index', '--', checkPath],
-					{ cwd: rootPath },
+					['check-ignore', '-v', '-z', '--no-index', '--stdin'],
+					{ cwd: rootPath, input: `${target}\0` },
 				);
-				const source = /^(.+?):\d+:/.exec(stdout.split('\t', 1)[0])?.[1];
-				if (!source) {
-					entriesToAdd.push(entry.path);
-					break;
-				}
-				const sourcePath = path.resolve(rootPath, source);
-				if (
-					!isParentDirectory(rootPath, sourcePath) ||
-					path.basename(sourcePath) !== '.gitignore'
-				) {
-					entriesToAdd.push(entry.path);
-					break;
+				const [source] = stdout.split('\0', 1);
+				if (source && !path.isAbsolute(source) && path.basename(source) === '.gitignore') continue;
+			} catch (error) {
+				if (!(error instanceof CommandExecutionError && error.exitCode === 1)) {
+					logger.debug('add', `Could not check Git ignore rules for ${entry.pattern}`, error);
 				}
 			}
-		} catch (error) {
-			if (error instanceof CommandExecutionError && error.exitCode !== 1) {
-				if (!content.includes(entry.path)) {
-					entriesToAdd.push(entry.path);
-				}
-				continue;
-			}
-			entriesToAdd.push(entry.path);
 		}
+		entriesToAdd.push(entry.pattern);
 	}
 
 	if (entriesToAdd.length === 0) {
-		logger.debug('add', `${allEntries} already ignored by git`);
+		logger.debug('add', 'Using existing .gitignore rules');
 		return;
 	}
 
@@ -1285,15 +1274,14 @@ export async function addToGitignore({
 		type: 'conjunction',
 	}).format(entriesToAdd);
 
-	logger.info(
-		'SKIP_FORMAT',
-		`\n  ${magenta(`Astro will add ${green(gitignoreLabel)} to ${green('.gitignore')}.`)}\n`,
-	);
+	const message = exists
+		? `Astro will add ${green(gitignoreLabel)} to ${green('.gitignore')}.`
+		: `Astro will create ${green('.gitignore')} with ${green(gitignoreLabel)}.`;
+	logger.info('SKIP_FORMAT', `\n  ${magenta(message)}\n`);
 
 	if (await askToContinue({ flags, logger })) {
-		const separator = content.endsWith('\n') ? '\n' : '\n\n';
-		const newContent = `${content}${separator}${entriesToAdd.join('\n')}\n`;
-		await fs.writeFile(fileURLToPath(gitignorePath), newContent, { encoding: 'utf-8' });
+		const separator = content === '' ? '' : content.endsWith('\n') ? '\n' : '\n\n';
+		await fs.appendFile(gitignorePath, `${separator}${entriesToAdd.join('\n')}\n`, 'utf8');
 		logger.debug('add', `Updated .gitignore with ${gitignoreLabel}`);
 	}
 }

@@ -2,4 +2,4 @@
 'astro': patch
 ---
 
-Adds logic for `astro add` cli command to create .gitignore entries for cloudflare and netlify
+Offers to add `.wrangler/` and `worker-configuration.d.ts` to `.gitignore` when you run `astro add cloudflare`, and `.netlify/` when you run `astro add netlify`.
