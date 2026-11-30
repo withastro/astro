@@ -80,12 +80,12 @@ const bad: number = posts[0].data.title;
 			path.join(root, 'index.astro'),
 			'---\nconst value: number = "text";\n---\n{value}',
 		);
-		const checker = new AstroCheck(
+		const localChecker = new AstroCheck(
 			root,
 			require.resolve('typescript/lib/typescript.js'),
 			undefined,
 		);
-		const result = await checker.lint({});
+		const result = await localChecker.lint({});
 		assert.strictEqual(result.errors, 1);
 		assert.strictEqual(result.fileResult[0].errors[0].code, 2322);
 	});
