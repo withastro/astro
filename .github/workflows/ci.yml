@@ -106,7 +106,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Biome
-        uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2.7.1
+        uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2.8.0
       - name: Run Biome
         run: biome ci --formatter-enabled=false --enforce-assist=false --reporter=default --reporter=github
   
