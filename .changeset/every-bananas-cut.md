@@ -8,4 +8,4 @@
 "@astrojs/vite-plugin-astro": patch
 ---
 
-Updates homepage URL in `package.json`
+Updates homepage URL in `package.json` to [npmx](https://npmx.dev/).

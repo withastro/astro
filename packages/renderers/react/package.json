@@ -17,7 +17,7 @@
     "react"
   ],
   "bugs": "https://github.com/withastro/astro/issues",
-  "homepage": "https://www.npmjs.com/package/@astrojs/react-renderer",
+  "homepage": "https://npmx.dev/package/@astrojs/react-renderer",
   "exports": {
     ".": "./dist/index.js",
     "./container-renderer": "./dist/container-renderer.js",
