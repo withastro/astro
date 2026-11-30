@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as clack from '@clack/prompts';
 import { assertValidPackageName } from '@astrojs/internal-helpers/cli';
+import { isParentDirectory } from '@astrojs/internal-helpers/path';
 import { diffWords } from 'diff';
 import { type ASTNode, builders, generateCode, loadFile, type ProxifiedModule } from 'magicast';
 import { getDefaultExportOptions } from 'magicast/helpers';
@@ -1238,14 +1239,30 @@ export async function addToGitignore({
 	}
 
 	const content = await fs.readFile(fileURLToPath(gitignorePath), { encoding: 'utf-8' });
+	const rootPath = path.resolve(fileURLToPath(root));
 	const entriesToAdd: string[] = [];
 	for (const entry of entries) {
 		const checkPaths = entry.type === 'file' ? [entry.path] : [`${entry.path}/a`, `${entry.path}/b/c`];
 		try {
 			for (const checkPath of checkPaths) {
-				await commandExecutor.execute('git', ['check-ignore', '-q', '--no-index', '--', checkPath], {
-					cwd: fileURLToPath(root),
-				});
+				const { stdout } = await commandExecutor.execute(
+					'git',
+					['check-ignore', '-v', '--no-index', '--', checkPath],
+					{ cwd: rootPath },
+				);
+				const source = /^(.+?):\d+:/.exec(stdout.split('\t', 1)[0])?.[1];
+				if (!source) {
+					entriesToAdd.push(entry.path);
+					break;
+				}
+				const sourcePath = path.resolve(rootPath, source);
+				if (
+					!isParentDirectory(rootPath, sourcePath) ||
+					path.basename(sourcePath) !== '.gitignore'
+				) {
+					entriesToAdd.push(entry.path);
+					break;
+				}
 			}
 		} catch (error) {
 			if (error instanceof CommandExecutionError && error.exitCode !== 1) {
