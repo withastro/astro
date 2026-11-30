@@ -1239,11 +1239,13 @@ export async function addToGitignore({
 	const content = await fs.readFile(fileURLToPath(gitignorePath), { encoding: 'utf-8' });
 	const entriesToAdd: string[] = [];
 	for (const entry of entries) {
-		const checkPath = entry.type === 'file' ? entry.path : `${entry.path}/astro-test-file-123`;
+		const checkPaths = entry.type === 'file' ? [entry.path] : [`${entry.path}/a`, `${entry.path}/b/c`];
 		try {
-			await commandExecutor.execute('git', ['check-ignore', '-q', '--', checkPath], {
-				cwd: fileURLToPath(root),
-			});
+			for (const checkPath of checkPaths) {
+				await commandExecutor.execute('git', ['check-ignore', '-q', '--no-index', '--', checkPath], {
+					cwd: fileURLToPath(root),
+				});
+			}
 		} catch {
 			entriesToAdd.push(entry.path);
 		}
