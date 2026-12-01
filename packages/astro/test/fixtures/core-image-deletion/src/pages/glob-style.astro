@@ -1,0 +1,11 @@
+---
+const images = import.meta.glob<{ default: ImageMetadata }>('../glob-assets/*.jpg');
+const pageCss = (await images['../glob-assets/globPageCss.jpg']()).default;
+---
+
+<p>{pageCss.width}</p>
+<style>
+	p {
+		background-image: url('../glob-assets/globPageCss.jpg');
+	}
+</style>

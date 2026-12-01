@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import type { AstroIntegration } from '../dist/types/public/integrations.js';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
 describe('experimental.incrementalBuild untransformed image references', () => {
@@ -44,5 +45,54 @@ describe('experimental.incrementalBuild untransformed image references', () => {
 			fixture.pathExists(src),
 			'original image referenced by the restored page should still be emitted',
 		);
+	});
+});
+
+describe('experimental.incrementalBuild with a prerenderer that did not report referenced images', () => {
+	const root = new URL('./fixtures/incremental-build-referenced-images/', import.meta.url);
+	let fixture: Fixture;
+	let reportsReferences = false;
+
+	before(async () => {
+		fs.rmSync(new URL('node_modules/.astro/', root), { recursive: true, force: true });
+		const integration: AstroIntegration = {
+			name: 'untracked-prerenderer',
+			hooks: {
+				'astro:build:start': ({ setPrerenderer }) => {
+					setPrerenderer((defaultPrerenderer) => ({
+						...defaultPrerenderer,
+						name: 'untracked-prerenderer',
+						async render(request, options) {
+							const result = await defaultPrerenderer.render(request, options);
+							if (reportsReferences || result instanceof Response || !result.metadata) {
+								return result;
+							}
+							const { referencedImages: _, ...metadata } = result.metadata;
+							return { ...result, metadata };
+						},
+					}));
+				},
+			},
+		};
+		fixture = await loadFixture({
+			root,
+			outDir: './dist/referenced-images-untracked/',
+			output: 'static',
+			integrations: [integration],
+			experimental: {
+				incrementalBuild: true,
+			},
+		});
+
+		await fixture.build();
+		reportsReferences = true;
+		await fixture.build();
+	});
+
+	it('keeps images referenced by a page restored from an untracked render', async () => {
+		const $ = cheerio.load(await fixture.readFile('/plain/x/index.html'));
+		const src = $('img').attr('src')!;
+		assert.match(src, /^\/_astro\/plain\.[^/]+\.jpg$/);
+		assert.ok(fixture.pathExists(src));
 	});
 });
