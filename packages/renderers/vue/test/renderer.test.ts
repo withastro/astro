@@ -9,7 +9,11 @@ import vue from '../dist/index.js';
 
 const root = new URL('./fixtures/renderer/', import.meta.url);
 
-type RenderModule = { render(): Promise<string>; renderPlain(): Promise<string> };
+type RenderModule = {
+	render(): Promise<string>;
+	renderPlain(): Promise<string>;
+	renderSlotted(): Promise<string>;
+};
 
 const config: InlineConfig = {
 	root: fileURLToPath(root),
@@ -64,26 +68,39 @@ describe('@astrojs/vue-renderer: dev', () => {
 	});
 });
 
-describe('@astrojs/vue-renderer: dev with a server dep optimizer', () => {
+// Bundles every dependency through the server dep optimizer and resolves them without the `node`
+// condition, like a worker runtime does.
+describe('@astrojs/vue-renderer: dev with pre-bundled server dependencies', () => {
 	let server: ViteDevServer;
+	let mod: RenderModule;
 
 	before(async () => {
 		server = await createServer({
 			...config,
-			environments: { ...config.environments, ssr: { optimizeDeps: { noDiscovery: false } } },
+			environments: {
+				ssr: {
+					resolve: {
+						noExternal: true,
+						conditions: ['module', 'browser', 'development|production'],
+					},
+					optimizeDeps: { noDiscovery: false },
+				},
+			},
 			server: { port: 0 },
 		});
+		await server.listen();
+		mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
 	});
 
 	after(async () => {
 		await server.close();
 	});
 
-	it('pre-bundles vue/server-renderer with vue', () => {
-		const { include = [], exclude = [] } = server.environments.ssr.config.optimizeDeps;
-		assert.ok(include.includes('vue'));
-		assert.ok(include.includes('vue/server-renderer'));
-		assert.equal(exclude.includes('vue/server-renderer'), false);
+	it('renders slots with the Vue runtime of vue/server-renderer', async () => {
+		assert.match(
+			await mod.renderSlotted(),
+			/<section><!--\[--><p>slotted content<\/p><!--\]--><\/section>/,
+		);
 	});
 });
 
