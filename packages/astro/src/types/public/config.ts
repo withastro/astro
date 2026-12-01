@@ -1565,6 +1565,33 @@ export interface AstroUserConfig<
 		 *  :::
 		 */
 		concurrency?: number;
+
+		/**
+		 * @docs
+		 * @name build.workers
+		 * @type { number }
+		 * @default `1`
+		 * @version 7.5.0
+		 * @description
+		 * The number of worker threads used to prerender pages during `astro build`.
+		 *
+		 * Each worker loads your site separately and renders [`build.concurrency`](#buildconcurrency) pages at once. Values stored in a module, such as a cache, are not shared between workers.
+		 *
+		 * More workers can make builds of large sites faster, but use more memory. One less than the number of available CPU cores is typically a good starting point.
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import os from 'node:os';
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   build: {
+		 *     workers: Math.max(1, os.availableParallelism() - 1),
+		 *   }
+		 * });
+		 * ```
+		 */
+		workers?: number;
 	};
 
 	/**
@@ -3678,32 +3705,6 @@ export interface AstroUserConfig<
 		 * See the [experimental redirect page documentation](https://docs.astro.build/en/reference/experimental-flags/redirect-page/) for more information.
 		 */
 		redirectPage?: boolean;
-
-		/**
-		 * @name experimental.parallelPrerender
-		 * @type {boolean | { workers?: number }}
-		 * @default `false`
-		 * @version 7.4
-		 * @description
-		 *
-		 * Renders static pages on multiple CPU cores during `astro build`. This can make builds of large
-		 * sites faster, but uses more memory.
-		 *
-		 * By default, Astro uses all available CPU cores but one. Set `workers` to use fewer, for example
-		 * if your build runs out of memory.
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   experimental: { parallelPrerender: { workers: 4 } },
-		 * });
-		 * ```
-		 *
-		 * See the [experimental parallel prerendering docs](https://docs.astro.build/en/reference/experimental-flags/parallel-prerender/) for more information.
-		 */
-		parallelPrerender?: boolean | { workers?: number };
 	};
 }
 

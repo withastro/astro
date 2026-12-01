@@ -1,28 +1,21 @@
-import os from 'node:os';
 import { Worker } from 'node:worker_threads';
-import type { AstroSettings } from '../../types/astro.js';
+import {
+	getRenderCollectors,
+	type RenderCollectors,
+} from '@astrojs/runtime/_internal/core/render-scope/scope.js';
 import type { RouteData } from '../../types/public/internal.js';
-import { PAGE_SCRIPT_ID } from '../../vite-plugin-scripts/index.js';
 import type {
-	AstroPrerenderer,
 	PrerenderRenderMetadata,
 	PrerenderResult,
 	StaticPathsMetadata,
 	StaticPathsResult,
 } from '../../types/public/integrations.js';
 import { deserializeRouteData } from '../app/manifest.js';
+import { getRouteCacheKey } from '../render/route-cache.js';
 import type { AstroLoggerMessage } from '../logger/core.js';
 import { getUrlForPath } from './common.js';
-import type { BuildInternals } from './internal.js';
-import type { PageBuildData, StaticBuildOptions } from './types.js';
-
-export interface ParallelPrerenderWorkerData {
-	entryUrl: string;
-	pagesByKeys: Array<[string, Pick<PageBuildData, 'styles'>]>;
-	pageScript: string | undefined;
-	scripts: AstroSettings['scripts'];
-	redirectPage: boolean;
-}
+import type { PrerenderAppOptions } from './prerender-app.js';
+import type { StaticBuildOptions } from './types.js';
 
 export interface SerializedWorkerError {
 	message: string;
@@ -121,63 +114,36 @@ interface InFlightRequest {
 	reject: (error: Error) => void;
 }
 
-interface ParallelPrerendererOptions {
-	internals: BuildInternals;
-	options: StaticBuildOptions;
-	prerenderOutputDir: URL;
-}
-
-export interface ParallelPrerenderer extends AstroPrerenderer {
-	workerCount: number;
-	finish: () => Promise<StaticPathsMetadata>;
-}
-
-function resolveParallelPrerenderWorkers(
-	parallelPrerender: AstroSettings['config']['experimental']['parallelPrerender'],
-): number {
-	if (typeof parallelPrerender === 'object' && parallelPrerender.workers !== undefined) {
-		return parallelPrerender.workers;
-	}
-	return Math.max(1, os.availableParallelism() - 1);
-}
-
 function deserializeError(serialized: SerializedWorkerError): Error {
 	return Object.assign(new Error(serialized.message), serialized);
 }
 
-class PrerenderWorkerPool {
+/** Renders pages in `build.workers` worker threads, each running `build.concurrency` pages at once. */
+export class PrerenderWorkerPool {
 	#workers: WorkerState[] = [];
 	#queue: RenderJob[] = [];
 	#inFlight = new Map<number, InFlightRequest>();
 	#nextRequestId = 1;
-	#routes = new WeakMap<RouteData, SerializedRoute>();
+	#routes = new Map<string, SerializedRoute>();
 	#staticPathsByRequest = new Map<string, string>();
 	#closing = false;
-	#buildMetadata: Required<StaticPathsMetadata> = { staticImages: [], referencedImages: [] };
 	readonly #workerConcurrency: number;
-	readonly #workerData: ParallelPrerenderWorkerData;
+	readonly #appOptions: PrerenderAppOptions;
 	readonly #options: StaticBuildOptions;
+	readonly #buildCollectors: RenderCollectors | undefined;
 
-	constructor(
-		workerConcurrency: number,
-		workerData: ParallelPrerenderWorkerData,
-		options: StaticBuildOptions,
-	) {
-		this.#workerConcurrency = workerConcurrency;
-		this.#workerData = workerData;
+	constructor(appOptions: PrerenderAppOptions, options: StaticBuildOptions) {
+		this.#workerConcurrency = options.settings.config.build.concurrency;
+		this.#appOptions = appOptions;
 		this.#options = options;
+		// Worker images resolved outside of a render belong with the build's own.
+		this.#buildCollectors = getRenderCollectors();
 	}
 
-	get buildMetadata(): StaticPathsMetadata {
-		return {
-			staticImages: this.#buildMetadata.staticImages,
-			referencedImages: [...new Set(this.#buildMetadata.referencedImages)],
-		};
-	}
-
-	async start(workerCount: number) {
+	async start() {
+		const { workers } = this.#options.settings.config.build;
 		try {
-			await Promise.all(Array.from({ length: workerCount }, () => this.#startWorker()));
+			await Promise.all(Array.from({ length: workers }, () => this.#startWorker()));
 		} catch (error) {
 			await this.close();
 			throw error;
@@ -193,7 +159,7 @@ class PrerenderWorkerPool {
 		for (const serialized of result.routes) {
 			const route = deserializeRouteData(JSON.parse(serialized.data));
 			routes.set(serialized.id, route);
-			this.#routes.set(route, serialized);
+			this.#routes.set(getRouteCacheKey(route), serialized);
 			discoveryWorker.knownRouteIds.add(serialized.id);
 		}
 		const { config } = this.#options.settings;
@@ -217,7 +183,7 @@ class PrerenderWorkerPool {
 	}
 
 	render(request: Request, routeData: RouteData): Promise<PrerenderResult> {
-		const route = this.#routes.get(routeData);
+		const route = this.#routes.get(getRouteCacheKey(routeData));
 		if (!route) {
 			return Promise.reject(
 				new Error(`Route ${routeData.route} was not returned by getStaticPaths()`),
@@ -241,7 +207,7 @@ class PrerenderWorkerPool {
 
 	async close() {
 		this.#closing = true;
-		const error = new Error('The parallel prerender worker pool was closed');
+		const error = new Error('The prerender worker pool was closed');
 		for (const job of this.#queue.splice(0)) job.reject(error);
 		for (const request of this.#inFlight.values()) request.reject(error);
 		this.#inFlight.clear();
@@ -251,7 +217,7 @@ class PrerenderWorkerPool {
 
 	async #startWorker() {
 		const worker = new Worker(new URL('./prerender-worker.js', import.meta.url), {
-			workerData: this.#workerData,
+			workerData: this.#appOptions,
 		});
 		const state: WorkerState = {
 			worker,
@@ -286,7 +252,7 @@ class PrerenderWorkerPool {
 				this.#failWorker(state, error);
 			});
 			worker.on('exit', (code) => {
-				const error = new Error(`Parallel prerender worker exited unexpectedly with code ${code}`);
+				const error = new Error(`Prerender worker exited unexpectedly with code ${code}`);
 				reject(error);
 				if (!this.#closing) this.#failWorker(state, error);
 			});
@@ -313,9 +279,9 @@ class PrerenderWorkerPool {
 	}
 
 	#addBuildMetadata(metadata: StaticPathsMetadata | undefined) {
-		if (metadata?.staticImages) this.#buildMetadata.staticImages.push(...metadata.staticImages);
-		if (metadata?.referencedImages) {
-			this.#buildMetadata.referencedImages.push(...metadata.referencedImages);
+		if (metadata?.staticImages) this.#buildCollectors?.staticImages?.push(...metadata.staticImages);
+		for (const image of metadata?.referencedImages ?? []) {
+			this.#buildCollectors?.referencedImages?.add(image);
 		}
 	}
 
@@ -381,49 +347,4 @@ class PrerenderWorkerPool {
 			})
 			.catch(job.reject);
 	}
-}
-
-export function createParallelPrerenderer({
-	internals,
-	options,
-	prerenderOutputDir,
-}: ParallelPrerendererOptions): ParallelPrerenderer {
-	const { config } = options.settings;
-	const workerCount = resolveParallelPrerenderWorkers(config.experimental.parallelPrerender);
-	let pool: PrerenderWorkerPool | undefined;
-	return {
-		name: 'astro:parallel',
-		workerCount,
-		async setup() {
-			pool = new PrerenderWorkerPool(
-				config.build.concurrency,
-				{
-					entryUrl: new URL(internals.prerenderEntryFileName!, prerenderOutputDir).toString(),
-					pagesByKeys: [...internals.pagesByKeys].map(([key, page]) => [
-						key,
-						{ styles: page.styles },
-					]),
-					pageScript: internals.entrySpecifierToBundleMap.get(PAGE_SCRIPT_ID),
-					scripts: options.settings.scripts,
-					redirectPage: config.experimental.redirectPage,
-				},
-				options,
-			);
-			await pool.start(workerCount);
-		},
-		getStaticPaths() {
-			return pool!.getStaticPaths();
-		},
-		render(request, { routeData }) {
-			return pool!.render(request, routeData);
-		},
-		async finish() {
-			if (!pool) return { staticImages: [], referencedImages: [] };
-			await pool.close();
-			return pool.buildMetadata;
-		},
-		async teardown() {
-			await pool?.close();
-		},
-	};
 }

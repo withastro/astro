@@ -3,24 +3,22 @@ import { parse, stringify } from 'devalue';
 import type { SerializedStaticImage } from '../../assets/types.js';
 import { StaticPaths } from '../../runtime/prerender/static-paths.js';
 import type { RouteData } from '../../types/public/internal.js';
-import { PAGE_SCRIPT_ID } from '../../vite-plugin-scripts/index.js';
 import { deserializeRouteData, serializeRouteData } from '../app/manifest.js';
 import { renderForPrerender } from '../app/prerender.js';
 import { ensureAsyncRenderScope } from '@astrojs/runtime/_internal/core/render-scope/node-scope.js';
 import type { RenderCollectors } from '@astrojs/runtime/_internal/core/render-scope/scope.js';
 import { createRequest } from '../request.js';
-import type { BuildApp } from './app.js';
+import { loadPrerenderApp, type PrerenderAppOptions } from './prerender-app.js';
 import type {
 	DiscoveredPath,
-	ParallelPrerenderWorkerData,
 	PrerenderWorkerRequest,
 	SerializedRoute,
 	SerializedWorkerError,
 	WorkerMessage,
-} from './parallel-prerenderer.js';
+} from './prerender-worker-pool.js';
 
 const port = parentPort!;
-const data = workerData as ParallelPrerenderWorkerData;
+const data = workerData as PrerenderAppOptions;
 
 const renderScope = ensureAsyncRenderScope();
 const workerCollectors = {
@@ -63,21 +61,11 @@ function serializeError(error: unknown): SerializedWorkerError {
 }
 
 async function start() {
-	const { app } = (await import(data.entryUrl)) as { app: BuildApp };
-	app.setInternals({
-		pagesByKeys: new Map(data.pagesByKeys),
-		entrySpecifierToBundleMap: new Map(
-			data.pageScript ? [[PAGE_SCRIPT_ID, data.pageScript]] : undefined,
-		),
-	});
-	app.setOptions({
-		settings: { scripts: data.scripts, redirectPage: data.redirectPage },
-		logger: {
-			options: {
-				destination: {
-					write(log) {
-						postMessage({ type: 'log', log });
-					},
+	const app = await loadPrerenderApp(data, {
+		options: {
+			destination: {
+				write(log) {
+					postMessage({ type: 'log', log });
 				},
 			},
 		},
