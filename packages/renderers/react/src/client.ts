@@ -55,7 +55,7 @@ function createReactElementFromDOMElement(element: any, id?: number, key?: numbe
 	);
 }
 
-function getChildren(childString: string, experimentalReactChildren: boolean) {
+export function getChildren(childString: string, experimentalReactChildren: boolean) {
 	if (experimentalReactChildren && childString) {
 		let children = [];
 		let template = document.createElement('template');
