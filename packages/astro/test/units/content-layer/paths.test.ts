@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getDataStoreChunkSize } from '../../../dist/content/paths.js';
+import {
+	getAssetImportsFile,
+	getDataStoreChunkSize,
+	getModulesImportsFile,
+} from '../../../dist/content/paths.js';
 import { createMinimalSettings, createTempDir } from './test-helpers.ts';
 
 describe('getDataStoreChunkSize', () => {
@@ -22,5 +26,29 @@ describe('getDataStoreChunkSize', () => {
 		});
 
 		assert.equal(getDataStoreChunkSize(settings), 1024);
+	});
+});
+
+describe('import map paths', () => {
+	it('returns separate dev and production filenames inside dotAstroDir', () => {
+		const root = createTempDir();
+		const settings = createMinimalSettings(root);
+
+		assert.equal(
+			getAssetImportsFile(settings, true).href,
+			new URL('./dev-content-assets.mjs', settings.dotAstroDir).href,
+		);
+		assert.equal(
+			getAssetImportsFile(settings, false).href,
+			new URL('./content-assets.mjs', settings.dotAstroDir).href,
+		);
+		assert.equal(
+			getModulesImportsFile(settings, true).href,
+			new URL('./dev-content-modules.mjs', settings.dotAstroDir).href,
+		);
+		assert.equal(
+			getModulesImportsFile(settings, false).href,
+			new URL('./content-modules.mjs', settings.dotAstroDir).href,
+		);
 	});
 });
