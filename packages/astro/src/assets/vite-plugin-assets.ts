@@ -127,11 +127,15 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 	let shouldEmitFile = false;
 
 	const referencedImages = new Set<string>();
+	// Emit handles of tracked prerender images, resolved to file names in `generateBundle`.
+	const prerenderImageHandles = new Map<string, string>();
+	const prerenderImageFiles = new Map<string, Set<string>>();
 	const api: AssetsPluginApi = {
 		markReferenced(fsPath) {
 			referencedImages.add(fsPath);
 		},
 		referencedImages,
+		prerenderImageFiles,
 	};
 
 	const imageComponentPrefix = settings.config.image.responsiveStyles ? 'Responsive' : '';
@@ -291,6 +295,34 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 			configResolved(viteConfig) {
 				resolvedConfig = viteConfig;
 			},
+			generateBundle(_, bundle) {
+				if (this.environment.name !== ASTRO_VITE_ENVIRONMENT_NAMES.prerender) return;
+				// Files Vite also references from code or CSS (e.g. `url()`) are never candidates
+				// for removal, even when the ESM-imported image itself is unused.
+				const viteAssets = new Set<string>();
+				for (const output of Object.values(bundle)) {
+					if (output.type === 'chunk') {
+						for (const asset of output.viteMetadata?.importedAssets ?? []) {
+							viteAssets.add(asset);
+						}
+					}
+				}
+				for (const [handle, fsPath] of prerenderImageHandles) {
+					let fileName: string;
+					try {
+						fileName = this.getFileName(handle);
+					} catch {
+						continue;
+					}
+					if (!(fileName in bundle) || viteAssets.has(fileName)) continue;
+					let fsPaths = prerenderImageFiles.get(fileName);
+					if (!fsPaths) {
+						fsPaths = new Set();
+						prerenderImageFiles.set(fileName, fsPaths);
+					}
+					fsPaths.add(fsPath);
+				}
+			},
 			load: {
 				filter: {
 					id: assetRegex,
@@ -317,8 +349,10 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						return;
 					}
 
+					let handle: string | undefined;
 					const fileEmitter = shouldEmitFile
-						? (opts: Parameters<typeof this.emitFile>[0]) => emitClientAsset(this as any, opts)
+						? (opts: Parameters<typeof this.emitFile>[0]) =>
+								(handle = emitClientAsset(this as any, opts))
 						: undefined;
 					const imageMetadata = await emitImageMetadata(id, fileEmitter);
 
@@ -351,12 +385,13 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 								),
 							};
 						}
-						// In SSR builds, any image loaded by the SSR environment could be reachable at
-						// request time without us knowing, so we'll always consider them as referenced.
+						// Any image loaded by the SSR environment (on-demand routes, or server islands
+						// in static builds) could be reachable at request time without us knowing, so
+						// we'll always consider them as referenced.
 						const isSSROnlyEnvironment =
 							settings.buildOutput === 'server' &&
 							this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr;
-						if (isSSROnlyEnvironment) {
+						if (this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr) {
 							referencedImages.add(imageMetadata.fsPath);
 						}
 						// Content-collection SVG: embed parsed SVG data so content/runtime.ts can
@@ -379,6 +414,9 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 									!isSSROnlyEnvironment,
 								),
 							};
+						}
+						if (handle && this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender) {
+							prerenderImageHandles.set(handle, imageMetadata.fsPath);
 						}
 						return {
 							code: getImageAssetModule(imageMetadata, imageMetadata.fsPath, !isSSROnlyEnvironment),

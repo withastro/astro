@@ -8,6 +8,7 @@ import PQueue from 'p-queue';
 import colors from 'piccolore';
 import type { ViteBuilder } from 'vite';
 import {
+	deleteUnreferencedImages,
 	generateImagesForPath,
 	prepareAssetsGenerationEnv,
 	StaticImageRegistry,
@@ -436,6 +437,15 @@ async function generatePagesInBuildScope(
 				colors.green(`✓ Completed in ${getTimeStat(assetsTimer, assetsTimeEnd)}.\n`),
 			);
 		}
+
+		if (internals.prerenderImageFiles && !images.hasUntrackedReferences) {
+			await deleteUnreferencedImages(
+				internals.prerenderImageFiles,
+				images.referencedImages,
+				ssr ? options.outputDirectories.prerender : options.outputDirectories.client,
+				logger,
+			);
+		}
 	} finally {
 		// Always teardown to avoid leaking adapter resources when generation fails.
 		await prerenderer.teardown?.();
@@ -800,6 +810,9 @@ async function generatePathWithPrerenderer(
 		logger,
 	});
 	images.addMetadata(result?.metadata);
+	if (result && !result.metadata?.referencedImages) {
+		images.hasUntrackedReferences = true;
+	}
 	const contentEntryKeys = result?.metadata?.contentEntryKeys;
 	const staticImages = result?.metadata?.staticImages;
 	const referencedImages = result?.metadata?.referencedImages;

@@ -48,6 +48,18 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.equal(imagesUsedElsewhere.length, 2);
 		});
 
+		it('should delete imported images whose src is never used', async () => {
+			assert.equal((await fixture.glob('_astro/globAwaited.*.*')).length, 0);
+			assert.equal((await fixture.glob('_astro/globSibling.*.*')).length, 0);
+		});
+
+		it('should keep imported images whose src is used', async () => {
+			const $ = cheerio.load(await fixture.readFile('/glob/index.html'));
+			const src = $('img').attr('src')!;
+			assert.match(src, /^\/_astro\/globUsed\.[^/]+\.jpg$/);
+			assert.ok(fixture.pathExists(src));
+		});
+
 		it('should generate images optimized in getStaticPaths', async () => {
 			const $ = cheerio.load(await fixture.readFile('/paths/one/index.html'));
 			const src = $('#from-paths').attr('src')!;

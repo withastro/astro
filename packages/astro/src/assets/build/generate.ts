@@ -371,9 +371,35 @@ async function writeCacheMetaFile(
 	}
 }
 
+/**
+ * Deletes emitted image files whose sources were never referenced through `src`.
+ *
+ * @param files - Output file names, relative to `root`, mapped to the source paths that produced them.
+ * @param referencedImages - Source paths of images whose `src` was read during the build.
+ * @param root - The directory containing the emitted files.
+ */
+export async function deleteUnreferencedImages(
+	files: ReadonlyMap<string, ReadonlySet<string>>,
+	referencedImages: ReadonlySet<string>,
+	root: URL,
+	logger: AstroLogger,
+): Promise<void> {
+	await Promise.all(
+		Array.from(files, async ([fileName, fsPaths]) => {
+			for (const fsPath of fsPaths) {
+				if (referencedImages.has(fsPath)) return;
+			}
+			logger.debug('assets', `Deleting ${fileName} as it's not referenced.`);
+			await fs.promises.rm(new URL(fileName, root), { force: true });
+		}),
+	);
+}
+
 export class StaticImageRegistry {
 	readonly images: AssetsGlobalStaticImagesList = new Map();
 	readonly referencedImages = new Set<string>();
+	/** Set when a rendered page reported no referenced images, so `referencedImages` may be incomplete. */
+	hasUntrackedReferences = false;
 
 	addStaticImages(images: Iterable<SerializedStaticImage> | undefined): void {
 		if (!images) return;

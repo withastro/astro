@@ -173,6 +173,9 @@ export interface BuildInternals {
 
 	/** Images kept in the output even without a transform. */
 	referencedImages?: ReadonlySet<string>;
+
+	/** Output files of prerender images that are removed unless one of their sources is referenced. */
+	prerenderImageFiles?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /**
