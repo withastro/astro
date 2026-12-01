@@ -148,6 +148,45 @@ describe('astro:assets - delete images that are unused', () => {
 		});
 	});
 
+	describe('build ssg with a prerenderer that does not report referenced images', () => {
+		before(async () => {
+			const integration: AstroIntegration = {
+				name: 'untracked-prerenderer',
+				hooks: {
+					'astro:build:start': ({ setPrerenderer }) => {
+						setPrerenderer((defaultPrerenderer) => ({
+							...defaultPrerenderer,
+							name: 'untracked-prerenderer',
+							async render(request, options) {
+								const result = await defaultPrerenderer.render(request, options);
+								if (result instanceof Response || !result.metadata) return result;
+								const { referencedImages: _, ...metadata } = result.metadata;
+								return { ...result, metadata };
+							},
+						}));
+					},
+				},
+			};
+			fixture = await loadFixture({
+				root: './fixtures/core-image-deletion/',
+				integrations: [integration],
+				image: {
+					service: testImageService(),
+				},
+				outDir: './dist/image-deletion-build-ssg-untracked/',
+				cacheDir: './node_modules/.astro-test/image-deletion-build-ssg-untracked/',
+			});
+			await fs.promises.rm(new URL(fixture.config.cacheDir), { recursive: true, force: true });
+
+			await fixture.build();
+		});
+
+		it('should keep imported images whose src may be used', async () => {
+			assert.equal((await fixture.glob('_astro/globAwaited.*.*')).length, 1);
+			assert.equal((await fixture.glob('_astro/globSibling.*.*')).length, 1);
+		});
+	});
+
 	describe('build ssg with server islands', () => {
 		before(async () => {
 			fixture = await loadFixture({
