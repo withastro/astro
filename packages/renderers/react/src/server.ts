@@ -5,6 +5,7 @@ import { incrementId } from './context.js';
 import StaticHtml from './static-html.js';
 import type { RendererContext, RendererOptions } from './types.js';
 import { createFilter } from '@astrojs/internal-helpers/create-filter';
+import { generateCspDigest } from '@astrojs/runtime/_internal/core/encryption.js';
 
 const slotName = (str: string) => str.trim().replace(/[-_]([a-z])/g, (_, w) => w.toUpperCase());
 const reactTypeof = Symbol.for('react.element');
@@ -76,6 +77,24 @@ async function getNodeWritable(): Promise<typeof import('node:stream').Writable>
 	return Writable;
 }
 
+let formReplayScript: string | null | undefined;
+
+/**
+ * Returns the body of the inline `<script>` React 19 writes after a form with a function
+ * `action` or `formAction`, or `null` when the installed React does not write one.
+ * Its text depends on the React version, so it is read from React's own output.
+ */
+function getFormReplayScript(): string | null {
+	if (formReplayScript === undefined) {
+		formReplayScript = null;
+		if (Number.parseInt(React.version) >= 19) {
+			const html = ReactDOM.renderToString(React.createElement('form', { action: () => {} }));
+			formReplayScript = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? null;
+		}
+	}
+	return formReplayScript;
+}
+
 function needsHydration(metadata?: AstroComponentMetadata) {
 	// Adjust how this is hydrated only when the version of Astro supports `astroStaticSlot`
 	return metadata?.astroStaticSlot ? !!metadata.hydrate : true;
@@ -144,6 +163,18 @@ async function renderToStaticMarkup(
 		html = await renderToReadableStreamAsync(vnode, renderOptions);
 	} else {
 		html = await renderToPipeableStreamAsync(vnode, renderOptions);
+	}
+	// React's form replay script captures submits made before hydration, so `security.csp`
+	// must allow it. Other inline scripts in the output are authored by the component and,
+	// like `is:inline` scripts, need their own hashes.
+	// See https://github.com/withastro/astro/issues/18905
+	if (this?.result?.shouldInjectCspMetaTags) {
+		const script = getFormReplayScript();
+		if (script && html.includes(`<script>${script}</script>`)) {
+			this.result._metadata.extraScriptHashes.push(
+				await generateCspDigest(script, this.result.cspAlgorithm),
+			);
+		}
 	}
 	// Preserve React's resource links. Automatic hints and component-authored links
 	// can have identical markup, so filtering the HTML would also remove explicit
