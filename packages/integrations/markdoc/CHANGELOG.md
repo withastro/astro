@@ -1,5 +1,13 @@
 # @astrojs/markdoc
 
+## 2.1.6
+
+### Patch Changes
+
+- [#18780](https://github.com/withastro/astro/pull/18780) [`31a1ce1`](https://github.com/withastro/astro/commit/31a1ce145bd72aa57f5940e72ccc13df5fb385f2) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes imports that use TypeScript `paths` aliases (e.g. `~/markdoc/nodes.js`) in `markdoc.config.*` failing with "Cannot find package"
+- Updated dependencies [[`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/internal-helpers@0.13.3
+
 ## 2.1.5
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @astrojs/internal-helpers
 
+## 0.13.3
+
+### Patch Changes
+
+- [`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc) Thanks [@matthewp](https://github.com/matthewp)! - Fixes `image.domains` and `image.remotePatterns` entries without a `protocol` allowing data URIs written with a host, such as `data://cdn.example.com/,...`.
+  
+  `image.domains` entries and `image.remotePatterns` entries without a `protocol` now only allow `http` and `https`, the same as `security.allowedDomains`. To allow data URIs, add a pattern with `protocol: 'data'`. This also applies to `remotePatterns: [{}]`, which no longer allows data URIs on its own:
+  
+  ```js
+  // astro.config.mjs
+  export default defineConfig({
+    image: {
+      remotePatterns: [{}, { protocol: 'data' }],
+    },
+  });
+  ```
+  
+  A `remotePatterns` entry with a `port` now also matches URLs that use that protocol's default port, so `port: '443'` matches `https://example.com`.
+
 ## 0.13.2
 
 ### Patch Changes
