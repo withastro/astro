@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { jsx } from '@astrojs/runtime/jsx-runtime';
+import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
+import { renderChild } from '@astrojs/runtime/_internal/server/render/any.js';
+import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
+import type { SSRResult } from '../../../dist/types/public/internal.js';
+
+function createMockResult(): SSRResult {
+	return {
+		pathname: '/test',
+		renderers: [],
+		clientDirectives: getDefaultClientDirectives(),
+		compressHTML: false,
+		partial: false,
+		cancelled: false,
+		_metadata: {
+			propagators: new Set(),
+			hasHydrationScript: false,
+			hasDirectives: new Set(),
+			hasRenderedHead: false,
+			rendererSpecificHydrationScripts: new Set(),
+		},
+	} as unknown as SSRResult;
+}
+
+async function renderChildToChunks(child: unknown): Promise<unknown[]> {
+	const chunks: unknown[] = [];
+	await renderChild({ write: (chunk) => chunks.push(chunk) }, child);
+	return chunks;
+}
+
+const payload = '<script>alert(1)</script>';
+const escaped = '&lt;script&gt;alert(1)&lt;/script&gt;';
+
+describe('renderChild escapes non-string objects', () => {
+	it('escapes an Error', async () => {
+		const chunks = await renderChildToChunks(new Error(payload));
+		assert.equal(chunks.join(''), `Error: ${escaped}`);
+	});
+
+	it('escapes an object with a custom toString', async () => {
+		const chunks = await renderChildToChunks({ toString: () => payload });
+		assert.equal(chunks.join(''), escaped);
+	});
+
+	it('renders numbers and booleans as text', async () => {
+		assert.equal((await renderChildToChunks(42)).join(''), '42');
+		assert.equal((await renderChildToChunks(true)).join(''), 'true');
+	});
+
+	it('passes a Response through to the destination', async () => {
+		const response = new Response('ok');
+		const chunks = await renderChildToChunks(response);
+		assert.equal(chunks.length, 1);
+		assert.equal(chunks[0], response);
+	});
+
+	it('passes a Uint8Array through to the destination', async () => {
+		const bytes = new TextEncoder().encode(payload);
+		const chunks = await renderChildToChunks(bytes);
+		assert.equal(chunks.length, 1);
+		assert.equal(chunks[0], bytes);
+	});
+});
+
+describe('renderJSX escapes non-string children', () => {
+	const result = createMockResult();
+
+	it('escapes a boxed String object', async () => {
+		const output = String(await renderJSX(result, new String(payload)));
+		assert.equal(output, escaped);
+	});
+
+	it('escapes a Buffer', async () => {
+		const output = String(await renderJSX(result, Buffer.from(payload)));
+		assert.equal(output, escaped);
+	});
+
+	it('escapes an object with a custom toString', async () => {
+		const output = String(await renderJSX(result, { toString: () => payload }));
+		assert.equal(output, escaped);
+	});
+
+	it('renders numbers as text', async () => {
+		const output = String(await renderJSX(result, 42));
+		assert.equal(output, '42');
+	});
+
+	it('escapes a boxed String passed to set:text', async () => {
+		const vnode = jsx('div', { 'set:text': new String(payload) });
+		const output = String(await renderJSX(result, vnode));
+		assert.equal(output, `<div>${escaped}</div>`);
+	});
+
+	it('escapes a string passed to set:text', async () => {
+		const vnode = jsx('div', { 'set:text': payload });
+		const output = String(await renderJSX(result, vnode));
+		assert.equal(output, `<div>${escaped}</div>`);
+	});
+});
