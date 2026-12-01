@@ -64,6 +64,10 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.equal((await fixture.glob('_astro/globClientCss.*.jpg')).length, 1);
 		});
 
+		it('should keep imported images that page CSS references through url()', async () => {
+			assert.equal((await fixture.glob('_astro/globPageCss.*.jpg')).length, 1);
+		});
+
 		it('should generate images optimized in getStaticPaths', async () => {
 			const $ = cheerio.load(await fixture.readFile('/paths/one/index.html'));
 			const src = $('#from-paths').attr('src')!;
@@ -234,6 +238,10 @@ describe('astro:assets - delete images that are unused', () => {
 		it('should not delete images that are used in both a prerendered and an SSR page', async () => {
 			const imagesUsedInBoth = await fixture.glob('client/_astro/shared.*.*');
 			assert.equal(imagesUsedInBoth.length, 2);
+		});
+
+		it('should delete prerendered imported images whose src is never used', async () => {
+			assert.equal((await fixture.glob('client/_astro/prerenderUnused.*.*')).length, 0);
 		});
 
 		it('should optimize images on demand once the build is done', async () => {
