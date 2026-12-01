@@ -296,7 +296,14 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 				resolvedConfig = viteConfig;
 			},
 			generateBundle(_, bundle) {
-				if (this.environment.name !== ASTRO_VITE_ENVIRONMENT_NAMES.prerender) return;
+				if (this.environment.name !== ASTRO_VITE_ENVIRONMENT_NAMES.prerender) {
+					// Other environments build after prerender and can emit the same content-hashed
+					// file (e.g. client CSS `url()`), which ends up in the same output directory.
+					for (const output of Object.values(bundle)) {
+						if (output.type === 'asset') prerenderImageFiles.delete(output.fileName);
+					}
+					return;
+				}
 				// Files Vite also references from code or CSS (e.g. `url()`) are never candidates
 				// for removal, even when the ESM-imported image itself is unused.
 				const viteAssets = new Set<string>();

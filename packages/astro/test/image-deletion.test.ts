@@ -60,6 +60,10 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.ok(fixture.pathExists(src));
 		});
 
+		it('should keep imported images that client CSS references through url()', async () => {
+			assert.equal((await fixture.glob('_astro/globClientCss.*.jpg')).length, 1);
+		});
+
 		it('should generate images optimized in getStaticPaths', async () => {
 			const $ = cheerio.load(await fixture.readFile('/paths/one/index.html'));
 			const src = $('#from-paths').attr('src')!;
@@ -141,6 +145,25 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.match(src, /^\/_astro\/staticPaths\.[^_/]+_[^_/]+\.webp$/);
 			assert.ok(fixture.pathExists(src));
 			assert.equal((await fixture.glob('_astro/staticPaths.*.*')).length, 1);
+		});
+	});
+
+	describe('build ssg with server islands', () => {
+		before(async () => {
+			fixture = await loadFixture({
+				root: './fixtures/core-image-deletion-islands/',
+				adapter: testAdapter(),
+				image: {
+					service: testImageService(),
+				},
+				outDir: './dist/image-deletion-build-ssg-islands/',
+			});
+
+			await fixture.build();
+		});
+
+		it('should keep images rendered by a server island', async () => {
+			assert.equal((await fixture.glob('client/_astro/island.*.jpg')).length, 1);
 		});
 	});
 
