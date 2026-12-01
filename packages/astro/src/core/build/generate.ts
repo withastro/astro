@@ -736,6 +736,7 @@ async function generatePathWithPrerenderer(
 			// still emits the images its restored HTML references.
 			const restoredImages = cache.previousStaticImages(route.component, pathname);
 			const restoredReferencedImages = cache.previousReferencedImages(route.component, pathname);
+			if (!restoredReferencedImages) images.hasUntrackedReferences = true;
 			images.addMetadata({
 				staticImages: restoredImages,
 				referencedImages: restoredReferencedImages,
