@@ -103,12 +103,15 @@ const SUPPORTED_NODE_VERSIONS: Record<
 		status: 'deprecated',
 	},
 	20: {
-		status: 'available',
+		status: 'deprecated',
 	},
 	22: {
 		status: 'available',
 	},
 	24: {
+		status: 'available',
+	},
+	26: {
 		status: 'default',
 	},
 };
@@ -228,6 +231,13 @@ interface VercelISRConfig {
 	 * @default `false`
 	 */
 	expiration?: number | false;
+
+	/**
+	 * When `true`, Vercel serves the response body of the ISR function for every status code, including error status codes. When `false`, Vercel replaces error responses (e.g. a custom `500` page rendered by Astro) with its own error page. See Vercel’s documentation on the [prerender configuration file](https://vercel.com/docs/build-output-api/primitives#prerender-configuration-file) for more information.
+	 *
+	 * @default `false`
+	 */
+	exposeErrBody?: boolean;
 
 	/**
 	 * Paths that will always be served by a serverless function instead of an ISR function.
@@ -767,6 +777,7 @@ class VercelBuilder {
 			bypassToken: isr.bypassToken,
 			allowQuery: [ASTRO_PATH_PARAM, ASTRO_PATH_TOKEN_PARAM],
 			passQuery: true,
+			exposeErrBody: isr.exposeErrBody,
 		});
 	}
 
@@ -807,10 +818,10 @@ export function getRuntime(process: NodeJS.Process, logger: AstroIntegrationLogg
 		logger.warn(
 			`\n` +
 				`\tThe local Node.js version (${major}) is not supported by Vercel Serverless Functions.\n` +
-				`\tYour project will use Node.js 24 as the runtime instead.\n` +
-				`\tConsider switching your local version to 24.\n`,
+				`\tYour project will use Node.js 26 as the runtime instead.\n` +
+				`\tConsider switching your local version to 26.\n`,
 		);
-		return 'nodejs24.x';
+		return 'nodejs26.x';
 	}
 	if (support.status === 'default' || support.status === 'available') {
 		return `nodejs${major}.x`;
@@ -834,11 +845,11 @@ export function getRuntime(process: NodeJS.Process, logger: AstroIntegrationLogg
 			`\n` +
 				`\tYour project is being built for Node.js ${major} as the runtime.\n` +
 				`\tThis version is deprecated by Vercel Serverless Functions.\n` +
-				`\tConsider upgrading your local version to 24.\n`,
+				`\tConsider upgrading your local version to 26.\n`,
 		);
 		return `nodejs${major}.x`;
 	}
-	return 'nodejs24.x';
+	return 'nodejs26.x';
 }
 
 function createRoutesWithStaticHeaders(

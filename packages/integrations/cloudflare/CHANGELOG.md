@@ -1,5 +1,35 @@
 # @astrojs/cloudflare
 
+## 14.4.10
+
+### Patch Changes
+
+- [#18747](https://github.com/withastro/astro/pull/18747) [`eeea99b`](https://github.com/withastro/astro/commit/eeea99bf43b301c2c086b8870e8bd33f8fc9e8f8) Thanks [@VaibhavBajpaij](https://github.com/VaibhavBajpaij)! - Fixes prerendered pages returning a 404 in `astro dev` when using a custom worker entrypoint with `cf()` from `@astrojs/cloudflare/fetch`
+
+- [`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc) Thanks [@matthewp](https://github.com/matthewp)! - Fixes `image.domains` and `image.remotePatterns` entries without a `protocol` allowing data URIs written with a host, such as `data://cdn.example.com/,...`.
+  
+  `image.domains` entries and `image.remotePatterns` entries without a `protocol` now only allow `http` and `https`, the same as `security.allowedDomains`. To allow data URIs, add a pattern with `protocol: 'data'`. This also applies to `remotePatterns: [{}]`, which no longer allows data URIs on its own:
+  
+  ```js
+  // astro.config.mjs
+  export default defineConfig({
+    image: {
+      remotePatterns: [{}, { protocol: 'data' }],
+    },
+  });
+  ```
+  
+  A `remotePatterns` entry with a `port` now also matches URLs that use that protocol's default port, so `port: '443'` matches `https://example.com`.
+- Updated dependencies [[`d2b3c96`](https://github.com/withastro/astro/commit/d2b3c9656279d451b5cd831fdb1ca08fff171d72), [`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/underscore-redirects@1.0.5
+  - @astrojs/internal-helpers@0.13.3
+
+## 14.4.9
+
+### Patch Changes
+
+- [#18720](https://github.com/withastro/astro/pull/18720) [`d116e3d`](https://github.com/withastro/astro/commit/d116e3d6897c03d6749f35acdfc42a1b4edb1745) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a spurious `No environment found in configuration` warning for the prerender worker when building with `CLOUDFLARE_ENV` set
+
 ## 14.4.8
 
 ### Patch Changes

@@ -1,5 +1,23 @@
 # @astrojs/node
 
+## 11.1.15
+
+### Patch Changes
+
+- [#18838](https://github.com/withastro/astro/pull/18838) [`f892267`](https://github.com/withastro/astro/commit/f892267c8134b6c3820f3032e29b6e786ba68434) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `Astro.locals` being empty on the 404 page when the middleware-mode handler is called with `locals` but without a `next` callback
+
+- [#18666](https://github.com/withastro/astro/pull/18666) [`88ae47e`](https://github.com/withastro/astro/commit/88ae47e4d05b26e8d6ca620ea5228b6a4b3f0c2a) Thanks [@jp-knj](https://github.com/jp-knj)! - Removes the `server-destroy` dependency from the standalone server
+- Updated dependencies [[`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/internal-helpers@0.13.3
+
+## 11.1.14
+
+### Patch Changes
+
+- [#18636](https://github.com/withastro/astro/pull/18636) [`b4de3b5`](https://github.com/withastro/astro/commit/b4de3b5e229c3ea5fb0c651c9a9953240b54d0ed) Thanks [@umeraamir69](https://github.com/umeraamir69)! - Shares one process `unhandledRejection` listener across app handlers so standalone mode no longer treats in-request rejections as outside request context
+
+- [#18743](https://github.com/withastro/astro/pull/18743) [`7c8dad5`](https://github.com/withastro/astro/commit/7c8dad5fa900261d79c240e68d95ae93ad491f3d) Thanks [@EnesKartal](https://github.com/EnesKartal)! - Adds `Content-Type: text/plain; charset=utf-8` header to `400` responses for undecodable URLs in standalone mode.
+
 ## 11.1.13
 
 ### Patch Changes

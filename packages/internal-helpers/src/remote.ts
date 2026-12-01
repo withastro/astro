@@ -13,34 +13,56 @@ export type RemotePattern = {
  * @return {boolean} Returns `true` if the URL matches the given remote pattern; otherwise, `false`.
  */
 export function matchPattern(url: URL, remotePattern: RemotePattern): boolean {
-	return (
-		matchProtocol(url, remotePattern.protocol) &&
-		matchHostname(url, remotePattern.hostname, true) &&
-		matchPort(url, remotePattern.port) &&
-		matchPathname(url, remotePattern.pathname, true)
-	);
+	return matchOrigin(url, remotePattern) && matchPathname(url, remotePattern.pathname, true);
 }
 
 /**
- * Checks if the given URL's port matches the specified port. If no port is provided, it returns `true`.
+ * Evaluates whether a URL's protocol, hostname and port match a pattern. This is the single
+ * place these rules live: image `remotePatterns` and `domains`, and `security.allowedDomains`,
+ * all match through it.
  *
- * @param {URL} url - The URL object whose port will be checked.
- * @param {string} [port=] - The port to match against the URL's port. Optional.
- * @return {boolean} Returns `true` if the URL's port matches the specified port or if no port is provided; otherwise, `false`.
+ * @param url - The protocol (with trailing colon), hostname and port to match.
+ * @param pattern - The pattern to match against. Its `pathname` is ignored.
+ * @return `true` if the protocol, hostname and port all match; otherwise, `false`.
  */
-export function matchPort(url: URL, port?: string): boolean {
-	return !port || port === url.port;
+export function matchOrigin(
+	url: Pick<URL, 'protocol' | 'hostname' | 'port'>,
+	pattern: RemotePattern,
+): boolean {
+	return (
+		matchProtocol(url, pattern.protocol) &&
+		matchHostname(url, pattern.hostname, true) &&
+		matchPort(url, pattern.port)
+	);
+}
+
+const DEFAULT_PORTS: Record<string, string> = { http: '80', https: '443' };
+
+/**
+ * Checks if the given URL's port matches the specified port. A URL without a port is compared
+ * using its protocol's default port, so `443` matches `https://example.com`.
+ *
+ * @param url - The URL whose port will be checked.
+ * @param [port] - The port to match against the URL's port. If not provided, any port matches.
+ * @return `true` if the URL's port matches the specified port or if no port is provided; otherwise, `false`.
+ */
+export function matchPort(url: Pick<URL, 'protocol' | 'port'>, port?: string): boolean {
+	return !port || port === (url.port || DEFAULT_PORTS[url.protocol.slice(0, -1)]);
 }
 
 /**
  * Compares the protocol of the provided URL with a specified protocol.
  *
- * @param {URL} url - The URL object whose protocol needs to be checked.
- * @param {string} [protocol] - The protocol to compare against, without the trailing colon. If not provided, the method will always return `true`.
- * @return {boolean} Returns `true` if the protocol matches or if no protocol is specified; otherwise, `false`.
+ * @param url - The URL whose protocol needs to be checked.
+ * @param [protocol] - The protocol to compare against, without the trailing colon. If not
+ *   provided, only `http` and `https` match. Any other protocol, such as `data`, must be
+ *   listed explicitly.
+ * @return `true` if the protocol matches; otherwise, `false`.
  */
-export function matchProtocol(url: URL, protocol?: string): boolean {
-	return !protocol || protocol === url.protocol.slice(0, -1);
+export function matchProtocol(url: Pick<URL, 'protocol'>, protocol?: string): boolean {
+	const urlProtocol = url.protocol.slice(0, -1).toLowerCase();
+	if (!protocol) return urlProtocol === 'http' || urlProtocol === 'https';
+	return protocol.toLowerCase() === urlProtocol;
 }
 
 /**
@@ -51,7 +73,11 @@ export function matchProtocol(url: URL, protocol?: string): boolean {
  * @param {boolean} [allowWildcard=false] - Indicates whether wildcard patterns in the `hostname` parameter are allowed.
  * @return {boolean} - Returns `true` if the URL's hostname matches the given hostname criteria; otherwise, `false`.
  */
-export function matchHostname(url: URL, hostname?: string, allowWildcard = false): boolean {
+export function matchHostname(
+	url: Pick<URL, 'hostname'>,
+	hostname?: string,
+	allowWildcard = false,
+): boolean {
 	if (!hostname) {
 		return true;
 	} else if (!allowWildcard || !hostname.startsWith('*')) {
@@ -137,7 +163,7 @@ export function isRemoteAllowed(
 	}
 
 	return (
-		domains.some((domain) => matchHostname(url, domain)) ||
+		domains.some((domain) => matchProtocol(url) && matchHostname(url, domain)) ||
 		remotePatterns.some((remotePattern) => matchPattern(url, remotePattern))
 	);
 }

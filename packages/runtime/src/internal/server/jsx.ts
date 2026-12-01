@@ -185,8 +185,8 @@ Did you forget to import the component or is it possible there is a typo?`);
 			return markHTMLString(output);
 		}
 	}
-	// numbers, plain objects, etc
-	return markHTMLString(`${vnode}`);
+	// Numbers, Buffers, boxed strings, and other objects are text, so they are escaped like strings.
+	return markHTMLString(escapeHTML(`${vnode}`));
 }
 
 async function renderElement(
