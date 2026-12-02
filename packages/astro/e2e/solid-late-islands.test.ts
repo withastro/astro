@@ -42,4 +42,14 @@ test.describe('Solid islands that start after another island', () => {
 		await late.locator('.increment').click();
 		await expect(late.locator('pre')).toHaveText('1');
 	});
+
+	test('client:only islands mount when no island hydrates', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/client-only-islands/'));
+
+		for (const id of ['#client-only-a', '#client-only-b']) {
+			const island = page.locator(id);
+			await waitForHydrate(page, island);
+			await expect(island).toHaveText('Framework client:only component');
+		}
+	});
 });

@@ -10,15 +10,18 @@ const alreadyInitializedElements = new WeakMap<Element, any>();
 // independently whenever their directive fires, so island starts run one at a
 // time: each waits until the previous island's pass has ended (including the
 // `setTimeout` Solid schedules to mark it done) and resets `_$HY.done` first.
+// Starts that don't hydrate (`client:only`, or unmounted before their turn) start
+// no pass, so the next island can start right away.
 // See https://github.com/withastro/astro/issues/18920.
 let islandQueue: Promise<void> = Promise.resolve();
 
-function queueIslandStart(start: () => void): Promise<void> {
+/** `start` returns whether it began a hydration pass. */
+function queueIslandStart(start: () => boolean): Promise<void> {
 	const run = islandQueue.then(
 		() =>
 			new Promise<void>((resolve) => {
-				start();
-				onHydrationEnd(() => queueMicrotask(() => setTimeout(resolve)));
+				if (start()) onHydrationEnd(() => queueMicrotask(() => setTimeout(resolve)));
+				else resolve();
 			}),
 	);
 	islandQueue = run.catch(() => {});
@@ -91,17 +94,18 @@ export default (element: HTMLElement) =>
 				{ once: true },
 			);
 			return queueIslandStart(() => {
-				if (unmounted) return;
+				if (unmounted) return false;
 				if (isHydrate) {
 					const hy = (globalThis as any)._$HY;
 					if (hy) hy.done = false;
 					dispose = hydrate(fn, element, { renderId });
-				} else {
-					// For client:only, clear the fallback content before rendering.
-					// Solid's render() appends rather than replaces when existing children are present.
-					element.innerHTML = '';
-					dispose = render(fn, element);
+					return true;
 				}
+				// For client:only, clear the fallback content before rendering.
+				// Solid's render() appends rather than replaces when existing children are present.
+				element.innerHTML = '';
+				dispose = render(fn, element);
+				return false;
 			});
 		}
 	};
