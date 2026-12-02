@@ -39,6 +39,15 @@ describe('remote-pattern', () => {
 			assert.equal(matchPort(url1, '8080'), false);
 		});
 
+		it('matches the default port case-insensitively', async () => {
+			// Regression in 7.4.14: protocol match became case-insensitive but the
+			// default-port lookup did not, so an uppercase forward proto with a
+			// port entry (e.g. `port: '443'`) no longer matched.
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '443'), true);
+			assert.equal(matchPort({ protocol: 'Http:', port: '' }, '80'), true);
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '8080'), false);
+		});
+
 		it('matches port', async () => {
 			// undefined
 			assert.equal(matchPort(url1), true);
