@@ -51,5 +51,6 @@
     "@earendil-works/pi-ai",
     "@flue/runtime"
   ],
-  "minimumReleaseAge": "3 days"
+  "minimumReleaseAge": "3 days",
+  "reviewers": ["florian-lefebvre"]
 }

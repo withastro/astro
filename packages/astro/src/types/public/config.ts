@@ -2272,6 +2272,8 @@ export interface AstroUserConfig<
 		 *
 		 * This option requires an array of individual domain names as strings. Wildcards are not permitted. Instead, use [`image.remotePatterns`](https://docs.astro.build/en/reference/configuration-reference/#imageremotepatterns) to define a list of allowed source URL patterns.
 		 *
+		 * Each domain allows `http` and `https` URLs from that host.
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
@@ -2315,6 +2317,8 @@ export interface AstroUserConfig<
 		 *   },
 		 * });
 		 * ```
+		 *
+		 * A pattern without a `protocol` allows `http` and `https`. Any other protocol must be set explicitly: to allow data URIs, add a pattern with `protocol: 'data'`. A pattern without a `port` allows any port, and a `port` also matches URLs that use that protocol's default port (e.g. `port: '443'` matches `https://example.com`).
 		 *
 		 * You can use wildcards to define the permitted `hostname` and `pathname` values as described below. Otherwise, only the exact values provided will be configured.
 		 *

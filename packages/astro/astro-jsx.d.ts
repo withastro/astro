@@ -903,6 +903,7 @@ declare namespace astroHTML.JSX {
 		controls?: boolean | string | undefined | null;
 		controlslist?: string | undefined | null;
 		crossorigin?: string | undefined | null;
+		loading?: 'eager' | 'lazy' | undefined | null;
 		loop?: boolean | string | undefined | null;
 		mediagroup?: string | undefined | null;
 		muted?: boolean | string | undefined | null;
