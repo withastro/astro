@@ -200,7 +200,8 @@ Did you forget to import the component or is it possible there is a typo?`);
  * (hydration, directive, and head instructions) stay unresolved. Sibling JSX nodes render
  * concurrently, so resolving them when the component finishes would let a later island
  * claim once-per-page output, like a renderer's hydration script, before an earlier one.
- * Script instructions are resolved immediately.
+ * Script and `<template>` boundary instructions, and everything inside a `<template>`, are
+ * resolved immediately.
  */
 async function renderComponentToSlotString(
 	result: SSRResult,
@@ -214,12 +215,15 @@ async function renderComponentToSlotString(
 	const destination: RenderDestination = {
 		write(chunk) {
 			if (chunk instanceof Response) return;
-			if (chunk instanceof SlotString) {
+			// Inside `<template>`, instructions don't consume once-per-page state, so they are
+			// resolved in place, while the template depth they depend on is still set.
+			const inTemplate = result._metadata.templateDepth > 0;
+			if (chunk instanceof SlotString && !inTemplate) {
 				instructions = mergeSlotInstructions(instructions, chunk);
 				content += chunk.chunks.length
 					? chunk.chunks.map((part) => chunkToString(result, part)).join('')
 					: chunk.toString();
-			} else if (isRenderInstruction(chunk) && !isScriptInstruction(chunk)) {
+			} else if (isRenderInstruction(chunk) && !inTemplate && !isPositionalInstruction(chunk)) {
 				(instructions ??= []).push(chunk);
 			} else {
 				content += chunkToString(result, chunk);
@@ -229,6 +233,13 @@ async function renderComponentToSlotString(
 	const renderInstance = await renderComponent(result, displayName, Component, props, slots);
 	await renderInstance.render(destination);
 	return new SlotString(content, instructions);
+}
+
+/** Script and template boundary instructions depend on where they appear in the output. */
+function isPositionalInstruction(chunk: RenderInstruction): boolean {
+	return (
+		isScriptInstruction(chunk) || chunk.type === 'template-enter' || chunk.type === 'template-exit'
+	);
 }
 
 async function renderElement(

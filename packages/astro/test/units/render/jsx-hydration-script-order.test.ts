@@ -3,6 +3,13 @@ import { describe, it } from 'node:test';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { chunkToString } from '@astrojs/runtime/_internal/server/render/common.js';
 import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
+import { createRenderInstruction } from '@astrojs/runtime/_internal/server/render/instruction.js';
+import {
+	createComponent,
+	render,
+	templateEnter,
+	templateExit,
+} from '../../../dist/runtime/server/index.js';
 import type { SSRResult } from '../../../dist/types/public/internal.js';
 
 function createMockResult(renderers: any[]): SSRResult {
@@ -70,5 +77,32 @@ describe('renderJSX hydration script order', () => {
 			html.indexOf('<script>bootstrap</script>') < html.indexOf('<p>first'),
 			'bootstrap precedes the first island',
 		);
+	});
+
+	it('keeps scripts inside <template> from deduplicating later copies', async () => {
+		const script = createRenderInstruction({
+			type: 'script',
+			id: 'shared',
+			content: '<script>shared</script>',
+		});
+		const InTemplate = createComponent((result: any) => {
+			return render`<template>${templateEnter(result)}${script}${templateExit(result)}</template>`;
+		});
+		const Outside = createComponent(() => {
+			return render`<div>${script}</div>`;
+		});
+		const result = createMockResult([]);
+
+		const output = await renderJSX(result, [
+			{ type: InTemplate, props: {}, ['astro:jsx']: true },
+			{ type: Outside, props: {}, ['astro:jsx']: true },
+		]);
+		const html = String(chunkToString(result, output));
+
+		assert.equal(
+			html,
+			'<template><script>shared</script></template><div><script>shared</script></div>',
+		);
+		assert.equal(result._metadata.templateDepth, 0);
 	});
 });
