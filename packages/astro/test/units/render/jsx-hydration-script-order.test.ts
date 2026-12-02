@@ -7,6 +7,8 @@ import { createRenderInstruction } from '@astrojs/runtime/_internal/server/rende
 import {
 	createComponent,
 	render,
+	renderHead,
+	renderSlot,
 	templateEnter,
 	templateExit,
 } from '../../../dist/runtime/server/index.js';
@@ -30,9 +32,27 @@ function createMockResult(renderers: any[]): SSRResult {
 			rendererSpecificHydrationScripts: new Set(),
 			renderedScripts: new Set(),
 			templateDepth: 0,
+			extraHead: [],
 		},
+		styles: new Set([{ props: {}, children: '.page{}' }]),
+		scripts: new Set(),
+		links: new Set(),
 	} as unknown as SSRResult;
 }
+
+const testRenderer = {
+	name: 'test-renderer',
+	clientEntrypoint: '/client.js',
+	ssr: {
+		check: async () => true,
+		renderToStaticMarkup: async (Component: unknown, props: Record<string, any>) => {
+			// The first island in document order finishes rendering last.
+			if (Component === Slow) await new Promise((r) => setTimeout(r, 20));
+			return { html: `<p>${props.name}<script>uses-bootstrap</script></p>` };
+		},
+		renderHydrationScript: () => '<script>bootstrap</script>',
+	},
+};
 
 function Slow() {}
 function Fast() {}
@@ -53,20 +73,7 @@ function island(type: any, name: string) {
 
 describe('renderJSX hydration script order', () => {
 	it('emits the renderer hydration script before the first island when a later sibling finishes first', async () => {
-		const renderer = {
-			name: 'test-renderer',
-			clientEntrypoint: '/client.js',
-			ssr: {
-				check: async () => true,
-				renderToStaticMarkup: async (Component: unknown, props: Record<string, any>) => {
-					// The first island in document order finishes rendering last.
-					if (Component === Slow) await new Promise((r) => setTimeout(r, 20));
-					return { html: `<p>${props.name}<script>uses-bootstrap</script></p>` };
-				},
-				renderHydrationScript: () => '<script>bootstrap</script>',
-			},
-		};
-		const result = createMockResult([renderer]);
+		const result = createMockResult([testRenderer]);
 
 		const output = await renderJSX(result, [island(Slow, 'first'), island(Fast, 'second')]);
 		const html = String(chunkToString(result, output));
@@ -104,5 +111,26 @@ describe('renderJSX hydration script order', () => {
 			'<template><script>shared</script></template><div><script>shared</script></div>',
 		);
 		assert.equal(result._metadata.templateDepth, 0);
+	});
+
+	it('keeps head and hydration output of a JSX-rendered layout in place', async () => {
+		const Layout = createComponent((result: any, _props: any, slots: any) => {
+			return render`<!DOCTYPE html><html><head><title>t</title>${renderHead()}</head><body>${renderSlot(result, slots.default)}</body></html>`;
+		});
+		const result = createMockResult([testRenderer]);
+
+		const output = await renderJSX(result, {
+			type: Layout,
+			props: { children: island(Fast, 'inner') },
+			['astro:jsx']: true,
+		});
+		const html = String(chunkToString(result, output));
+
+		assert.ok(
+			html.startsWith('<!DOCTYPE html><html><head><title>t</title><style>.page{}</style></head>'),
+			html,
+		);
+		assert.ok(html.indexOf('<body>') < html.indexOf('<script>bootstrap</script>'), html);
+		assert.ok(html.indexOf('<body>') < html.indexOf('<astro-island'), html);
 	});
 });

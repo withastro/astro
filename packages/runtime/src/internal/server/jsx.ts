@@ -10,15 +10,15 @@ import {
 } from '../../server/index.js';
 import { sanitizeElementName } from './render/util.js';
 import { isAstroComponentFactory } from './render/astro/factory.js';
-import { chunkToString, type RenderDestination } from './render/common.js';
-import { renderComponent, renderComponentToString } from './render/component.js';
 import {
-	isRenderInstruction,
-	isScriptInstruction,
-	type RenderInstruction,
-} from './render/instruction.js';
+	chunkToString,
+	type RenderDestination,
+	type RenderDestinationChunk,
+} from './render/common.js';
+import { renderComponent, renderComponentToString } from './render/component.js';
+import { isRenderInstruction, type RenderInstruction } from './render/instruction.js';
 import { containsServerDirective } from './render/server-islands.js';
-import { mergeSlotInstructions, SlotString } from './render/slot.js';
+import { mergeSlotInstructions, SlotString, type SlotStringChunk } from './render/slot.js';
 
 const ClientOnlyPlaceholder = 'astro-client-only';
 
@@ -50,16 +50,24 @@ export async function renderJSX(result: SSRResult, vnode: any): Promise<any> {
 			// Collect instructions from SlotString items to preserve hydration scripts
 			let instructions: RenderInstruction[] | null = null;
 			let content = '';
+			const chunks: SlotStringChunk[] = [];
+			let hasUnresolvedChunks = false;
 			for (const item of renderedItems) {
+				content += item;
 				if (item instanceof SlotString) {
-					content += item;
 					instructions = mergeSlotInstructions(instructions, item);
-				} else {
-					content += item;
+					if (item.chunks.length) {
+						chunks.push(...item.chunks);
+						hasUnresolvedChunks ||= item.chunks.some((part) => typeof part !== 'string');
+						continue;
+					}
 				}
+				chunks.push(`${item}`);
 			}
-			if (instructions) {
-				return markHTMLString(new SlotString(content, instructions));
+			if (instructions || hasUnresolvedChunks) {
+				return markHTMLString(
+					new SlotString(content, instructions, hasUnresolvedChunks ? chunks : []),
+				);
 			}
 			return markHTMLString(content);
 		}
@@ -196,12 +204,12 @@ Did you forget to import the component or is it possible there is a typo?`);
 }
 
 /**
- * Renders a component to a `SlotString` whose position-independent render instructions
- * (hydration, directive, and head instructions) stay unresolved. Sibling JSX nodes render
- * concurrently, so resolving them when the component finishes would let a later island
- * claim once-per-page output, like a renderer's hydration script, before an earlier one.
- * Script and `<template>` boundary instructions, and everything inside a `<template>`, are
- * resolved immediately.
+ * Renders a component to a `SlotString` whose once-per-page render instructions (directive,
+ * renderer hydration script, and server island runtime) stay unresolved in its `chunks`, at
+ * their position. Sibling JSX nodes render concurrently, so resolving them when the component
+ * finishes would let a later island claim once-per-page output, like a renderer's hydration
+ * script, before an earlier one. Other instructions, and everything inside a `<template>`, are
+ * resolved in place.
  */
 async function renderComponentToSlotString(
 	result: SSRResult,
@@ -211,34 +219,45 @@ async function renderComponentToSlotString(
 	slots: Record<string, any>,
 ): Promise<SlotString> {
 	let content = '';
-	let instructions: RenderInstruction[] | null = null;
+	const chunks: SlotStringChunk[] = [];
+	const append = (part: Exclude<RenderDestinationChunk, Response>) => {
+		// Inside `<template>`, instructions don't consume once-per-page state, so they are
+		// resolved while the template depth they depend on is still set.
+		if (
+			isRenderInstruction(part) &&
+			isDeferredInstruction(part) &&
+			result._metadata.templateDepth === 0
+		) {
+			chunks.push(part);
+		} else {
+			const str = String(chunkToString(result, part));
+			content += str;
+			chunks.push(str);
+		}
+	};
 	const destination: RenderDestination = {
 		write(chunk) {
 			if (chunk instanceof Response) return;
-			// Inside `<template>`, instructions don't consume once-per-page state, so they are
-			// resolved in place, while the template depth they depend on is still set.
-			const inTemplate = result._metadata.templateDepth > 0;
-			if (chunk instanceof SlotString && !inTemplate) {
-				instructions = mergeSlotInstructions(instructions, chunk);
-				content += chunk.chunks.length
-					? chunk.chunks.map((part) => chunkToString(result, part)).join('')
-					: chunk.toString();
-			} else if (isRenderInstruction(chunk) && !inTemplate && !isPositionalInstruction(chunk)) {
-				(instructions ??= []).push(chunk);
+			if (chunk instanceof SlotString) {
+				for (const instruction of chunk.instructions ?? []) append(instruction);
+				if (chunk.chunks.length) for (const part of chunk.chunks) append(part);
+				else append(chunk.toString());
 			} else {
-				content += chunkToString(result, chunk);
+				append(chunk);
 			}
 		},
 	};
 	const renderInstance = await renderComponent(result, displayName, Component, props, slots);
 	await renderInstance.render(destination);
-	return new SlotString(content, instructions);
+	return new SlotString(content, null, chunks);
 }
 
-/** Script and template boundary instructions depend on where they appear in the output. */
-function isPositionalInstruction(chunk: RenderInstruction): boolean {
+/** Instructions that emit once-per-page output, which must go to the first island in document order. */
+function isDeferredInstruction(chunk: RenderInstruction): boolean {
 	return (
-		isScriptInstruction(chunk) || chunk.type === 'template-enter' || chunk.type === 'template-exit'
+		chunk.type === 'directive' ||
+		chunk.type === 'renderer-hydration-script' ||
+		chunk.type === 'server-island-runtime'
 	);
 }
 
@@ -253,10 +272,18 @@ async function renderElement(
 	}
 	const inner =
 		children == null ? '' : await renderJSX(result, prerenderElementChildren(tag, children));
-	const html = `<${tag}${spreadAttributes(props)}>${inner}</${tag}>`;
+	const open = `<${tag}${spreadAttributes(props)}>`;
+	const close = `</${tag}>`;
+	const html = `${open}${inner}${close}`;
 	// Keep the children's unresolved instructions (see `renderComponentToSlotString`).
 	return inner instanceof SlotString
-		? markHTMLString(new SlotString(html, inner.instructions))
+		? markHTMLString(
+				new SlotString(
+					html,
+					inner.instructions,
+					inner.chunks.length ? [open, ...inner.chunks, close] : [],
+				),
+			)
 		: markHTMLString(html);
 }
 
