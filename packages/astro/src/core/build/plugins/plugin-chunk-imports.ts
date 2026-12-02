@@ -52,6 +52,31 @@ export function pluginChunkImports(options: StaticBuildOptionsInput): VitePlugin
 		name: '@astro/plugin-chunk-imports',
 		enforce: 'post',
 
+		// Vite's preload helper fetches the file names listed in `__vite__mapDeps`
+		// before running a dynamic import. Those names need the same query as the
+		// rewritten import specifiers, or the browser downloads each chunk twice.
+		// Vite only passes JS deps (not CSS) to `resolveDependencies`.
+		// See https://github.com/withastro/astro/issues/18927
+		configEnvironment(name, config) {
+			if (name !== ASTRO_VITE_ENVIRONMENT_NAMES.client) return;
+			const modulePreload = config.build?.modulePreload;
+			if (modulePreload === false) return;
+			const userResolveDependencies =
+				typeof modulePreload === 'object' ? modulePreload.resolveDependencies : undefined;
+			return {
+				build: {
+					modulePreload: {
+						resolveDependencies(filename, deps, context) {
+							const resolved: string[] = userResolveDependencies
+								? userResolveDependencies(filename, deps, context)
+								: deps;
+							return resolved.map((dep) => `${dep}${dep.includes('?') ? '&' : '?'}${queryString}`);
+						},
+					},
+				},
+			};
+		},
+
 		applyToEnvironment(environment) {
 			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
 		},
