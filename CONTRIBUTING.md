@@ -478,7 +478,7 @@ export async function createKey() {
   const encoded = encodeBase64(
     new Uint8Array(await crypto.subtle.exportKey('raw', await generateKey())),
   );
-  logger.info(`Key created: ${key}`);
+  logger.info(`Key created: ${encoded}`);
 }
 
 // main.ts
@@ -503,7 +503,7 @@ One way to refactor this function is to move many of these things to arguments:
 import type { Logger } from '../types.js';
 
 interface Options {
-  generateKey: () => Promise<void>;
+  generateKey: () => Promise<string>;
   logger: Logger;
 }
 
