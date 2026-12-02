@@ -82,7 +82,7 @@ describe('Vercel edge middleware', () => {
 		const requestedPaths: string[] = [];
 		const server = http.createServer((req, res) => {
 			requestedPaths.push(req.url!);
-			if (req.url === '/_render') {
+			if (req.url === '/_render?x_astro_path=%2Ffoo') {
 				res.writeHead(302, { Location: '/target' });
 				res.end();
 				return;
@@ -95,7 +95,7 @@ describe('Vercel edge middleware', () => {
 			const response = await module.default(new Request(`http://127.0.0.1:${port}/foo`), {});
 			assert.equal(response.status, 302);
 			assert.equal(response.headers.get('location'), '/target');
-			assert.deepEqual(requestedPaths, ['/_render']);
+			assert.deepEqual(requestedPaths, ['/_render?x_astro_path=%2Ffoo']);
 		} finally {
 			server.close();
 		}

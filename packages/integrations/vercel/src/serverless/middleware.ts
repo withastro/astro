@@ -174,8 +174,12 @@ const isCached = (pathname) =>
 
 // Cached routes go back through \`_isr\`, or every request would re-render.
 // Keep in step with \`getIsrPath\`.
-function forwardPath(pathname) {
-	if (!isCached(pathname)) return '/${NODE_PATH}';
+function forwardPath(pathname, path) {
+	// The CDN caches responses by URL, so \`_render\` needs the full path (query
+	// included) in its URL, or cacheable responses leak across routes (#18827).
+	if (!isCached(pathname)) {
+		return '/${NODE_PATH}?' + new URLSearchParams({ '${ASTRO_PATH_PARAM}': path }).toString();
+	}
 	const params = new URLSearchParams({
 		'${ASTRO_PATH_PARAM}': pathname,
 		'${ASTRO_PATH_TOKEN_PARAM}': '${middlewareSecret}',
@@ -191,16 +195,17 @@ export default async function middleware(request, context) {
 	});
 	Object.assign(ctx.locals, { vercel: { edge: context }, ...${handlerTemplateCall} });
 	const { origin, pathname } = new URL(request.url);
+	const path = request.url.replace(origin, '');
 	const next = async () => {
 		const { vercel, ...locals } = ctx.locals;
-		const response = await fetch(new URL(forwardPath(pathname), request.url), {
+		const response = await fetch(new URL(forwardPath(pathname, path), request.url), {
 			method: request.method,
 			// Redirects from the rendered route must reach the client, not be followed here.
 			redirect: 'manual',
 			headers: {
 				...Object.fromEntries(request.headers.entries()),
 				'${ASTRO_MIDDLEWARE_SECRET_HEADER}': '${middlewareSecret}',
-				'${ASTRO_PATH_HEADER}': request.url.replace(origin, ''),
+				'${ASTRO_PATH_HEADER}': path,
 				'${ASTRO_LOCALS_HEADER}': trySerializeLocals(locals)
 			},
 			...(request.body ? { body: request.body, duplex: 'half' } : {}),

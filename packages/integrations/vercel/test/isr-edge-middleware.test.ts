@@ -139,6 +139,37 @@ describe('ISR with edge middleware', () => {
 		assert.equal(url.pathname, '/_render');
 	});
 
+	it('keys serverless forwards by the full request path', { timeout: 30000 }, async () => {
+		// The CDN caches `_render` responses by URL: a bare `/_render` would serve one
+		// route's cached response for every other route (#18827).
+		const url = await forwardedUrl('/live?foo=1');
+		assert.equal(url.pathname, '/_render');
+		assert.equal(url.searchParams.get('x_astro_path'), '/live?foo=1');
+	});
+
+	it('hides the forward key from the rendered route', { timeout: 30000 }, async () => {
+		const secret = await middlewareSecret();
+		const functionConfig = JSON.parse(
+			await fixture.readFile('../.vercel/output/functions/_render.func/.vc-config.json'),
+		);
+		const entry = new URL(
+			`../.vercel/output/functions/_render.func/${functionConfig.handler}`,
+			fixture.config.outDir,
+		);
+		const module = await import(entry.href);
+
+		const response = await module.default.fetch(
+			new Request('https://example.com/_render?x_astro_path=%2Fapi%2Fdata', {
+				headers: {
+					'x-astro-middleware-secret': secret,
+					'x-astro-path': '/api/data',
+				},
+			}),
+		);
+
+		assert.deepEqual(await response.json(), { ok: true, query: '' });
+	});
+
 	it('still caches the dynamic route the exclusion overlaps', {
 		timeout: 30000,
 	}, async () => {
