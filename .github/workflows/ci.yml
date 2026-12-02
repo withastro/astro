@@ -271,12 +271,11 @@ jobs:
           cd packages/language-tools/vscode
           xvfb-run -a pnpm test
 
-      - name: Test ts-plugin (Linux, flaky)
+      - name: Test ts-plugin (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 10
         working-directory: packages/language-tools/ts-plugin
-        # TODO: Figure out why the vscode tests are fine, but the ts-plugin ones are super flaky
-        run: xvfb-run -a pnpm test || echo "::warning title=ts-plugin tests failed::Known flaky; not failing CI."
+        run: xvfb-run -a pnpm test
 
       - name: Test
         if: runner.os != 'Linux'

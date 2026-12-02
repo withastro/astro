@@ -1,20 +1,18 @@
 import 'mocha';
-import assert from 'node:assert';
 import path from 'node:path';
 import * as vscode from 'vscode';
 
 suite('Extension Test Suite', () => {
-	vscode.window.showInformationMessage('Start all tests.');
-
 	// TypeScript takes a while to wake up and there's unfortunately no good way to wait for it
 	async function waitForTS<T>(
 		command: string,
 		commandArgs: unknown[],
 		condition: (result: T) => boolean,
 	): Promise<T> {
-		for (let i = 0; i < 2000; i++) {
+		const deadline = Date.now() + 40_000;
+		while (Date.now() < deadline) {
 			const commandResult = await vscode.commands.executeCommand<T>(command, ...commandArgs);
-			if (condition(commandResult)) {
+			if (commandResult && condition(commandResult)) {
 				return commandResult;
 			}
 			await new Promise((resolve) => setTimeout(resolve, 100));
@@ -29,14 +27,11 @@ suite('Extension Test Suite', () => {
 			vscode.Uri.file(path.join(__dirname, '../fixtures/script.ts')),
 		);
 
-		const references = await waitForTS<vscode.Location[]>(
+		await waitForTS<vscode.Location[]>(
 			'vscode.executeReferenceProvider',
 			[doc.uri, new vscode.Position(0, 18)],
-			(result) => result.length > 1,
+			(result) => result.some((ref) => ref.uri.path.endsWith('/MyAstroComponent.astro')),
 		);
-
-		const hasAstroRef = references.some((ref) => ref.uri.path.includes('MyAstroComponent.astro'));
-		assert.strictEqual(hasAstroRef, true, 'Should find Astro reference');
 	}).timeout(50000);
 
 	test('can get completions for Astro components', async () => {
@@ -44,16 +39,11 @@ suite('Extension Test Suite', () => {
 			vscode.Uri.file(path.join(__dirname, '../fixtures/script.ts')),
 		);
 
-		const completions = await waitForTS<vscode.CompletionList>(
+		await waitForTS<vscode.CompletionList>(
 			'vscode.executeCompletionItemProvider',
 			[doc.uri, new vscode.Position(4, 12)],
-			(result) => result.items.length > 0,
+			(result) => result.items.some((item) => item.insertText === 'MyAstroComponent'),
 		);
-
-		const hasAstroCompletion = completions.items.some((item) => {
-			return item.insertText === 'MyAstroComponent';
-		});
-		assert.strictEqual(hasAstroCompletion, true, 'Should find Astro component completion');
 	}).timeout(50000);
 
 	test('can get implementations inside Astro files', async () => {
@@ -61,15 +51,10 @@ suite('Extension Test Suite', () => {
 			vscode.Uri.file(path.join(__dirname, '../fixtures/script.ts')),
 		);
 
-		const implementations = await waitForTS<vscode.Location[]>(
+		await waitForTS<vscode.Location[]>(
 			'vscode.executeImplementationProvider',
 			[doc.uri, new vscode.Position(6, 15)],
-			(result) => result.length > 1,
+			(result) => result.some((impl) => impl.uri.path.endsWith('/MyAstroComponent.astro')),
 		);
-
-		const hasAstroImplementation = implementations.some((impl) =>
-			impl.uri.path.includes('MyAstroComponent'),
-		);
-		assert.strictEqual(hasAstroImplementation, true, 'Should find Astro implementation');
 	}).timeout(50000);
 });
