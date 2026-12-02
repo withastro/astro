@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { hasFileExtension, isInternalPath } from '@astrojs/internal-helpers/path';
+import {
+	hasFileExtension,
+	isInternalPath,
+	removeTrailingForwardSlash,
+} from '@astrojs/internal-helpers/path';
 import type { BaseApp } from 'astro/app';
 import send from 'send';
 import { resolveClientDir } from './shared.js';
@@ -82,12 +86,16 @@ export function createStaticHandler(
 				// keep-alive connections accumulate listeners on every request.
 				getAbortControllerCleanup(req)?.();
 				if (routeData && routeData.prerender) {
-					// Headers are stored keyed by base-less route paths (e.g. "/one"), so we
-					// must strip config.base from the incoming URL before matching, just as
-					// we do for filesystem access above.
-					const baselessPathname = prependForwardSlash(app.removeBase(urlPath));
-					const matchedRoute = headersMap.find((header) =>
-						header.pathname.includes(baselessPathname),
+					// Headers are keyed by base-less route paths. Dynamic routes built with
+					// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
+					// others without (e.g. "/one"), so strip config.base and the trailing slash
+					// from both sides before comparing.
+					const baselessPathname = prependForwardSlash(
+						removeTrailingForwardSlash(app.removeBase(urlPath)),
+					);
+					const matchedRoute = headersMap.find(
+						(header) =>
+							prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === baselessPathname,
 					);
 					if (matchedRoute) {
 						for (const header of matchedRoute.headers) {
