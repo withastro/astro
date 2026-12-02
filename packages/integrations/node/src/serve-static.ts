@@ -99,7 +99,11 @@ export function createStaticHandler(
 
 			switch (app.manifest.trailingSlash) {
 				case 'never': {
-					if (isDirectory && urlPath !== '/' && hasSlash) {
+					// A path that begins with `//` (or a backslash, which browsers
+					// treat the same way) is not ours to redirect: echoing it
+					// back into `Location` would send the browser to an external
+					// host. The same guard already exists in the 'always' branch.
+					if (isDirectory && urlPath !== '/' && hasSlash && !isInternalPath(urlPath)) {
 						pathname = urlPath.slice(0, -1) + (urlQuery ? '?' + urlQuery : '');
 						res.statusCode = 301;
 						res.setHeader('Location', pathname);

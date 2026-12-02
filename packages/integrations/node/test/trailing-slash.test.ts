@@ -426,6 +426,29 @@ describe('Trailing slash', () => {
 				assert.equal(res.status, 301);
 				assert.equal(res.headers.get('location'), `/${encodeURI('สวัสดี')}`);
 			});
+
+			it('Does not redirect a path that begins with // to a scheme-relative URL', async () => {
+				// A 301 `Location: //one` would be resolved by browsers as the
+				// external host `http://one/`, so the uncollapsed path must
+				// never be echoed back into the header.
+				const raw = await rawRequest(server.host ?? 'localhost', server.port, '//one/');
+				const location = /^location:(.*)$/im.exec(raw.head)?.[1]?.trim();
+				assert.ok(!location?.startsWith('//'));
+			});
+
+			it('Does not strip a trailing slash from a backslash-prefixed path', async () => {
+				// Browsers treat `/\example.com/press/` like `//example.com/press/`.
+				// It has to be sent as a raw request line (like `curl --path-as-is`)
+				// because URL parsers fold the backslash to a forward slash. It must
+				// not produce a 301 that echoes the backslash path into `Location`.
+				const raw = await rawRequest(
+					server.host ?? 'localhost',
+					server.port,
+					'/\\example.com/press/',
+				);
+				const location = /^location:(.*)$/im.exec(raw.head)?.[1]?.trim();
+				assert.ok(!location?.startsWith('/\\'));
+			});
 		});
 	});
 	describe('Ignore', async () => {
