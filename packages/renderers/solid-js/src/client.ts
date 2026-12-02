@@ -1,7 +1,32 @@
-import { createStore, reconcile } from 'solid-js';
+import { createStore, onHydrationEnd, reconcile } from 'solid-js';
 import { createComponent, hydrate, render } from '@solidjs/web';
+import { slotName } from './slot-name.js';
 
 const alreadyInitializedElements = new WeakMap<Element, any>();
+
+// Solid 2 runs a single hydration pass per document: once a pass ends it sets
+// `_$HY.done`, after which `hydrate()` falls back to a client render, and its
+// hydration state (registry, `hydrating` flag) is global. Astro starts islands
+// independently whenever their directive fires, so island starts run one at a
+// time: each waits until the previous island's pass has ended (including the
+// `setTimeout` Solid schedules to mark it done) and resets `_$HY.done` first.
+// Starts that don't hydrate (`client:only`, or unmounted before their turn) start
+// no pass, so the next island can start right away.
+// See https://github.com/withastro/astro/issues/18920.
+let islandQueue: Promise<void> = Promise.resolve();
+
+/** `start` returns whether it began a hydration pass. */
+function queueIslandStart(start: () => boolean): Promise<void> {
+	const run = islandQueue.then(
+		() =>
+			new Promise<void>((resolve) => {
+				if (start()) onHydrationEnd(() => queueMicrotask(() => setTimeout(resolve)));
+				else resolve();
+			}),
+	);
+	islandQueue = run.catch(() => {});
+	return run;
+}
 
 export default (element: HTMLElement) =>
 	(Component: any, props: any, slotted: any, { client }: { client: string }) => {
@@ -22,7 +47,8 @@ export default (element: HTMLElement) =>
 				while ((slot = iterator.nextNode() as HTMLElement | null))
 					_slots[slot.getAttribute('name') || 'default'] = slot;
 			}
-			for (const [key, value] of Object.entries(slotted)) {
+			for (const [rawKey, value] of Object.entries(slotted)) {
+				const key = slotName(rawKey);
 				if (_slots[key]) continue;
 				_slots[key] = document.createElement('astro-slot');
 				if (key !== 'default') _slots[key].setAttribute('name', key);
@@ -57,15 +83,29 @@ export default (element: HTMLElement) =>
 			// their own Loading boundary (present in both renders).
 			const fn = () => createComponent(Component, store);
 
-			let dispose: () => void;
-			if (isHydrate) {
-				dispose = hydrate(fn, element, { renderId });
-			} else {
+			let dispose: (() => void) | undefined;
+			let unmounted = false;
+			element.addEventListener(
+				'astro:unmount',
+				() => {
+					unmounted = true;
+					dispose?.();
+				},
+				{ once: true },
+			);
+			return queueIslandStart(() => {
+				if (unmounted) return false;
+				if (isHydrate) {
+					const hy = (globalThis as any)._$HY;
+					if (hy) hy.done = false;
+					dispose = hydrate(fn, element, { renderId });
+					return true;
+				}
 				// For client:only, clear the fallback content before rendering.
 				// Solid's render() appends rather than replaces when existing children are present.
 				element.innerHTML = '';
 				dispose = render(fn, element);
-			}
-			element.addEventListener('astro:unmount', () => dispose(), { once: true });
+				return false;
+			});
 		}
 	};
