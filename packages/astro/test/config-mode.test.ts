@@ -85,7 +85,7 @@ describe('AstroConfig - config.output', () => {
 			});
 		});
 
-		describe.skip('deploy config provided - TODO, we need adapters to support static mode first', () => {
+		describe('deploy config provided', () => {
 			let fixture: Fixture;
 
 			before(async () => {
@@ -93,11 +93,15 @@ describe('AstroConfig - config.output', () => {
 					// This is just a random fixture to test, doesn't matter.
 					root: './fixtures/astro-basic/',
 					adapter: testAdapter(),
-					output: 'server',
-					outDir: './dist/config-mode-output-config-omitted/',
-					cacheDir: './node_modules/.astro-test/config-mode-output-config-omitted/',
+					output: 'static',
+					outDir: './dist/config-mode-static-adapter/',
+					cacheDir: './node_modules/.astro-test/config-mode-static-adapter/',
 				});
 				await fixture.build();
+			});
+
+			it('prerenders pages to the client directory', async () => {
+				assert.match(await fixture.readFile('/client/index.html'), /Hello world!/);
 			});
 		});
 	});

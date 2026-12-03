@@ -8,13 +8,12 @@ import {
 import { provideRequestEvent } from '@solidjs/web/storage';
 import type { NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import { getContext, incrementId } from './context.js';
+import { slotName } from './slot-name.js';
 import type { RendererContext } from './types.js';
 
 // Escapes a slot name for use inside a double-quoted HTML attribute value.
 const escapeSlotName = (str: string) =>
 	str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-const slotName = (str: string) => str.trim().replace(/[-_]([a-z])/g, (_, w) => w.toUpperCase());
 
 type RenderStrategy = 'default' | 'probe';
 
