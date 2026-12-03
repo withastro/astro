@@ -36,6 +36,7 @@ import { getOutFile, getOutFolder, getUrlForPath } from './common.js';
 import { createDefaultPrerenderer } from './default-prerenderer.js';
 import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
+import { makePageDataKey } from './plugins/util.js';
 import { IncrementalBuildCache } from './incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
@@ -273,14 +274,10 @@ async function generatePagesInBuildScope(
 		for (const paths of generationPhases) {
 			for (const { route: generatedRoute } of paths) {
 				if (generatedRoute.distURL && generatedRoute.distURL.length > 0) {
-					for (const pageData of Object.values(options.allPages)) {
-						if (
-							pageData.route.route === generatedRoute.route &&
-							pageData.route.component === generatedRoute.component
-						) {
-							pageData.route.distURL = generatedRoute.distURL;
-							break;
-						}
+					const pageData =
+						options.allPages[makePageDataKey(generatedRoute.route, generatedRoute.component)];
+					if (pageData) {
+						pageData.route.distURL = generatedRoute.distURL;
 					}
 				}
 			}
