@@ -8,10 +8,11 @@ import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { removeQueryString } from '../../path.js';
 import { CSS_LANGS_RE, rootRelativePath } from '../../viteUtils.js';
 import { moduleIsTopLevelPage } from '../graph.js';
+import { PAGE_SCRIPT_ID } from '../../../vite-plugin-scripts/index.js';
 import { isContentDataIncrementalModule } from '../incremental-metadata.js';
 import type { BuildInternals } from '../internal.js';
 import { getPageDataByViteID } from '../internal.js';
-import type { PageBuildData } from '../types.js';
+import type { PageBuildData, StylesheetAsset } from '../types.js';
 
 interface HashableModuleInfo {
 	code?: string | null;
@@ -360,6 +361,92 @@ function collectContentEntryHashes(
 		if (hash) entryHashes.set(key, hash);
 	}
 	return entryHashes;
+}
+
+function stylesheetValue(sheet: StylesheetAsset): string {
+	return sheet.type === 'external' ? sheet.src : sheet.content;
+}
+
+function hashWithValues(base: string, values: string[]): string {
+	const hasher = crypto.createHash('sha256');
+	hasher.update(base);
+	for (const value of values.sort()) {
+		hasher.update('\n');
+		hasher.update(value);
+	}
+	return hasher.digest('hex');
+}
+
+/**
+ * Fold the bundle outputs a page embeds in its HTML into its dependency hash,
+ * and the stylesheets a content entry propagates into its render hash.
+ *
+ * The hashes from {@link pluginIncremental} come from the module graph before
+ * bundling, but restored HTML links content-hashed chunks and stylesheets, or
+ * inlines their content. Those outputs change without any change to the page's
+ * own graph when a plugin writes CSS after `transform` (e.g. UnoCSS, #18928) or
+ * when another page's change regroups shared modules into different chunks.
+ * Must run after every build environment has finished and before the
+ * incremental cache is loaded.
+ */
+export function foldBundleOutputs(
+	internals: BuildInternals,
+	root: URL,
+	rendererEntrypoints: string[],
+): void {
+	const pageHashes = internals.pageDependencyHashes;
+	if (pageHashes) {
+		const valuesByComponent = new Map<string, string[]>();
+		const add = (pageData: PageBuildData, value: string | undefined) => {
+			if (value === undefined) return;
+			let values = valuesByComponent.get(pageData.component);
+			if (!values) {
+				values = [];
+				valuesByComponent.set(pageData.component, values);
+			}
+			values.push(value);
+		};
+		const pageScript = internals.entrySpecifierToBundleMap.get(PAGE_SCRIPT_ID);
+		for (const pageData of internals.pagesByKeys.values()) {
+			for (const { sheet } of pageData.styles) add(pageData, stylesheetValue(sheet));
+			add(pageData, pageScript);
+		}
+		for (const [id, pages] of internals.pagesByScriptId) {
+			const value = internals.inlinedScripts.get(id) ?? internals.entrySpecifierToBundleMap.get(id);
+			for (const pageData of pages) add(pageData, value);
+		}
+		const rendererChunks = rendererEntrypoints.map((entrypoint) =>
+			internals.entrySpecifierToBundleMap.get(entrypoint),
+		);
+		const pagesWithIslands = new Set<PageBuildData>();
+		for (const islands of [internals.pagesByHydratedComponent, internals.pagesByClientOnly]) {
+			for (const [id, pages] of islands) {
+				const value = internals.entrySpecifierToBundleMap.get(id);
+				for (const pageData of pages) {
+					add(pageData, value);
+					pagesWithIslands.add(pageData);
+				}
+			}
+		}
+		for (const pageData of pagesWithIslands) {
+			for (const chunk of rendererChunks) add(pageData, chunk);
+		}
+
+		for (const [component, values] of valuesByComponent) {
+			pageHashes.set(component, hashWithValues(pageHashes.get(component) ?? '', values));
+		}
+	}
+
+	const entryHashes = internals.contentEntryRenderHashes;
+	if (entryHashes) {
+		for (const [id, sheets] of internals.propagatedStylesMap) {
+			// Keyed the same way as `collectContentEntryHashes`.
+			const key = rootRelativePath(root, removeQueryString(id), false);
+			const hash = entryHashes.get(key);
+			if (hash === undefined) continue;
+			entryHashes.set(key, hashWithValues(hash, [...sheets].map(stylesheetValue)));
+		}
+	}
 }
 
 /**
