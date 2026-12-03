@@ -42,7 +42,9 @@ describe('Vercel edge middleware', () => {
 		assert.ok((await response.text()).length, 'Body is included');
 	});
 
-	it('edge middleware forwards HTTP method and body', { timeout: 30000 }, async () => {
+	it('edge middleware forwards HTTP method, body, and edge handler locals', {
+		timeout: 30000,
+	}, async () => {
 		const entry = new URL(
 			'../.vercel/output/functions/_middleware.func/middleware.mjs',
 			build.config.outDir,
@@ -65,6 +67,9 @@ describe('Vercel edge middleware', () => {
 			assert.ok(captured, 'fetch was called');
 			assert.equal(captured.method, 'POST', 'forwards the HTTP method');
 			assert.ok(captured.body, 'forwards the request body');
+			assert.deepEqual(JSON.parse(new Headers(captured.headers).get('x-astro-locals')!), {
+				title: 'Hello world',
+			});
 		} finally {
 			globalThis.fetch = originalFetch;
 		}
@@ -101,37 +106,22 @@ describe('Vercel edge middleware', () => {
 		}
 	});
 
-	// TODO: The path here seems to be inconsistent?
-	it.skip('with edge handle file, should successfully build the middleware', {
+	it('forwards empty locals without an edge handler file', {
 		timeout: 30000,
-	}, async () => {
-		const fixture = await loadFixture({
-			root: './fixtures/middleware-with-edge-file/',
-		});
-		await fixture.build({});
-		const _contents = await fixture.readFile(
-			// this is abysmal...
-			'../.vercel/output/functions/render.func/www/withastro/astro/packages/vercel/test/fixtures/middleware-with-edge-file/dist/middleware.mjs',
-		);
-		// assert.equal(contents.includes('title:')).to.be.true;
-		// chaiJestSnapshot.setTestName('Middleware with handler file');
-		// assert.equal(contents).to.matchSnapshot(true);
-	});
-
-	// TODO: The path here seems to be inconsistent?
-	it.skip('without edge handle file, should successfully build the middleware', {
-		timeout: 30000,
-	}, async () => {
+	}, async (t) => {
 		const fixture = await loadFixture({
 			root: './fixtures/middleware-without-edge-file/',
 		});
 		await fixture.build({});
-		const _contents = await fixture.readFile(
-			// this is abysmal...
-			'../.vercel/output/functions/render.func/www/withastro/astro/packages/vercel/test/fixtures/middleware-without-edge-file/dist/middleware.mjs',
+		const entry = new URL(
+			'../.vercel/output/functions/_middleware.func/middleware.mjs',
+			fixture.config.outDir,
 		);
-		// assert.equal(contents.includes('title:')).to.be.false;
-		// chaiJestSnapshot.setTestName('Middleware without handler file');
-		// assert.equal(contents).to.matchSnapshot(true);
+		const middleware = await import(entry.href);
+		const forwarded = t.mock.method(globalThis, 'fetch', async () => new Response('ok'));
+		await middleware.default(new Request('http://example.com/foo'), {});
+		assert.equal(forwarded.mock.callCount(), 1);
+		const headers = new Headers(forwarded.mock.calls[0].arguments[1]?.headers);
+		assert.deepEqual(JSON.parse(headers.get('x-astro-locals')!), {});
 	});
 });

@@ -729,10 +729,7 @@ test.describe('View Transitions', () => {
 		await expect(img).toBeVisible();
 	});
 
-	test('<video> can persist using transition:persist', async ({ page, astro, browserName }) => {
-		// NOTE: works locally but fails on CI
-		test.skip(browserName === 'firefox', 'Firefox has issues playing the video. Errors on play()');
-
+	test('<video> can persist using transition:persist', async ({ page, astro }) => {
 		const getTime = () => document.querySelector('video')!.currentTime;
 
 		// Go to page 1
@@ -1283,11 +1280,13 @@ test.describe('View Transitions', () => {
 		await expectLoads(2);
 	});
 
-	test('Cross origin redirects do not raise errors', async ({ page, astro }) => {
-		const consoleErrors: string[] = [];
-		page.on('console', (msg) => {
-			if (msg.type() === 'error') {
-				consoleErrors.push(msg.text());
+	test('Cross origin redirects do not raise errors', async ({ page, astro, browserName }) => {
+		const errors: Error[] = [];
+		page.on('pageerror', (error) => errors.push(error));
+		const consoleErrors: { text: string; url: string }[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error') {
+				consoleErrors.push({ text: message.text(), url: message.location().url });
 			}
 		});
 		// Go to page 1
@@ -1299,7 +1298,27 @@ test.describe('View Transitions', () => {
 		p = page.locator('#two');
 		await expect(p, 'should have content').toHaveText('Page 2');
 
-		expect(consoleErrors.length, 'There should be no errors').toEqual(0);
+		const origin = new URL(astro.resolveUrl('/one')).origin;
+		const target = page.url();
+		expect(new URL(target).origin).not.toBe(origin);
+		expect(errors).toEqual([]);
+		const unexpected = consoleErrors.filter(({ text, url }) => {
+			if (browserName === 'firefox') {
+				return (
+					text !==
+					`[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at ${target}. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 403."]`
+				);
+			}
+			if (browserName === 'chromium') {
+				if (url === target && text === 'Failed to load resource: net::ERR_FAILED') return false;
+				return (
+					text !==
+					`Access to fetch at '${target}' (redirected from '${origin}/redirect') from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+				);
+			}
+			return true;
+		});
+		expect(unexpected).toEqual([]);
 	});
 
 	test('client:only styles are retained on transition (1/2)', async ({ page, astro }) => {
@@ -2123,8 +2142,10 @@ test.describe('View Transitions', () => {
 		);
 	});
 
-	// This test only works for browsers that do not have native support for view transitions.
-	test.skip('fallback triggers animation if not skipped', async ({ page, astro }) => {
+	test('fallback triggers animation if not skipped', async ({ page, astro }) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(document, 'startViewTransition', { value: undefined }),
+		);
 		const lines: string[] = [];
 		page.on('console', (msg) => {
 			msg.text().startsWith('[test]') && lines.push(msg.text().slice('[test]'.length + 1));
@@ -2132,23 +2153,33 @@ test.describe('View Transitions', () => {
 		await page.goto(astro.resolveUrl('/skip'));
 		await expect(page).toHaveTitle('Testing');
 		await page.click('#a2');
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-		expect(lines.join(' | ')).toBe(
-			'data-astro-transition-fallback old | data-astro-transition-fallback old | data-astro-transition-fallback old | data-astro-transition-fallback new | data-astro-transition-fallback null',
-		);
+		await expect.poll(() => lines).toContain('data-astro-transition-fallback null');
+		expect(lines).toContain('data-astro-transition-fallback old');
+		expect(lines).toContain('data-astro-transition-fallback new');
 	});
 
-	test('fallback skipTransition() skips transition', async ({ page, astro, browserName }) => {
-		test.skip(browserName !== 'firefox', 'Only makes sense for browser that uses fallback');
+	test('fallback skipTransition() skips transition', async ({ page, astro }) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(document, 'startViewTransition', { value: undefined }),
+		);
 		const lines: string[] = [];
 		page.on('console', (msg) => {
 			msg.text().startsWith('[test]') && lines.push(msg.text().slice('[test]'.length + 1));
 		});
 		await page.goto(astro.resolveUrl('/skip'));
 		await expect(page).toHaveTitle('Testing');
+		await page.evaluate(() => {
+			document.addEventListener(
+				'astro:after-swap',
+				() => {
+					document.body.dataset.swapped = 'true';
+				},
+				{ once: true },
+			);
+		});
 		await page.click('#a1');
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-		expect(lines.join('')).toBe('');
+		await expect(page.locator('body')).toHaveAttribute('data-swapped', 'true');
+		expect(lines).toEqual([]);
 	});
 
 	test('Inline styles and font preloads persist through head swap', async ({ page, astro }) => {
