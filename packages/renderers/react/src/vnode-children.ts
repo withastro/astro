@@ -30,11 +30,14 @@ export default function convert(children: any) {
 			const { class: className, ...props } = attributes;
 			return createElement(node.name, { ...props, className, key: `${id}-${key++}` }, childVnodes);
 		} else if (node.type === TEXT_NODE) {
-			// 0-length text gets omitted in JSX
-			if (!node.value.trim()) return undefined;
-			return RAW_TEXT_ELEMENTS.has(node.parent?.name?.toLowerCase())
+			const decoded = RAW_TEXT_ELEMENTS.has(node.parent?.name?.toLowerCase())
 				? node.value
 				: decodeHTML(node.value);
+			// Whitespace-only text is formatting and dropped — except a no-break
+			// space, which is content and must survive hydration.
+			// See: https://github.com/withastro/astro/issues/18934
+			if (!decoded.includes(' ') && !/\S/.test(decoded)) return undefined;
+			return decoded;
 		}
 	}
 

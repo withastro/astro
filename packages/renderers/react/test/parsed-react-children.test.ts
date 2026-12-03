@@ -43,6 +43,30 @@ describe('experimental react children', () => {
 		assert.deepEqual(pVNode.props.children, ["Don't panic & carry\u00a0on ©"]);
 	});
 
+	it('keeps a no-break space between elements and drops formatting whitespace', () => {
+		// See: https://github.com/withastro/astro/issues/18934
+		const withNbsp = convert('<b>A</b>&nbsp;\n<i>B</i>');
+		assert.deepEqual(
+			withNbsp.map((c: any) => (typeof c === 'string' ? c : c.type)),
+			['b', ' \n', 'i'],
+		);
+		const withRefNewline = convert('<b>A</b>&#10;<i>B</i>');
+		assert.deepEqual(
+			withRefNewline.map((c: any) => (typeof c === 'string' ? c : c.type)),
+			['b', 'i'],
+		);
+		const plainNewline = convert('<b>A</b>\n<i>B</i>');
+		assert.deepEqual(
+			plainNewline.map((c: any) => (typeof c === 'string' ? c : c.type)),
+			['b', 'i'],
+		);
+		const withText = convert('<b>A</b> hello <i>B</i>');
+		assert.deepEqual(
+			withText.map((c: any) => (typeof c === 'string' ? c : c.type)),
+			['b', ' hello ', 'i'],
+		);
+	});
+
 	it('keeps text inside script and style elements as written', () => {
 		const [scriptVNode, styleVNode] = convert(
 			'<script>a = "&amp;";</script><STYLE>a::after { content: "&amp;"; }</STYLE>',

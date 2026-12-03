@@ -43,6 +43,12 @@ function createReactElementFromDOMElement(element: any, id?: number, key?: numbe
 		Array.from(element.childNodes)
 			.map((c: any) => {
 				if (c.nodeType === Node.TEXT_NODE) {
+					// Match the server: whitespace-only text is dropped, except a
+					// no-break space, which is content.
+					// See: https://github.com/withastro/astro/issues/18934
+					if (!c.data.includes(' ') && !/\S/.test(c.data)) {
+						return undefined;
+					}
 					return c.data;
 				} else if (c.nodeType === Node.ELEMENT_NODE) {
 					childKey += 1;
@@ -60,8 +66,18 @@ function getChildren(childString: string, experimentalReactChildren: boolean) {
 		let children = [];
 		let template = document.createElement('template');
 		template.innerHTML = childString;
-		for (let child of template.content.children) {
-			children.push(createReactElementFromDOMElement(child));
+		// Include top-level text nodes: the server keeps them, so dropping them
+		// here caused hydration mismatches. Same keep rule as above.
+		// See: https://github.com/withastro/astro/issues/18934
+		for (let child of template.content.childNodes) {
+			if (child.nodeType === Node.TEXT_NODE) {
+				if (!child.data.includes(' ') && !/\S/.test(child.data)) {
+					continue;
+				}
+				children.push(child.data);
+			} else if (child.nodeType === Node.ELEMENT_NODE) {
+				children.push(createReactElementFromDOMElement(child));
+			}
 		}
 		return children;
 	} else if (childString) {
