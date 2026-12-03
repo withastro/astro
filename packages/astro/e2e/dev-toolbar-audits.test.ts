@@ -16,6 +16,69 @@ test.afterAll(async () => {
 });
 
 test.describe('Dev Toolbar - Audits', () => {
+	test('groups findings by element and recognizes context-dependent roles', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/audit-role-context'));
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'Audit', exact: true }).click();
+		const article = toolbar.locator('[data-audit-code~="a11y-accesskey"]');
+		await expect(article).toHaveCount(1);
+		await article.focus();
+		const tooltip = article.locator('astro-dev-toolbar-tooltip');
+		await expect(tooltip).toContainText('Avoid using `accesskey`');
+		await expect(tooltip).toContainText(
+			'Interactive ARIA role used on non-interactive HTML element',
+		);
+		await expect(toolbar.locator('[data-audit-code~="a11y-no-redundant-roles"]')).toHaveCount(2);
+		const unsupported = toolbar.locator('[data-audit-code~="a11y-role-supports-aria-props"]');
+		await expect(unsupported.locator('astro-dev-toolbar-tooltip')).toContainText([
+			'section element has ARIA attributes that are not supported by its role (generic): aria-checked',
+			'img element has ARIA attributes that are not supported by its role (image): aria-checked',
+			'img element has ARIA attributes that are not supported by its role (presentation): aria-checked',
+		]);
+		const comboboxWarnings = toolbar
+			.locator('[data-audit-code~="a11y-role-has-required-aria-props"]')
+			.filter({ hasText: '(combobox)' });
+		await expect(comboboxWarnings).toHaveCount(1);
+		await expect(comboboxWarnings).toContainText('div element is missing required attributes');
+		const choice = page.getByRole('menuitemcheckbox', { name: 'Choice' });
+		await expect(choice).toBeChecked();
+		await choice.evaluate((el) => el.removeAttribute('role'));
+		await expect(choice).toHaveCount(0);
+	});
+
+	for (const content of ['button', 'text']) {
+		test(`shows grouped timing findings on a boxless island with ${content}`, async ({
+			page,
+			astro,
+		}) => {
+			await page.goto(astro.resolveUrl('/xray-client-only'));
+			await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+			const island = page.locator('astro-island');
+			await island.evaluate((el, textOnly) => {
+				el.setAttribute('server-render-time', '600');
+				el.removeAttribute('client-render-time');
+				if (textOnly) el.textContent = 'Text-only island';
+			}, content === 'text');
+			const toolbar = page.locator('astro-dev-toolbar');
+			await toolbar.getByRole('button', { name: 'Audit', exact: true }).click();
+			await expect(
+				toolbar.locator('[data-audit-code~="perf-slow-component-server-render"]'),
+			).toBeVisible();
+			await island.evaluate((el) => el.setAttribute('client-render-time', '700'));
+			const highlight = toolbar.locator(
+				'[data-audit-code~="perf-slow-component-server-render"][data-audit-code~="perf-slow-component-client-hydration"]',
+			);
+			await expect(highlight).toBeVisible();
+			await highlight.focus();
+			const tooltip = highlight.locator('astro-dev-toolbar-tooltip');
+			await expect(tooltip).toContainText('render on the server (600.00 ms)');
+			await expect(tooltip).toContainText('hydrate on the client (700.00 ms)');
+		});
+	}
+
 	test('can warn about perf issues', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/audits-perf'));
 
@@ -163,8 +226,9 @@ test.describe('Dev Toolbar - Audits', () => {
 
 		// Only the image above the fold is measured, the one below the fold hasn't loaded
 		await expect(auditHighlights).toHaveCount(1);
-		expect(await auditHighlights.first().getAttribute('data-audit-code')).toBe(
-			'perf-use-image-component',
+		await expect(auditHighlights).toHaveAttribute(
+			'data-audit-code',
+			'perf-use-image-component perf-use-loading-eager',
 		);
 		expect(fetches).toEqual([]);
 	});
@@ -340,7 +404,7 @@ test.describe('Dev Toolbar - Audits', () => {
 
 		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
 		const highlights = auditCanvas.locator(
-			'astro-dev-toolbar-highlight[data-audit-code="a11y-no-redundant-roles"]',
+			'astro-dev-toolbar-highlight[data-audit-code~="a11y-no-redundant-roles"]',
 		);
 
 		// nav[role=navigation], main[role=main], button[role=button], h1[role=heading],
@@ -348,7 +412,7 @@ test.describe('Dev Toolbar - Audits', () => {
 		// a[href][role=link], input[role=textbox],
 		// img[alt="photo"][role=image], aside[role=complementary],
 		// article > aside[aria-label][role=complementary], section[aria-label][role=region]
-		await expect(highlights).toHaveCount(12);
+		await expect(highlights).toHaveCount(13);
 	});
 
 	test('does not warn about ul/ol/li exceptions, conditional implicit roles, or non-redundant roles', async ({
@@ -363,7 +427,7 @@ test.describe('Dev Toolbar - Audits', () => {
 
 		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
 		const highlights = auditCanvas.locator(
-			'astro-dev-toolbar-highlight[data-audit-code="a11y-no-redundant-roles"]',
+			'astro-dev-toolbar-highlight[data-audit-code~="a11y-no-redundant-roles"]',
 		);
 
 		// ul/ol[role=list], li[role=listitem]: exempt (CSS list-style:none workaround)
