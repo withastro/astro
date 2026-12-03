@@ -437,15 +437,13 @@ describe('Trailing slash', () => {
 			});
 
 			it('Does not strip a trailing slash from a backslash-prefixed path', async () => {
-				// Browsers treat `/\example.com/press/` like `//example.com/press/`.
-				// It has to be sent as a raw request line (like `curl --path-as-is`)
-				// because URL parsers fold the backslash to a forward slash. It must
-				// not produce a 301 that echoes the backslash path into `Location`.
-				const raw = await rawRequest(
-					server.host ?? 'localhost',
-					server.port,
-					'/\\example.com/press/',
-				);
+				// Browsers treat `/\one/` like `//one/`. It has to be sent as a
+				// raw request line (like `curl --path-as-is`) because URL parsers
+				// fold the backslash to a forward slash. On Windows the folded
+				// path resolves to the `one` directory, where the unguarded
+				// handler answers `301 Location: /\one`; the backslash path must
+				// not be echoed back into `Location`.
+				const raw = await rawRequest(server.host ?? 'localhost', server.port, '/\\one/');
 				const location = /^location:(.*)$/im.exec(raw.head)?.[1]?.trim();
 				assert.ok(!location?.startsWith('/\\'));
 			});
