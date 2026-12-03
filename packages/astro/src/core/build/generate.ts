@@ -41,7 +41,7 @@ import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
 import { type BuildInternals, hasPrerenderedPages } from './internal.js';
 import { buildPhase } from './timings/index.js';
-import type { StaticBuildOptions } from './types.js';
+import type { PageBuildData, StaticBuildOptions } from './types.js';
 import { getTimeStat, shouldAppendForwardSlash } from './util.js';
 
 export async function generatePages(
@@ -270,18 +270,21 @@ async function generatePagesInBuildScope(
 		// back to the original routes in allPages. The prerenderer operates on deserialized route
 		// objects (reconstructed from the serialized manifest), so distURL mutations during generation
 		// don't affect the original route objects that are later passed to the astro:build:done hook.
+		// Index allPages once: scanning it for every generated path is O(paths × pages), which
+		// takes minutes on sites with many redirects and many generated paths.
+		const pageDataByRoute = new Map<string, PageBuildData>();
+		for (const pageData of Object.values(options.allPages)) {
+			const key = `${pageData.route.route}\0${pageData.route.component}`;
+			// If two pages share a route and component, the first one gets the distURL.
+			if (!pageDataByRoute.has(key)) pageDataByRoute.set(key, pageData);
+		}
 		for (const paths of generationPhases) {
 			for (const { route: generatedRoute } of paths) {
 				if (generatedRoute.distURL && generatedRoute.distURL.length > 0) {
-					for (const pageData of Object.values(options.allPages)) {
-						if (
-							pageData.route.route === generatedRoute.route &&
-							pageData.route.component === generatedRoute.component
-						) {
-							pageData.route.distURL = generatedRoute.distURL;
-							break;
-						}
-					}
+					const pageData = pageDataByRoute.get(
+						`${generatedRoute.route}\0${generatedRoute.component}`,
+					);
+					if (pageData) pageData.route.distURL = generatedRoute.distURL;
 				}
 			}
 		}
