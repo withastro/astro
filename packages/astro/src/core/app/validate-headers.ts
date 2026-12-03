@@ -144,7 +144,9 @@ export function validateForwardedHeaders(
 	if (!allowedDomains || allowedDomains.length === 0) return {};
 
 	const protocol =
-		forwardedProtocol && PROTOCOL_RE.test(forwardedProtocol) ? forwardedProtocol : undefined;
+		forwardedProtocol && PROTOCOL_RE.test(forwardedProtocol)
+			? forwardedProtocol.toLowerCase()
+			: undefined;
 	const port = forwardedPort && /^\d{1,5}$/.test(forwardedPort) ? forwardedPort : undefined;
 
 	// Prefer the forwarded protocol, then fall back to the protocol the server would use.

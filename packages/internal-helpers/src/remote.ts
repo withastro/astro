@@ -47,7 +47,7 @@ const DEFAULT_PORTS: Record<string, string> = { http: '80', https: '443' };
  * @return `true` if the URL's port matches the specified port or if no port is provided; otherwise, `false`.
  */
 export function matchPort(url: Pick<URL, 'protocol' | 'port'>, port?: string): boolean {
-	return !port || port === (url.port || DEFAULT_PORTS[url.protocol.slice(0, -1)]);
+	return !port || port === (url.port || DEFAULT_PORTS[url.protocol.slice(0, -1).toLowerCase()]);
 }
 
 /**

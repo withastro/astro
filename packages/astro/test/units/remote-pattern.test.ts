@@ -39,6 +39,11 @@ describe('remote-pattern', () => {
 			assert.equal(matchPort(url1, '8080'), false);
 		});
 
+		it('matches the default port of a protocol in any case', async () => {
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '443'), true);
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '8080'), false);
+		});
+
 		it('matches port', async () => {
 			// undefined
 			assert.equal(matchPort(url1), true);
