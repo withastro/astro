@@ -208,10 +208,7 @@ describe('Config Validation', () => {
 			);
 		});
 
-		it('errors if `i18n.prefixDefaultLocale` is `false` and `i18n.redirectToDefaultLocale` is `true`', {
-			todo: 'Enable in Astro 6.0',
-			skip: 'Removed validation',
-		}, async () => {
+		it('errors if `i18n.prefixDefaultLocale` is `false` and `i18n.redirectToDefaultLocale` is `true`', async () => {
 			const configError = await validateConfig({
 				i18n: {
 					defaultLocale: 'en',
@@ -222,11 +219,9 @@ describe('Config Validation', () => {
 					},
 				},
 			}).catch((err) => err);
-			assert.equal(configError instanceof z.ZodError, true);
-			assert.equal(
-				configError.issues[0].message,
-				'The option `i18n.routing.redirectToDefaultLocale` can be used only when `i18n.routing.prefixDefaultLocale` is set to `true`; otherwise, redirects might cause infinite loops. Remove the option `i18n.routing.redirectToDefaultLocale`, or change its value to `false`.',
-			);
+			assert.ok(configError instanceof z.ZodError);
+			assert.deepEqual(configError.issues[0].path, ['i18n', 'routing', 'redirectToDefaultLocale']);
+			assert.match(configError.issues[0].message, /redirects might cause infinite loops/);
 		});
 
 		it('errors if a domains key does not exist', async () => {
