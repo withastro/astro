@@ -128,6 +128,18 @@ describe('experimental.incrementalBuild bundle outputs embedded in restored page
 		assert.deepEqual(missing, []);
 	});
 
+	it('does not restore island pages linking a stale before-hydration script', async () => {
+		// Same in-process limitation as the regrouped script case above.
+		await buildFromScratch();
+		fs.writeFileSync(
+			new URL(`node_modules/.astro/dist/${CACHED_PAGES[0]}`, root),
+			'cached sentinel',
+		);
+		write('src/scripts/hydrate.ts', "console.log('hydrate v2');\n");
+		await fixture.build();
+		assert.notEqual(fs.readFileSync(new URL(CACHED_PAGES[0], dist), 'utf-8'), 'cached sentinel');
+	});
+
 	it('restores every cacheable page when nothing changed', async () => {
 		await buildFromScratch();
 		// Astro empties the output dir each build, so a skipped page is restored

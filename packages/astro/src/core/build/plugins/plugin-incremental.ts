@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import nodeFs from 'node:fs';
 import type { Plugin as VitePlugin } from 'vite';
 import { FONTS_SERVER_ADDRESS_PLACEHOLDER } from '../../../assets/fonts/constants.js';
+import { BEFORE_HYDRATION_SCRIPT_ID } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-scripts/index.js';
 import { PROPAGATED_ASSET_FLAG } from '../../../content/consts.js';
 import { hasContentFlag } from '../../../content/utils.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
@@ -415,7 +416,8 @@ export function foldBundleOutputs(
 			const value = internals.inlinedScripts.get(id) ?? internals.entrySpecifierToBundleMap.get(id);
 			for (const pageData of pages) add(pageData, value);
 		}
-		const rendererChunks = rendererEntrypoints.map((entrypoint) =>
+		// Every island also embeds the before-hydration chunk as `before-hydration-url`.
+		const islandChunks = [...rendererEntrypoints, BEFORE_HYDRATION_SCRIPT_ID].map((entrypoint) =>
 			internals.entrySpecifierToBundleMap.get(entrypoint),
 		);
 		const pagesWithIslands = new Set<PageBuildData>();
@@ -429,7 +431,7 @@ export function foldBundleOutputs(
 			}
 		}
 		for (const pageData of pagesWithIslands) {
-			for (const chunk of rendererChunks) add(pageData, chunk);
+			for (const chunk of islandChunks) add(pageData, chunk);
 		}
 
 		for (const [component, values] of valuesByComponent) {

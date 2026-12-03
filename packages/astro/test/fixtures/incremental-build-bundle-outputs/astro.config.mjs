@@ -58,6 +58,7 @@ function pageScript() {
 		hooks: {
 			'astro:config:setup': ({ injectScript }) => {
 				injectScript('page', "import '/src/scripts/global.ts';");
+				injectScript('before-hydration', "import '/src/scripts/hydrate.ts';");
 			},
 		},
 	};
