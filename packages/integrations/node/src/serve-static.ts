@@ -107,7 +107,10 @@ export function createStaticHandler(
 
 			switch (app.manifest.trailingSlash) {
 				case 'never': {
-					if (isDirectory && urlPath !== '/' && hasSlash) {
+					// A scheme-relative path is not ours to redirect: echoing it
+					// back into `Location` would send the browser to an external
+					// host.
+					if (isDirectory && urlPath !== '/' && hasSlash && !isSchemeRelativePath(urlPath)) {
 						pathname = urlPath.slice(0, -1) + (urlQuery ? '?' + urlQuery : '');
 						res.statusCode = 301;
 						res.setHeader('Location', pathname);
@@ -194,4 +197,14 @@ export function createStaticHandler(
 
 function prependForwardSlash(pth: string) {
 	return pth.startsWith('/') ? pth : '/' + pth;
+}
+
+/**
+ * Whether a path is scheme-relative. Browsers fold backslashes to forward
+ * slashes when resolving a URL, so `/\host` points at the external host
+ * `host`, just like `//host`. Paths under internal prefixes such as
+ * `/.well-known/` are not scheme-relative and return false.
+ */
+function isSchemeRelativePath(pth: string) {
+	return pth.slice(0, 2).replace(/\\/g, '/') === '//';
 }
