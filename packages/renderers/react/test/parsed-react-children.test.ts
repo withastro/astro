@@ -75,6 +75,27 @@ describe('experimental react children whitespace', () => {
 		);
 	});
 
+	// See: https://github.com/withastro/astro/issues/18934
+	it('keeps a no-break space with a line break between top-level elements', () => {
+		assert.equal(convert('<b>A</b>&nbsp;\n<i>B</i>')[1], '\u00A0\n');
+		assert.equal(convert('&nbsp;\n<b>A</b>')[0], '\u00A0\n');
+	});
+
+	it('drops an encoded line break between top-level elements', () => {
+		const children = convert('<b>A</b>&#10;<i>B</i>');
+		assert.deepEqual(
+			children.map((c: any) => c.type),
+			['b', 'i'],
+		);
+	});
+
+	it('trims only HTML whitespace from the children', () => {
+		assert.equal(convert('\u00A0\n<b>A</b>')[0], '\u00A0\n');
+		assert.equal(convert('<b>A</b>\u00A0\n')[1], '\u00A0');
+		assert.equal(convert('&emsp;<b>A</b>')[0], '\u2003');
+		assert.equal(convert('&#32;<b>A</b>')[0].type, 'b');
+	});
+
 	it('drops the line break right after a pre start tag', () => {
 		const [preVNode] = convert('<pre>\nA</pre>');
 		assert.deepEqual(preVNode.props.children, ['A']);

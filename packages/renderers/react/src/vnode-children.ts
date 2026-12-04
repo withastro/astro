@@ -1,6 +1,11 @@
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import { createElement, Fragment } from 'react';
 import { DOCUMENT_NODE, ELEMENT_NODE, parse, TEXT_NODE } from 'ultrahtml';
+import {
+	isDroppedWhitespace,
+	trimHtmlWhitespaceEnd,
+	trimHtmlWhitespaceStart,
+} from './html-whitespace.js';
 
 // ultrahtml keeps character references such as `&amp;` in text and attribute values as written,
 // and React escapes those strings again, so they are decoded first. Browsers leave references inside
@@ -10,7 +15,7 @@ const RAW_TEXT_ELEMENTS = new Set(['script', 'style']);
 
 let ids = 0;
 export default function convert(children: any) {
-	let doc = parse(children.toString().trim());
+	let doc = parse(children.toString());
 	let id = ids++;
 	let key = 0;
 
@@ -31,22 +36,25 @@ export default function convert(children: any) {
 			return createElement(node.name, { ...props, className, key: `${id}-${key++}` }, childVnodes);
 		} else if (node.type === TEXT_NODE) {
 			// Whitespace is kept as the HTML parser keeps it, so the server builds the same tree as
-			// the client (`client.ts` applies the same rules). Only whitespace with a line break between
-			// top-level children is dropped, as JSX drops it between elements.
+			// the client (`client.ts` applies the same rules). The children are trimmed, and whitespace
+			// with a line break between top-level children is dropped, as JSX drops it between elements.
+			// The rules are applied to decoded text, since the client only sees decoded text.
 			// See: https://github.com/withastro/astro/issues/18792
 			if (!node.value) return undefined;
-			if (node.parent?.type === DOCUMENT_NODE && !node.value.trim() && node.value.includes('\n')) {
-				return undefined;
-			}
 			const parentName = node.parent?.name?.toLowerCase();
 			if (RAW_TEXT_ELEMENTS.has(parentName)) return node.value;
-			// The HTML parser drops a line break right after a `<pre>` start tag, and the client builds
-			// its tree from children parsed by the browser, so the server drops it too.
-			const value =
-				parentName === 'pre' && node.parent.children[0] === node
-					? node.value.replace(/^\n/, '')
-					: node.value;
-			return value ? decodeHTML(value) : undefined;
+			let value = decodeHTML(node.value);
+			if (node.parent?.type === DOCUMENT_NODE) {
+				const siblings = node.parent.children;
+				if (siblings[0] === node) value = trimHtmlWhitespaceStart(value);
+				if (siblings[siblings.length - 1] === node) value = trimHtmlWhitespaceEnd(value);
+				if (isDroppedWhitespace(value)) return undefined;
+			} else if (parentName === 'pre' && node.parent.children[0] === node) {
+				// The HTML parser drops a line break right after a `<pre>` start tag, and the client builds
+				// its tree from children parsed by the browser, so the server drops it too.
+				value = value.replace(/^\n/, '');
+			}
+			return value || undefined;
 		}
 	}
 

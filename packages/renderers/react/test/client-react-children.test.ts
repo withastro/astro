@@ -30,6 +30,23 @@ describe('experimental react children on the client', () => {
 		assert.equal(children[1].type, 'b');
 	});
 
+	// The client receives the children as the browser serializes them, which encodes U+00A0 as
+	// `&nbsp;` and decodes every other character reference. U+00A0 is passed decoded here because
+	// linkedom splits text nodes at character references, which browsers don't.
+	// See: https://github.com/withastro/astro/issues/18934
+	for (const [html, serialized] of [
+		['<b>A</b>&nbsp;\n<i>B</i>', '<b>A</b>\u00A0\n<i>B</i>'],
+		['<b>A</b>&#10;<i>B</i>', '<b>A</b>\n<i>B</i>'],
+		['\u00A0\n<b>A</b>', '\u00A0\n<b>A</b>'],
+		['<b>A</b>\u00A0\n', '<b>A</b>\u00A0\n'],
+		['&emsp;<b>A</b>', '\u2003<b>A</b>'],
+		['&#32;<b>A</b>', ' <b>A</b>'],
+	]) {
+		it(`builds the same children as the server for ${JSON.stringify(html)} with encoded whitespace`, () => {
+			assert.deepEqual(normalize(getChildren(serialized, true)), normalize(convert(html)));
+		});
+	}
+
 	// Hydration fails with React error #418 when these trees differ.
 	// See: https://github.com/withastro/astro/issues/18792
 	for (const html of [

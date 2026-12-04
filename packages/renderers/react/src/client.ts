@@ -1,5 +1,10 @@
 import { createElement, startTransition } from 'react';
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import {
+	isDroppedWhitespace,
+	trimHtmlWhitespaceEnd,
+	trimHtmlWhitespaceStart,
+} from './html-whitespace.js';
 import StaticHtml from './static-html.js';
 
 function isAlreadyHydrated(element: HTMLElement) {
@@ -60,10 +65,10 @@ export function getChildren(childString: string, experimentalReactChildren: bool
 		let children = [];
 		let template = document.createElement('template');
 		// Trimmed and filtered as the server does in `vnode-children.ts`, so hydration builds the same tree.
-		template.innerHTML = childString.trim();
+		template.innerHTML = trimHtmlWhitespaceEnd(trimHtmlWhitespaceStart(childString));
 		for (let child of template.content.childNodes as NodeListOf<any>) {
 			if (child.nodeType === Node.TEXT_NODE) {
-				if (child.data.trim() || !child.data.includes('\n')) children.push(child.data);
+				if (!isDroppedWhitespace(child.data)) children.push(child.data);
 			} else if (child.nodeType === Node.ELEMENT_NODE) {
 				children.push(createReactElementFromDOMElement(child));
 			}
