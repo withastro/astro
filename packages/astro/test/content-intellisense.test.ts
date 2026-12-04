@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { before, describe, it } from 'node:test';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
@@ -58,20 +59,47 @@ describe('Content Intellisense', () => {
 
 		// Array branch
 		assert.equal(schema.anyOf[0].type, 'array');
-		assert.equal(schema.anyOf[0].items.type, 'object');
-		assert.deepEqual(schema.anyOf[0].items.properties, {
-			name: { type: 'string' },
-			color: { type: 'string' },
-		});
+		assert.deepEqual(schema.anyOf[0].items, { $ref: './data-cl.entry.json' });
 
 		// Object branch
 		assert.equal(schema.anyOf[1].type, 'object');
-		assert.equal(schema.anyOf[1].additionalProperties.type, 'object');
-		assert.deepEqual(schema.anyOf[1].additionalProperties.properties, {
+		assert.deepEqual(schema.anyOf[1].additionalProperties, schema.anyOf[0].items);
+		assert.ok(schema.anyOf[1].properties.$schema, 'Expected $schema in object branch');
+		const entry = JSON.parse(
+			await fixture.readFile(`../../.astro/collections/${schema.anyOf[0].items.$ref}`),
+		);
+		assert.deepEqual(entry.properties, {
 			name: { type: 'string' },
 			color: { type: 'string' },
+			children: { type: 'array', items: { $ref: '#' } },
 		});
-		assert.ok(schema.anyOf[1].properties.$schema, 'Expected $schema in object branch');
+	});
+
+	it('removes both file loader schemas when JSON Schema conversion fails', async () => {
+		const restore = await fixture.editFile('src/content.config.ts', (source) =>
+			source.replace(
+				"loader: file('src/data-cl.yml'), schema: dataSchema",
+				`loader: file('src/data-cl.yml'), schema: { '~standard': {
+					...dataSchema['~standard'],
+					jsonSchema: { input() { throw new Error('Unsupported input'); } }
+				} }`,
+			),
+		);
+		try {
+			await fixture.sync({ root: fileURLToPath(fixture.config.root) });
+			for (const suffix of ['schema', 'entry']) {
+				assert.equal(
+					await fixture.pathExists(`../../.astro/collections/data-cl.${suffix}.json`),
+					false,
+				);
+				assert.equal(
+					await fixture.pathExists(`../../.astro/collections/data-cl-json.${suffix}.json`),
+					true,
+				);
+			}
+		} finally {
+			restore();
+		}
 	});
 
 	it('manifest exists', async () => {

@@ -60,6 +60,8 @@ minimumReleaseAgeExclude:
   - '@bruits/*'
   # Renovate security update: undici@8.12.2
   - undici@8.12.2
+  # TODO: remove before merging the PR
+  - '@standard-community/standard-form'
 peerDependencyRules:
   allowAny:
     - 'astro'
