@@ -69,6 +69,7 @@ export const collections = {
 	blog,
 	legacy,
 	schemaless,
+	untyped: schemaless,
 	standard,
 	dynamic,
 	referencing,

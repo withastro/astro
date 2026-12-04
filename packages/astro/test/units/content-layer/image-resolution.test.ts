@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IMAGE_IMPORT_PREFIX } from '../../../dist/content/consts.js';
+import { imageSrcToImportId } from '../../../dist/assets/utils/resolveImports.js';
 import { image, resolveImageField } from '../../../dist/content/image.js';
 import { getEntryData } from '../../../dist/content/utils.js';
 import { createTempDir } from './test-helpers.ts';
@@ -112,12 +113,12 @@ describe('image() source resolution', () => {
 	});
 
 	it('resolves an aliased source with the provided resolver', async () => {
-		const result = await resolveImageField(
-			image('@images/cover.jpg'),
-			entryFilePath,
-			async (source) => (source === '@images/cover.jpg' ? coverPath : undefined),
+		const result = await resolveImageField(image('@cover'), entryFilePath, async (source) =>
+			source === '@cover' ? coverPath : undefined,
 		);
 		assert.equal(result.width, 600);
+		assert.equal(result.src, `${IMAGE_IMPORT_PREFIX}./cover.jpg`);
+		assert.ok(imageSrcToImportId(result.src, 'post.md'));
 	});
 
 	it('defers an unresolved source to read time when no resolver is available', async () => {

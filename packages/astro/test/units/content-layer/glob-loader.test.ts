@@ -1,11 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { glob } from '../../../dist/content/loaders/glob.js';
 import { defineCollection } from '../../../dist/content/config.js';
+import { image } from '../../../dist/content/image.js';
 import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';
@@ -34,6 +35,33 @@ function createRenderableMarkdownEntryType() {
 
 describe('Glob Loader', () => {
 	const root = new URL('../../fixtures/content-layer/', import.meta.url);
+
+	it('reports a deleted image when the Markdown entry is cached', async (t) => {
+		const project = createTempDir();
+		t.after(() => rmSync(project, { recursive: true, force: true }));
+		writeFileSync(new URL('post.md', project), '---\ntitle: Hello\n---\n');
+		const cover = new URL('cover.jpg', project);
+		copyFileSync(new URL('../assets/600x400.jpg', import.meta.url), cover);
+		const posts = defineCollection({
+			loader: glob({ pattern: '*.md' }),
+			schema: {
+				'~standard': {
+					version: 1,
+					vendor: 'test',
+					validate: () => ({ value: { gallery: [image('./cover.jpg')] } }),
+				},
+			},
+		});
+		const layer = new ContentLayer({
+			settings: createMinimalSettings(project, { contentEntryTypes: [createMarkdownEntryType()] }),
+			store: new MutableDataStore(),
+			logger: defaultLogger,
+			contentConfigObserver: createTestConfigObserver({ posts }),
+		});
+		await layer.sync();
+		rmSync(cover);
+		await assert.rejects(layer.sync(), { name: 'ImageNotFound', message: /cover\.jpg/ });
+	});
 
 	it('reports the source line of the first invalid Markdown frontmatter field', async (t) => {
 		const project = createTempDir();

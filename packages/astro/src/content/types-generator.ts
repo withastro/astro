@@ -682,20 +682,17 @@ async function generateJSONSchema(
 	const entrySchemaPath = new URL(`./${collectionName}.entry.json`, collectionSchemasDir);
 	const isFileLoader =
 		collectionConfig.type === CONTENT_LAYER_TYPE && collectionConfig.loader.name === 'file-loader';
-	if (
-		(!isFileLoader || !hasJsonSchema(collectionSchema)) &&
-		new URL('.', entrySchemaPath).href === collectionSchemasDir.href &&
-		entrySchemaPath.pathname.endsWith('.entry.json')
-	) {
-		await fsMod.promises.rm(entrySchemaPath, { force: true });
+	async function removeGeneratedSchema(url: URL) {
+		const suffix = url === entrySchemaPath ? '.entry.json' : '.schema.json';
+		if (new URL('.', url).href === collectionSchemasDir.href && url.pathname.endsWith(suffix)) {
+			await fsMod.promises.rm(url, { force: true });
+		}
 	}
 	if (!hasJsonSchema(collectionSchema)) {
-		if (
-			new URL('.', schemaJsonPath).href === collectionSchemasDir.href &&
-			schemaJsonPath.pathname.endsWith('.schema.json')
-		) {
-			await fsMod.promises.rm(schemaJsonPath, { force: true });
-		}
+		await Promise.all([
+			removeGeneratedSchema(schemaJsonPath),
+			removeGeneratedSchema(entrySchemaPath),
+		]);
 		logger.warn(
 			'content',
 			`The schema for the ${collectionKey} collection cannot be converted to JSON Schema, so no \`.schema.json\` file was generated for it. Its validator does not implement https://standardschema.dev/json-schema.`,
@@ -727,6 +724,7 @@ async function generateJSONSchema(
 				],
 			};
 		} else {
+			await removeGeneratedSchema(entrySchemaPath);
 			schema = { ...jsonSchema };
 			if (schema.type === 'object') {
 				schema.properties = { ...schema.properties, $schema: { type: 'string' } };
@@ -737,6 +735,10 @@ async function generateJSONSchema(
 		await fsMod.promises.writeFile(schemaJsonPath, schemaStr);
 		return true;
 	} catch (err) {
+		await Promise.all([
+			removeGeneratedSchema(schemaJsonPath),
+			removeGeneratedSchema(entrySchemaPath),
+		]);
 		// This should error gracefully and not crash the dev server
 		logger.warn(
 			'content',

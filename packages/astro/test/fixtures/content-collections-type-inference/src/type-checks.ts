@@ -33,7 +33,7 @@ const _legacyFieldCheck: LegacyData = { title: 'ok', legacyField: 'not a boolean
 // Should fall back to `any` — this is the correct behavior.
 // ============================================================================
 
-type SchemalessData = InferLoaderSchema<'schemaless'>;
+type SchemalessData = InferLoaderSchema<'untyped'>;
 
 // If the type is correctly `any`, then any assignment is valid and
 // a ts-expect-error on a valid assignment would be an error itself.
@@ -56,6 +56,8 @@ const _blogRefFromNumber: ReferenceDataEntry<'blog'> = referenceField('blog', 1)
 const _wrongCollection: ReferenceDataEntry<'legacy'> = referenceField('blog', 'my-post');
 
 const _blogRefSchema = reference('blog');
+_blogRefSchema.in.parse(1);
+const _pipeOutput: ReferenceDataEntry<'blog'> = _blogRefSchema.out.parse('my-post');
 // @ts-expect-error - the schema is not itself a reference
 const _schemaIsNotRef: ReferenceDataEntry<'blog'> = _blogRefSchema;
 const _blogRefSchemaOutput: import('astro/zod').output<typeof _blogRefSchema> = {
@@ -73,8 +75,13 @@ import { getCollection, type CollectionKey } from 'astro:content';
 declare module 'astro:content' {
 	interface DataMap {
 		manual: { headline: string };
+		schemaless: { count: number };
 	}
 }
+
+const _count: number = (await getCollection('schemaless'))[0].data.count;
+// @ts-expect-error - the manual override requires a numeric count
+const _badCount: CollectionEntry<'schemaless'>['data'] = { count: 'one' };
 
 type ManualData = CollectionEntry<'manual'>['data'];
 // @ts-expect-error - `headline` is string, not number

@@ -60,9 +60,10 @@ declare module 'astro:content' {
 	 * declare module 'astro:content' {
 	 *   type ContentConfig = typeof import('../src/content.config.js');
 	 *
-	 *   interface DataMap {
+	 *   interface InferredDataMap {
 	 *     blog: InferCollectionData<ContentConfig, 'blog'>;
 	 *   }
+	 *   export interface DataMap extends InferredDataMap {}
 	 * }
 	 * ```
 	 *
@@ -180,9 +181,12 @@ declare module 'astro:content' {
 			| (string & {}),
 	>(
 		collection: C,
-	): import('astro/zod').ZodType<
-		C extends CollectionKey ? ReferenceDataEntry<C> : never,
-		import('../dist/content/runtime.js').ReferenceLookup<C>
+	): import('astro/zod').ZodPipe<
+		ReturnType<ReturnType<typeof import('../dist/content/runtime.js').createReference>>['in'],
+		import('astro/zod').ZodTransform<
+			C extends CollectionKey ? ReferenceDataEntry<C> : never,
+			import('../dist/content/runtime.js').ReferenceLookup<C>
+		>
 	>;
 
 	type LiveTypes<C extends LiveCollectionKey> = ResolvedLiveDataMap[C];

@@ -179,18 +179,21 @@ const zodIssueFields = {
 
 // TODO: remove in Astro 8, when `ActionInputError#issues` becomes `StandardSchemaV1.Issue[]`
 function toZodIssue(issue: z.$ZodIssue | StandardSchemaV1.Issue): z.$ZodIssue {
+	const path = getIssuePathKeys(issue.path).map((key) =>
+		typeof key === 'symbol' ? String(key) : key,
+	);
 	if (
 		'code' in issue &&
 		Object.hasOwn(zodIssueFields, issue.code) &&
 		zodIssueFields[issue.code] in issue &&
 		issue.path?.every((segment) => typeof segment !== 'object')
 	) {
-		return issue;
+		return { ...issue, path };
 	}
 	return {
 		code: 'custom',
 		message: issue.message,
-		path: getIssuePathKeys(issue.path),
+		path,
 	};
 }
 

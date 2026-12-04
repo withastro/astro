@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { before, describe, it } from 'node:test';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
@@ -72,6 +73,33 @@ describe('Content Intellisense', () => {
 			color: { type: 'string' },
 			children: { type: 'array', items: { $ref: '#' } },
 		});
+	});
+
+	it('removes both file loader schemas when JSON Schema conversion fails', async () => {
+		const restore = await fixture.editFile('src/content.config.ts', (source) =>
+			source.replace(
+				"loader: file('src/data-cl.yml'), schema: dataSchema",
+				`loader: file('src/data-cl.yml'), schema: { '~standard': {
+					...dataSchema['~standard'],
+					jsonSchema: { input() { throw new Error('Unsupported input'); } }
+				} }`,
+			),
+		);
+		try {
+			await fixture.sync({ root: fileURLToPath(fixture.config.root) });
+			for (const suffix of ['schema', 'entry']) {
+				assert.equal(
+					await fixture.pathExists(`../../.astro/collections/data-cl.${suffix}.json`),
+					false,
+				);
+				assert.equal(
+					await fixture.pathExists(`../../.astro/collections/data-cl-json.${suffix}.json`),
+					true,
+				);
+			}
+		} finally {
+			restore();
+		}
 	});
 
 	it('manifest exists', async () => {

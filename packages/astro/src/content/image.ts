@@ -4,7 +4,7 @@ import type { ImageMetadata } from '../assets/types.js';
 import { readImageFile } from '../assets/utils/node.js';
 import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../core/constants.js';
-import { isRemotePath } from '../core/path.js';
+import { isRemotePath, slash } from '../core/path.js';
 import { IMAGE_FIELD_MARKER, IMAGE_IMPORT_PREFIX } from './consts.js';
 export type ImageSourceResolver = (source: string, importer: string) => Promise<string | undefined>;
 
@@ -81,8 +81,10 @@ export async function resolveImageField(
 		throwImageNotFound(rawSrc);
 	}
 
-	// Keep the alias so Vite can resolve it relative to the entry at read time.
-	return { ...field, ...resolved.metadata, src: field.src };
+	const relative = slash(path.relative(path.dirname(filePath), resolvedPath));
+	const importPath =
+		path.isAbsolute(relative) || relative.startsWith('../') ? relative : `./${relative}`;
+	return { ...field, ...resolved.metadata, src: `${IMAGE_IMPORT_PREFIX}${importPath}` };
 }
 
 export function createViteImageSourceResolver(

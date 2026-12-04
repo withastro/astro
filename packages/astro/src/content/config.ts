@@ -127,6 +127,7 @@ type LoaderConstraint<TData extends { id: string }> =
 			| Promise<Record<string, Omit<TData, 'id'> & { id?: string }>>);
 
 type ContentLayerConfig<S extends BaseSchema, TLoader extends LoaderConstraint<{ id: string }>> = {
+	// TODO: Remove the legacy collection type option in Astro 8.
 	type?: 'content_layer';
 	schema?: S | SchemaFactory<S>;
 	loader: TLoader;

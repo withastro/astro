@@ -1,5 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
-import { relative } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pLimit from 'p-limit';
 import colors from 'piccolore';
@@ -8,7 +8,7 @@ import { glob as tinyglobby } from 'tinyglobby';
 import type { ContentEntryRenderFunction, ContentEntryType } from '../../types/public/content.js';
 import * as AstroErrorData from '@astrojs/runtime/_internal/core/errors/errors-data.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
-import type { RenderedContent } from '../data-store.js';
+import type { DataEntry, RenderedContent } from '../data-store.js';
 import { getContentEntryIdAndSlug, posixRelative } from '../utils.js';
 import type { Loader } from './types.js';
 
@@ -54,6 +54,30 @@ function resolveEntryUrl(entry: string, base: URL): URL {
 	// The `./` prefix keeps a leading `name:` from being parsed as a URL scheme (#17762).
 	// `encodeURI` leaves `#` and `?` as-is, which would start a hash or query (#18199).
 	return new URL('./' + encodeURI(entry).replace(/[#?]/g, encodeURIComponent), base);
+}
+
+async function checkCachedImages(entry: DataEntry, filePath: string, collection: string) {
+	for (const imagePath of entry.imageImports ?? []) {
+		let field: any = entry.data;
+		for (const key of imagePath) {
+			field = field?.[key];
+		}
+		const src = typeof field === 'string' ? field : field?.src;
+		if (typeof src !== 'string' || src.startsWith('/')) continue;
+		if (!src.startsWith('./') && !src.startsWith('../') && !isAbsolute(src)) continue;
+		const stat = await fs
+			.stat(resolve(dirname(filePath), src))
+			.catch((err: NodeJS.ErrnoException) => {
+				if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') throw err;
+			});
+		if (!stat?.isFile()) {
+			throw new AstroError({
+				...AstroErrorData.ImageNotFound,
+				message: `**${collection} → ${entry.id}** ${AstroErrorData.ImageNotFound.message(src)}`,
+				location: { file: filePath, line: 0, column: 0 },
+			});
+		}
+	}
 }
 
 function generateIdDefault({ entry, base, data }: GenerateIdOptions, isLegacy?: boolean): string {
@@ -176,6 +200,7 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 					existingEntry.digest === digest &&
 					existingEntry.filePath === relativePath
 				) {
+					await checkCachedImages(existingEntry, filePath, collection);
 					if (existingEntry.deferredRender) {
 						store.addModuleImport(existingEntry.filePath);
 					}
