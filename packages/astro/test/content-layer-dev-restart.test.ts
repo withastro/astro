@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { after, before, describe, it } from 'node:test';
+import { globalContentLayer } from '../dist/content/instance.js';
 import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 async function waitFor(condition: () => boolean | Promise<boolean>, timeout = 10000) {
@@ -74,5 +76,54 @@ describe('Content layer dev restart', () => {
 		process.off('unhandledRejection', onUnhandled);
 		assert.ok(updated, 'Dev server stopped picking up content edits after a loader error');
 		assert.deepEqual(unhandled, []);
+	});
+});
+
+describe('Content layer dev restart after failed startup config load', () => {
+	let fixture: Fixture;
+	let devServer: DevServer;
+
+	before(async () => {
+		globalContentLayer.dispose();
+		fixture = await loadFixture({ root: './fixtures/content-layer-dev-restart/' });
+		fs.rmSync(new URL('.astro/data-store.json', fixture.config.root), { force: true });
+		(globalThis as any).__throwInContentConfig = true;
+		devServer = await fixture.startDevServer();
+	});
+
+	after(async () => {
+		delete (globalThis as any).__throwInContentConfig;
+		fixture.resetAllFiles();
+		await devServer.stop();
+		globalContentLayer.dispose();
+	});
+
+	it('creates the content layer on a config restart and picks up subsequent edits', async () => {
+		assert.equal(globalContentLayer.get(), null);
+		const initialHtml = await (await fixture.fetch('/')).text();
+		assert.ok(!initialHtml.includes('Original title'));
+
+		delete (globalThis as any).__throwInContentConfig;
+		const initialWatcher = devServer.watcher;
+		await fixture.editFile('/astro.config.mjs', (content) =>
+			content.replace('defineConfig({})', "defineConfig({ site: 'https://example.com' })"),
+		);
+		assert.ok(
+			await waitFor(() => devServer.watcher !== initialWatcher),
+			'Dev server did not restart',
+		);
+
+		const synced = await waitFor(async () =>
+			(await (await fixture.fetch('/')).text()).includes('Original title'),
+		);
+		assert.ok(synced, 'Content layer was not created and synced after config restart');
+
+		await fixture.editFile('/src/content/blog/post.md', (content) =>
+			content.replace('Original title', 'Recovered title'),
+		);
+		const updated = await waitFor(async () =>
+			(await (await fixture.fetch('/')).text()).includes('Recovered title'),
+		);
+		assert.ok(updated, 'Content entry edit was not picked up after content layer recovery');
 	});
 });
