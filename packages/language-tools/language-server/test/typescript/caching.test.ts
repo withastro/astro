@@ -109,8 +109,9 @@ describe('TypeScript - Cache invalidation', async () => {
 		);
 	});
 
-	// TODO: Unskip this once the upstream issue is fixed
-	it.skip('Can get auto-imports for new files', async () => {
+	it('Can get auto-imports for new files', {
+		skip: 'The completion cache omits the second newly created Astro file',
+	}, async () => {
 		const fileNames = ['AutoImport.astro', 'AutoImport2.astro'];
 
 		const document = await languageServer.handle.openTextDocument(
@@ -127,11 +128,11 @@ describe('TypeScript - Cache invalidation', async () => {
 				character: 9,
 			});
 
-			const labels = imports?.items.map((i) => i.labelDetails?.description);
+			const labels = imports?.items.map((item) => item.label);
 			const className = fileName.slice(0, -'.astro'.length);
 			assert.ok(
 				labels && labels.includes(className),
-				`Expected ${className} to be in the auto-imports`,
+				`Expected ${className}, found ${labels?.filter((label) => label.startsWith('AutoImport')).join(', ')}`,
 			);
 		}
 	});

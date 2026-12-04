@@ -3,7 +3,7 @@ import type { SSRResult } from '../../../types.js';
 import { markHTMLString, stringifyForScript } from '../escape.js';
 import { renderChild } from './any.js';
 import { createThinHead, type ThinHead } from './astro/head-and-content.js';
-import type { RenderDestination } from './common.js';
+import { chunkToString, type RenderDestination } from './common.js';
 import { createRenderInstruction } from './instruction.js';
 import { SERVER_ISLAND_START } from './server-islands-shared.js';
 import { type ComponentSlots, type SlotString, renderSlotToString } from './slot.js';
@@ -165,7 +165,12 @@ export class ServerIslandComponent {
 				let slotHtml = '';
 				if (slotContent.chunks?.length) {
 					for (const part of slotContent.chunks) {
-						slotHtml += typeof part === 'string' ? part : part.content;
+						slotHtml +=
+							typeof part === 'string'
+								? part
+								: part.type === 'script'
+									? part.content
+									: chunkToString(this.result, part);
 					}
 				} else {
 					slotHtml = content.toString();
