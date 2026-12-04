@@ -1,16 +1,95 @@
 import assert from 'node:assert';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { CheckResult } from '../../dist/check.js';
-import { AstroCheck } from '../../dist/check.js';
+import { AstroCheck, DiagnosticSeverity } from '../../dist/check.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 const checkFixtureDir = path.resolve(__dirname, 'fixture');
+
+describe('AstroCheck without a tsconfig', () => {
+	let workspacePath: string;
+	let checker: AstroCheck;
+
+	before(() => {
+		workspacePath = mkdtempSync(path.join(os.tmpdir(), 'astro-check-inferred-'));
+		const files = {
+			'.astro/types.d.ts': '/// <reference path="./content.d.ts" />',
+			'.astro/content.d.ts': `declare module 'astro:content' {
+				export function getCollection(collection: 'posts'): Promise<{
+					data: import('collection-schema/posts').Post;
+				}[]>;
+			}`,
+			'node_modules/collection-schema/package.json': JSON.stringify({
+				name: 'collection-schema',
+				exports: { './posts': './types/posts.d.ts' },
+			}),
+			'node_modules/collection-schema/types/posts.d.ts': 'export interface Post { title: string; }',
+			'valid.astro': `---
+import { getCollection } from 'astro:content';
+const posts = await getCollection('posts');
+---
+<ul>{posts.map(p => <li>{p.data.title}</li>)}</ul>`,
+			'invalid.astro': `---
+import { getCollection } from 'astro:content';
+await getCollection('nonexistent-collection');
+const posts = await getCollection('posts');
+const bad: number = posts[0].data.title;
+---
+{bad}`,
+		};
+		for (const [fileName, content] of Object.entries(files)) {
+			const filePath = path.join(workspacePath, fileName);
+			mkdirSync(path.dirname(filePath), { recursive: true });
+			writeFileSync(filePath, content);
+		}
+		checker = new AstroCheck(
+			workspacePath,
+			require.resolve('typescript/lib/typescript.js'),
+			undefined,
+		);
+	});
+
+	after(() => rmSync(workspacePath, { recursive: true, force: true }));
+
+	it('Checks valid content collection usage without errors', async () => {
+		const result = await checker.lint({ fileNames: [path.join(workspacePath, 'valid.astro')] });
+		assert.strictEqual(result.errors, 0);
+	});
+
+	it('Reports invalid collection names and schema types resolved through package exports', async () => {
+		const result = await checker.lint({ fileNames: [path.join(workspacePath, 'invalid.astro')] });
+		const errorCodes = result.fileResult.flatMap((file) =>
+			file.errors
+				.filter((error) => error.severity === DiagnosticSeverity.Error)
+				.map((error) => error.code),
+		);
+		assert.deepStrictEqual(errorCodes.sort(), [2322, 2345]);
+	});
+
+	it('Checks projects without generated types', async (t) => {
+		const root = mkdtempSync(path.join(os.tmpdir(), 'astro-check-no-types-'));
+		t.after(() => rmSync(root, { recursive: true, force: true }));
+		writeFileSync(
+			path.join(root, 'index.astro'),
+			'---\nconst value: number = "text";\n---\n{value}',
+		);
+		const localChecker = new AstroCheck(
+			root,
+			require.resolve('typescript/lib/typescript.js'),
+			undefined,
+		);
+		const result = await localChecker.lint({});
+		assert.strictEqual(result.errors, 1);
+		assert.strictEqual(result.fileResult[0].errors[0].code, 2322);
+	});
+});
 
 describe('AstroCheck', async () => {
 	let checker: AstroCheck;
