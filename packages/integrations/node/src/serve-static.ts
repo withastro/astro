@@ -88,7 +88,8 @@ export function createStaticHandler(
 			const hasSlash = urlPath.endsWith('/');
 			let pathname = urlPath;
 			// Set when the request can only be answered with the prerendered 404 page:
-			// no route matches, or a prerendered route matches a path that was not built.
+			// no route matches, or a prerendered route matches a path that was not built
+			// and no on-demand route can render it instead.
 			let isNotFound = false;
 
 			if (headersMap && headersMap.length > 0) {
@@ -106,7 +107,11 @@ export function createStaticHandler(
 				if (!routeData) {
 					isNotFound = true;
 				} else if (routeData.prerender) {
-					isNotFound = !setStaticHeaders(res, app.removeBase(urlPath));
+					// Mirrors the fallback in `createAppHandler`: a lower-priority on-demand
+					// route renders unbuilt paths of prerendered pages and endpoints.
+					const hasOnDemandFallback =
+						(routeData.type === 'page' || routeData.type === 'endpoint') && !!app.match(request);
+					isNotFound = !setStaticHeaders(res, app.removeBase(urlPath)) && !hasOnDemandFallback;
 				}
 			}
 

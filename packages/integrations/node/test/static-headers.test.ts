@@ -141,6 +141,14 @@ describe('Static headers', () => {
 		assert.ok(!csp.includes('https://not-found.example.com'), `/echo CSP: ${csp}`);
 	});
 
+	it('CSP headers of the 404 page are not added to an on-demand route that renders an unbuilt prerendered path', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/fallback/two`);
+		assert.equal(res.status, 200);
+		assert.equal(await res.text(), 'rest=two');
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(!csp.includes('https://not-found.example.com'), `/fallback/two CSP: ${csp}`);
+	});
+
 	it('passes the request body through to on-demand routes', async () => {
 		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
 			method: 'POST',
