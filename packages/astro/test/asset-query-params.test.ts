@@ -223,6 +223,28 @@ describe('Asset Query Parameters in Inter-Chunk JS Imports', () => {
 			'Expected at least one dynamic relative inter-chunk import in client JS files',
 		);
 	});
+
+	it('appends assetQueryParams to Vite modulepreload entries (__vite__mapDeps)', async () => {
+		const jsFiles = await fixture.glob('client/**/*.js');
+		let foundMapDeps = false;
+		for (const file of jsFiles) {
+			const code = await fixture.readFile(`/${file}`);
+			const match = /__vite__mapDeps=\([^)]*m\.f=\[([^\]]+)\]/.exec(code);
+			if (!match) continue;
+			foundMapDeps = true;
+			const deps: string[] = JSON.parse(`[${match[1]}]`);
+			assert.ok(deps.length > 0, `Expected non-empty __vite__mapDeps list in ${file}`);
+			for (const dep of deps) {
+				if (dep.endsWith('.css')) continue;
+				assert.match(
+					dep,
+					/\?dpl=test-deploy-id$/,
+					`Preload dependency in __vite__mapDeps should include assetQueryParams: ${dep}`,
+				);
+			}
+		}
+		assert.ok(foundMapDeps, 'Expected at least one client JS chunk containing __vite__mapDeps');
+	});
 });
 
 describe('Asset Query Parameters in Inter-Chunk JS Imports', () => {
