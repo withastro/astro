@@ -1,5 +1,13 @@
 # @astrojs/vue-renderer
 
+## 0.1.4
+
+### Patch Changes
+
+- [#18909](https://github.com/withastro/astro/pull/18909) [`28490a4`](https://github.com/withastro/astro/commit/28490a4d52f4770dd83c9f08bbaca20900197534) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `Cannot read properties of null (reading 'ce')` when server-rendering Vue components that use slots (e.g. reka-ui) in `astro dev` with adapters that pre-bundle server dependencies, such as `@astrojs/cloudflare`
+- Updated dependencies [[`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/runtime@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

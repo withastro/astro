@@ -1,5 +1,13 @@
 # @astrojs/runtime
 
+## 0.1.4
+
+### Patch Changes
+
+- [#18923](https://github.com/withastro/astro/pull/18923) [`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes framework islands in MDX that could run before their renderer's hydration script, for example a Solid island using `lazy()` throwing `_$HY is not defined`
+
+- [#18919](https://github.com/withastro/astro/pull/18919) [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `security.csp` sending a `content-security-policy` header in `astro dev` when the adapter uses `staticHeaders`, which blocked styles and scripts injected by the dev server
+
 ## 0.1.3
 
 ### Patch Changes

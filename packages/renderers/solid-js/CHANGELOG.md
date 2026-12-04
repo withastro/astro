@@ -1,5 +1,13 @@
 # @astrojs/solid-js-renderer
 
+## 0.2.1
+
+### Patch Changes
+
+- [#18923](https://github.com/withastro/astro/pull/18923) [`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes Solid islands that hydrate after another island (for example with `client:visible` or `client:idle`) being re-rendered from scratch instead of hydrating, and `client:only` Solid islands missing kebab-case named slots such as `slot="named-slot"`
+- Updated dependencies [[`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/runtime@0.1.4
+
 ## 0.2.0
 
 ### Minor Changes
