@@ -581,6 +581,9 @@ importers:
       '@oslojs/encoding':
         specifier: ^1.1.0
         version: 1.1.0
+      '@standard-community/standard-form':
+        specifier: ~0.1.1
+        version: 0.1.1(@standard-schema/spec@1.1.0)
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -11530,6 +11533,11 @@ packages:
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
 
+  '@standard-community/standard-form@0.1.1':
+    resolution: {integrity: sha512-HsmKkKKaWQp22LE2OqTxvOCYLXfVlhf9xCwzXek4s0AccFgKxVWe4WL1KWByQ/UmWzuYfKhjFxqWm5/tPMvbYw==}
+    peerDependencies:
+      '@standard-schema/spec': ^1.1.0
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -21115,6 +21123,10 @@ snapshots:
   '@speed-highlight/core@1.2.14': {}
 
   '@stablelib/base64@1.0.1': {}
+
+  '@standard-community/standard-form@0.1.1(@standard-schema/spec@1.1.0)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
 
   '@standard-schema/spec@1.1.0': {}
 

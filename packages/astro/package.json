@@ -134,7 +134,7 @@
     "@capsizecss/unpack": "^4.0.1",
     "@clack/prompts": "^1.9.0",
     "@oslojs/encoding": "^1.1.0",
-    "@standard-community/standard-form": "*",
+    "@standard-community/standard-form": "~0.1.1",
     "@standard-schema/spec": "^1.1.0",
     "am-i-vibing": "^0.5.0",
     "aria-query": "^5.3.2",
