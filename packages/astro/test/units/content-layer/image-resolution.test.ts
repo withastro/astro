@@ -62,6 +62,27 @@ describe('image() source resolution', () => {
 		assert.equal(result.width, 600);
 	});
 
+	it('resolves images in frozen validator output without modifying it', async () => {
+		const cover = image('cover.jpg');
+		const data = Object.freeze({ gallery: Object.freeze([Object.freeze({ cover })]) });
+		const result = await getEntryData(
+			{
+				id: 'post',
+				collection: 'posts',
+				unvalidatedData: data,
+				_internal: { rawData: undefined, filePath: entryFilePath },
+			},
+			{
+				type: 'content_layer',
+				loader: () => [],
+				schema: { '~standard': { version: 1, vendor: 'test', validate: () => ({ value: data }) } },
+			},
+			false,
+		);
+		assert.equal(result.gallery[0].cover.width, 600);
+		assert.equal(data.gallery[0].cover.width, undefined);
+	});
+
 	it('reports a missing relative source after validation', async () => {
 		await assert.rejects(
 			() => resolveImageField(image('./missing.jpg'), entryFilePath),

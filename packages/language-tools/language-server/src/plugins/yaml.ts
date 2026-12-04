@@ -14,6 +14,7 @@ type LanguageSettings = Parameters<ReturnType<Provide['yaml/languageService']>['
 export function getSettings(collectionConfig: CollectionConfig): LanguageSettings {
 	const schemas = collectionConfig.configs.flatMap((workspaceCollectionConfig) => {
 		return workspaceCollectionConfig.config.collections.flatMap((collection) => {
+			if (!collection.hasSchema) return [];
 			return {
 				fileMatch: SUPPORTED_FRONTMATTER_EXTENSIONS_KEYS.map(
 					(ext) => `volar-embedded-content://yaml_frontmatter_${collection.name}/**/*${ext}`,
@@ -58,8 +59,8 @@ export const create = (collectionConfig: CollectionConfig): LanguageServicePlugi
 			const languageService = yamlPluginInstance.provide?.['yaml/languageService']();
 			if (languageService && context.env.onDidChangeWatchedFiles) {
 				context.env.onDidChangeWatchedFiles(async (events) => {
-					const changedSchemas = events.changes.filter((change) =>
-						change.uri.endsWith('.schema.json'),
+					const changedSchemas = events.changes.filter(
+						(change) => change.uri.endsWith('.schema.json') || change.uri.endsWith('.entry.json'),
 					);
 					const changedConfig = events.changes.some((change) =>
 						change.uri.endsWith('collections.json'),

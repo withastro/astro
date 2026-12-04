@@ -19,7 +19,11 @@ const blogCL = defineCollection({
   }),
 });
 
-const dataSchema = z.object({ name: z.string(), color: z.string() });
+const dataSchema = z.object({
+	name: z.string(),
+	color: z.string(),
+	get children() { return z.array(dataSchema).optional(); },
+});
 const dataYML = defineCollection({ loader: file('src/data-cl.yml'), schema: dataSchema });
 const dataJSON = defineCollection({ loader: file('src/data-cl.json'), schema: dataSchema });
 const dataWithSchemaMisuse = defineCollection({

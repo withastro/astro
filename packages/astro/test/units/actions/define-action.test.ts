@@ -150,6 +150,31 @@ describe('defineAction with accept: form', () => {
 		assert.ok(result.error.fields.age);
 	});
 
+	it('keeps an omitted checkbox default when a sibling field shares its prefix', async () => {
+		const action = defineAction({
+			accept: 'form',
+			input: z.object({ notify: z.boolean().default(true), notifyEmail: z.string() }),
+			handler: ({ notify }) => notify,
+		});
+		const formData = new FormData();
+		formData.set('notifyEmail', 'person@example.test');
+
+		assert.equal(await action.orThrow.call(createContext(), formData), true);
+	});
+
+	it('coerces an empty numeric array element to zero', async () => {
+		const action = defineAction({
+			accept: 'form',
+			input: z.object({ scores: z.array(z.number()) }),
+			handler: ({ scores }) => scores,
+		});
+		const formData = new FormData();
+		formData.append('scores', '5');
+		formData.append('scores', '');
+
+		assert.deepEqual(await action.orThrow.call(createContext(), formData), [5, 0]);
+	});
+
 	it('passes FormData straight through when no input schema is set', async () => {
 		const action = defineAction({
 			accept: 'form',

@@ -582,8 +582,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       '@standard-community/standard-form':
-        specifier: ~0.1.1
-        version: 0.1.1(@standard-schema/spec@1.1.0)
+        specifier: ~0.1.2
+        version: 0.1.2(@standard-schema/spec@1.1.0)
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -3247,9 +3247,18 @@ importers:
 
   packages/astro/test/fixtures/data-collections-schema:
     dependencies:
+      '@valibot/to-json-schema':
+        specifier: ^1.8.0
+        version: 1.8.0(valibot@1.5.0)
+      arktype:
+        specifier: ^2.2.10
+        version: 2.2.10
       astro:
         specifier: workspace:*
         version: link:../../..
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@6.0.3)
 
   packages/astro/test/fixtures/debug-component:
     dependencies:
@@ -7927,6 +7936,12 @@ packages:
       zod:
         optional: true
 
+  '@ark/schema@0.56.9':
+    resolution: {integrity: sha512-3kFUweE9PagqzEC9FEOirBRrVxBj0D6o8UiZDDrCyrcaBepRFHjUezf6MuTk8mKfJ4NKzSsaUCOVK+jzcm+dPw==}
+
+  '@ark/util@0.56.9':
+    resolution: {integrity: sha512-/yA1me+AMmI75VaQ5owz1A1owopAJ0ZZFXy9SI1Q69kErJfxuglQBYjGeOTFyygJjZ9Rf4UjCtD5XTuEiNiGHw==}
+
   '@assemblyscript/loader@0.19.23':
     resolution: {integrity: sha512-ulkCYfFbYj01ie1MDOyxv2F6SpRN1TOj7fQxbP07D6HmeR+gr2JLSmINKjga2emB+b1L2KGrFKBTc+e00p54nw==}
 
@@ -11208,8 +11223,8 @@ packages:
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
 
-  '@standard-community/standard-form@0.1.1':
-    resolution: {integrity: sha512-HsmKkKKaWQp22LE2OqTxvOCYLXfVlhf9xCwzXek4s0AccFgKxVWe4WL1KWByQ/UmWzuYfKhjFxqWm5/tPMvbYw==}
+  '@standard-community/standard-form@0.1.2':
+    resolution: {integrity: sha512-4Wg94qliSRIwZ6X3PVMAf5VSn7ZqVqoRk/k6CHgiO9x0aEslSsWhJ+0gaHeku96kutQw5J5H5tnZBoP1SlYfpQ==}
     peerDependencies:
       '@standard-schema/spec': ^1.1.0
 
@@ -12134,6 +12149,12 @@ packages:
   aria-query@5.3.2:
     resolution: {integrity: sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==}
     engines: {node: '>= 0.4'}
+
+  arkregex@0.0.15:
+    resolution: {integrity: sha512-mu9vS4b8kTipqr2AfVIL1NYhGH47CZgPdYFzB762lu4/dsxm7hmNsN3ayDahcM9OhepOpTQc+W744yh4KE+mAw==}
+
+  arktype@2.2.10:
+    resolution: {integrity: sha512-xfum3++1RGjULFBeeXph3XrejEhAfswZlpH/V5m324j8aZ/53tHUd8OPCXE1v5iU/2UEkn/ZDFUT0Exkjv96xA==}
 
   array-buffer-byte-length@1.0.2:
     resolution: {integrity: sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw==}
@@ -17443,6 +17464,12 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
+  '@ark/schema@0.56.9':
+    dependencies:
+      '@ark/util': 0.56.9
+
+  '@ark/util@0.56.9': {}
+
   '@assemblyscript/loader@0.19.23': {}
 
   '@astro-community/astro-embed-baseline-status@0.2.2':
@@ -20771,7 +20798,7 @@ snapshots:
 
   '@stablelib/base64@1.0.1': {}
 
-  '@standard-community/standard-form@0.1.1(@standard-schema/spec@1.1.0)':
+  '@standard-community/standard-form@0.1.2(@standard-schema/spec@1.1.0)':
     dependencies:
       '@standard-schema/spec': 1.1.0
 
@@ -21849,6 +21876,16 @@ snapshots:
   aria-query@5.3.1: {}
 
   aria-query@5.3.2: {}
+
+  arkregex@0.0.15:
+    dependencies:
+      '@ark/util': 0.56.9
+
+  arktype@2.2.10:
+    dependencies:
+      '@ark/schema': 0.56.9
+      '@ark/util': 0.56.9
+      arkregex: 0.0.15
 
   array-buffer-byte-length@1.0.2:
     dependencies:

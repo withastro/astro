@@ -29,6 +29,21 @@ describe('Content Layer - Live Loaders', () => {
 		assert.equal(collection.schema, schema);
 	});
 
+	it('rejects an invalid live schema before querying a loader', () => {
+		assert.throws(
+			() =>
+				defineLiveCollection({
+					loader: {
+						name: 'live-loader',
+						loadEntry: async () => undefined,
+						loadCollection: async () => ({ entries: [] }),
+					},
+					schema: {} as any,
+				}),
+			{ name: 'InvalidCollectionSchemaError' },
+		);
+	});
+
 	it('formats Zod errors and Standard Schema issues in live collection errors', () => {
 		const result = z.object({ title: z.string() }).safeParse({ title: false });
 		assert.ok(!result.success);

@@ -459,10 +459,7 @@ export class ContentLayer {
 				const collectionsJson = JSON.parse(collections);
 				collectionsJson.entries ??= {};
 
-				for (const { hasSchema, name } of collectionsJson.collections) {
-					if (!hasSchema) {
-						continue;
-					}
+				for (const { name } of collectionsJson.collections) {
 					const entries = this.#store.values(name);
 					if (!entries?.[0]?.filePath) {
 						continue;

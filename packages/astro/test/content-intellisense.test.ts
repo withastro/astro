@@ -58,20 +58,20 @@ describe('Content Intellisense', () => {
 
 		// Array branch
 		assert.equal(schema.anyOf[0].type, 'array');
-		assert.equal(schema.anyOf[0].items.type, 'object');
-		assert.deepEqual(schema.anyOf[0].items.properties, {
-			name: { type: 'string' },
-			color: { type: 'string' },
-		});
+		assert.deepEqual(schema.anyOf[0].items, { $ref: './data-cl.entry.json' });
 
 		// Object branch
 		assert.equal(schema.anyOf[1].type, 'object');
-		assert.equal(schema.anyOf[1].additionalProperties.type, 'object');
-		assert.deepEqual(schema.anyOf[1].additionalProperties.properties, {
+		assert.deepEqual(schema.anyOf[1].additionalProperties, schema.anyOf[0].items);
+		assert.ok(schema.anyOf[1].properties.$schema, 'Expected $schema in object branch');
+		const entry = JSON.parse(
+			await fixture.readFile(`../../.astro/collections/${schema.anyOf[0].items.$ref}`),
+		);
+		assert.deepEqual(entry.properties, {
 			name: { type: 'string' },
 			color: { type: 'string' },
+			children: { type: 'array', items: { $ref: '#' } },
 		});
-		assert.ok(schema.anyOf[1].properties.$schema, 'Expected $schema in object branch');
 	});
 
 	it('manifest exists', async () => {

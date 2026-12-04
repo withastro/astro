@@ -477,7 +477,8 @@ async function writeContentFiles({
 		};
 	}
 
-	let contentCollectionsMap: CollectionEntryMap = {};
+	const generatedSchemas = new Set<string>();
+	const contentCollectionsMap: CollectionEntryMap = {};
 	for (const collectionKey of Object.keys(collectionEntryMap).sort()) {
 		const collectionConfig = contentConfig?.collections[JSON.parse(collectionKey)];
 		const collection = collectionEntryMap[collectionKey];
@@ -527,7 +528,11 @@ async function writeContentFiles({
 			collectionConfig &&
 			(collectionConfig.schema || (await getContentLayerSchema(collectionConfig, collectionKey)))
 		) {
-			await generateJSONSchema(fs, collectionConfig, collectionKey, collectionSchemasDir, logger);
+			if (
+				await generateJSONSchema(fs, collectionConfig, collectionKey, collectionSchemasDir, logger)
+			) {
+				generatedSchemas.add(collectionKey);
+			}
 
 			contentCollectionsMap[collectionKey] = collection;
 		}
@@ -542,20 +547,10 @@ async function writeContentFiles({
 			entries: {},
 		};
 		Object.entries(contentCollectionsMap).forEach(([collectionKey, collection]) => {
-			const collectionConfig = contentConfig?.collections[JSON.parse(collectionKey)];
 			const key = JSON.parse(collectionKey);
 
 			contentCollectionManifest.collections.push({
-				hasSchema: Boolean(
-					// Is there a user provided schema or
-					collectionConfig?.schema ||
-						// Is it a loader object and
-						(typeof collectionConfig?.loader === 'object' &&
-							// Is it a loader static schema or
-							(collectionConfig.loader.schema ||
-								// is it a loader dynamic schema
-								createSchemaResultCache.has(collectionKey))),
-				),
+				hasSchema: generatedSchemas.has(collectionKey),
 				name: key,
 			});
 
@@ -682,10 +677,18 @@ async function generateJSONSchema(
 		collectionSchema = await getContentLayerSchema(collectionConfig, collectionKey);
 	}
 
-	const schemaJsonPath = new URL(
-		`./${collectionKey.replace(/"/g, '')}.schema.json`,
-		collectionSchemasDir,
-	);
+	const collectionName = collectionKey.replace(/"/g, '');
+	const schemaJsonPath = new URL(`./${collectionName}.schema.json`, collectionSchemasDir);
+	const entrySchemaPath = new URL(`./${collectionName}.entry.json`, collectionSchemasDir);
+	const isFileLoader =
+		collectionConfig.type === CONTENT_LAYER_TYPE && collectionConfig.loader.name === 'file-loader';
+	if (
+		(!isFileLoader || !hasJsonSchema(collectionSchema)) &&
+		new URL('.', entrySchemaPath).href === collectionSchemasDir.href &&
+		entrySchemaPath.pathname.endsWith('.entry.json')
+	) {
+		await fsMod.promises.rm(entrySchemaPath, { force: true });
+	}
 	if (!hasJsonSchema(collectionSchema)) {
 		if (
 			new URL('.', schemaJsonPath).href === collectionSchemasDir.href &&
@@ -697,58 +700,48 @@ async function generateJSONSchema(
 			'content',
 			`The schema for the ${collectionKey} collection cannot be converted to JSON Schema, so no \`.schema.json\` file was generated for it. Its validator does not implement https://standardschema.dev/json-schema.`,
 		);
-		return;
+		return false;
 	}
 
 	try {
-		// Keep the dialect and definitions at the document root so local references still resolve.
-		const {
-			$schema: dialect,
-			$defs,
-			...jsonSchema
-		} = collectionSchema['~standard'].jsonSchema.input({
+		const jsonSchema = collectionSchema['~standard'].jsonSchema.input({
 			target: JSON_SCHEMA_TARGET,
 			libraryOptions: getLibraryOptions(collectionSchema['~standard'].vendor),
 		});
 
 		let schema: Record<string, any>;
-		if (
-			collectionConfig.type === CONTENT_LAYER_TYPE &&
-			collectionConfig.loader.name === 'file-loader'
-		) {
+		if (isFileLoader) {
 			// The file loader validates individual entries, but editors validate the whole file.
 			// TODO: Let loaders declare when their schema describes an entry in a larger file.
+			await fsMod.promises.writeFile(entrySchemaPath, JSON.stringify(jsonSchema, null, 2));
+			const entryRef = { $ref: `./${entrySchemaPath.pathname.split('/').at(-1)}` };
 			schema = {
+				$schema: jsonSchema.$schema,
 				anyOf: [
-					{ type: 'array', items: jsonSchema },
+					{ type: 'array', items: entryRef },
 					{
 						type: 'object',
 						properties: { $schema: { type: 'string' } },
-						additionalProperties: jsonSchema,
+						additionalProperties: entryRef,
 					},
 				],
 			};
 		} else {
-			schema = jsonSchema;
+			schema = { ...jsonSchema };
 			if (schema.type === 'object') {
 				schema.properties = { ...schema.properties, $schema: { type: 'string' } };
 			}
 		}
 
-		if ($defs) {
-			schema = { $defs, ...schema };
-		}
-		if (dialect) {
-			schema = { $schema: dialect, ...schema };
-		}
-
 		const schemaStr = JSON.stringify(schema, null, 2);
 		await fsMod.promises.writeFile(schemaJsonPath, schemaStr);
+		return true;
 	} catch (err) {
 		// This should error gracefully and not crash the dev server
 		logger.warn(
 			'content',
 			`An error was encountered while creating the JSON schema for the ${collectionKey} collection. Proceeding without it. Error: ${err}`,
 		);
+		return false;
 	}
 }

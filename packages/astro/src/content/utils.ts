@@ -38,6 +38,7 @@ import {
 	LIVE_CONTENT_TYPE,
 } from './consts.js';
 import { image as createImageField, resolveImageField } from './image.js';
+import { setAtPathCopying } from './runtime.js';
 import { glob, secretLegacyFlag } from './loaders/glob.js';
 import type { LoaderContext } from './loaders/types.js';
 import { createImage } from './runtime-assets.js';
@@ -258,11 +259,11 @@ async function resolveImageFields(
 		}
 	});
 	for (const marker of markers) {
-		let parent: any = data;
-		for (const segment of marker.path.slice(0, -1)) {
-			parent = parent[segment];
-		}
-		parent[marker.path.at(-1)!] = await resolveImageField(marker.value, filePath, resolver);
+		data = setAtPathCopying(
+			data,
+			marker.path,
+			await resolveImageField(marker.value, filePath, resolver),
+		);
 	}
 	return data;
 }

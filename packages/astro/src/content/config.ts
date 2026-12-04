@@ -6,7 +6,7 @@ import {
 	AstroErrorData,
 	AstroUserError,
 } from '@astrojs/runtime/_internal/core/errors/index.js';
-import { isSchemaFactory } from '../core/errors/standard-schema.js';
+import { isSchemaFactory, isStandardSchema } from '../core/errors/standard-schema.js';
 import { CONTENT_LAYER_TYPE, LIVE_CONTENT_TYPE } from './consts.js';
 import type { LiveLoader, Loader } from './loaders/types.js';
 
@@ -215,6 +215,12 @@ export function defineLiveCollection<
 		});
 	}
 
+	if (config.schema !== undefined && !isStandardSchema(config.schema)) {
+		throw new AstroError({
+			...AstroErrorData.InvalidCollectionSchemaError,
+			message: `Expected a Standard Schema validator in ${importerFilename ?? 'the live content config'}.`,
+		});
+	}
 	return config;
 }
 

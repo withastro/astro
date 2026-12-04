@@ -582,13 +582,13 @@ function resolveImageAtPath(
  * cannot handle (e.g. `Temporal` objects or class instances from Zod transforms)
  * are never touched.
  */
-function setAtPathCopying<T extends Record<string, unknown>>(
+export function setAtPathCopying<T extends Record<string, unknown>>(
 	target: T,
 	path: (string | number)[],
 	value: unknown,
 ): T {
 	if (path.length === 0) {
-		return target;
+		return value as T;
 	}
 	const [key, ...rest] = path;
 	const copy: any = Array.isArray(target) ? target.slice() : { ...target };

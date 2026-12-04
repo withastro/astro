@@ -66,6 +66,16 @@ describe('Content Collections - data collections', () => {
 			);
 		});
 
+		for (const vendor of ['valibot', 'arktype']) {
+			it(`generates date and unrepresentable fields with ${vendor}`, async () => {
+				const schema = JSON.parse(
+					await fixture.readFile(`../../.astro/collections/${vendor}.schema.json`),
+				);
+				assert.deepEqual(schema.properties.created, { type: 'string', format: 'date-time' });
+				assert.deepEqual(schema.properties.token, {});
+			});
+		}
+
 		it('Preserves .meta() definitions in the generated JSON schema', async () => {
 			const schema = JSON.parse(
 				await fixture.readFile('../../.astro/collections/i18n.schema.json'),
@@ -124,8 +134,18 @@ describe('Content Collections - data collections', () => {
 			),
 		);
 		try {
-			await fixture.sync({ root });
+			await fixture.sync({ root, experimental: { contentIntellisense: true } });
 			assert.equal(await fixture.pathExists(schemaPath), false);
+			const manifest = JSON.parse(
+				await fixture.readFile('../../.astro/collections/collections.json'),
+			);
+			assert.deepEqual(
+				manifest.collections.find(({ name }: { name: string }) => name === 'callable'),
+				{
+					name: 'callable',
+					hasSchema: false,
+				},
+			);
 			assert.equal(await fixture.pathExists('../../.astro/collections/i18n.schema.json'), true);
 		} finally {
 			restore();
