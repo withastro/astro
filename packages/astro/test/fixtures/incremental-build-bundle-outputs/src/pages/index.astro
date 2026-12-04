@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import GuideIsland from '../components/GuideIsland.jsx';
+---
+<Layout>
+	<p class="late-red">home</p>
+	<GuideIsland client:load />
+</Layout>
+<script>
+	import { a } from '../lib/a';
+	console.log(a());
+</script>
