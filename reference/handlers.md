@@ -6,10 +6,10 @@ When a project provides a custom `src/fetch.ts`, the user composes Astro's reque
 
 ## How it works
 
-Each handler has a corresponding bitmask flag in `PipelineFeatures` (`packages/astro/src/core/base-pipeline.ts`):
+Each handler has a corresponding bitmask flag in `FetchFeatures` (`packages/astro/src/core/fetch/features.ts`):
 
 ```ts
-export const PipelineFeatures = {
+export const FetchFeatures = {
   redirects: 1 << 0,
   sessions: 1 << 1,
   actions: 1 << 2,
@@ -19,13 +19,13 @@ export const PipelineFeatures = {
 } as const;
 ```
 
-When a handler runs, it sets its flag on `pipeline.usedFeatures` using a bitwise OR:
+When a handler runs, it marks its flag as used with `markFeatureUsed`:
 
 ```ts
-pipeline.usedFeatures |= PipelineFeatures.sessions;
+markFeatureUsed(state.manifest, FetchFeatures.sessions);
 ```
 
-After the first request completes, `#warnMissingFeatures()` in `BaseApp` (`packages/astro/src/core/app/base.ts`) compares the manifest config against the flags that were actually set. If a feature is configured in the manifest but its flag was never set, a warning is logged telling the user their `src/fetch.ts` is missing that handler.
+After the first request completes, `#warnMissingFeatures()` in `BaseApp` (`packages/astro/src/core/app/base.ts`) reads the flags that were actually set with `getUsedFeatures(this.manifest)` and compares them against the manifest config. If a feature is configured in the manifest but its flag was never set, a warning is logged telling the user their `src/fetch.ts` is missing that handler.
 
 ## When to add a new check
 
@@ -39,24 +39,24 @@ Features that are always included (like page rendering) or that fail loudly on t
 
 ## How to add a new check
 
-1. **Add a flag to `PipelineFeatures`** in `packages/astro/src/core/base-pipeline.ts`:
+1. **Add a flag to `FetchFeatures`** in `packages/astro/src/core/fetch/features.ts` (and include it in `ALL_FETCH_FEATURES` right below it):
 
    ```ts
-   export const PipelineFeatures = {
+   export const FetchFeatures = {
      // ... existing flags
      myFeature: 1 << 6,
    } as const;
    ```
 
-2. **Set the flag in your handler** when it runs:
+2. **Mark the flag as used in your handler** when it runs:
 
    ```ts
-   pipeline.usedFeatures |= PipelineFeatures.myFeature;
+   markFeatureUsed(state.manifest, FetchFeatures.myFeature);
    ```
 
 3. **Add the manifest check** in `BaseApp.#warnMissingFeatures()` in `packages/astro/src/core/app/base.ts`:
    ```ts
-   if (manifest.myFeatureConfig && !(used & PipelineFeatures.myFeature)) {
+   if (manifest.myFeatureConfig && !(used & FetchFeatures.myFeature)) {
      missing.push('myFeature');
    }
    ```
