@@ -1,5 +1,11 @@
 # @astrojs/internal-helpers
 
+## 0.13.4
+
+### Patch Changes
+
+- [#18939](https://github.com/withastro/astro/pull/18939) [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `security.allowedDomains` entries with a `port` rejecting requests whose `X-Forwarded-Proto` header is uppercase (e.g. `HTTPS`)
+
 ## 0.13.3
 
 ### Patch Changes

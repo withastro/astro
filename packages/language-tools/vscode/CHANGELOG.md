@@ -1,5 +1,11 @@
 # astro-vscode
 
+## 2.17.6
+
+### Patch Changes
+
+- [#18854](https://github.com/withastro/astro/pull/18854) [`7d53c84`](https://github.com/withastro/astro/commit/7d53c84585d4d5e3995277dca430cb49eb13fec8) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes named imports of Astro components (e.g. `import { Footer } from './Footer.astro'`) not being reported as errors in the editor and by `astro check`
+
 ## 2.17.5
 
 ### Patch Changes

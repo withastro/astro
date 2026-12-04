@@ -1,5 +1,41 @@
 # astro
 
+## 7.4.15
+
+### Patch Changes
+
+- [#18900](https://github.com/withastro/astro/pull/18900) [`dbae97a`](https://github.com/withastro/astro/commit/dbae97adcbecaca3ddd8278909103c1c8b65276e) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the `parseURL()` return type of `LocalImageService` so that an async implementation resolving to `undefined` or a transform (e.g. one that awaits `baseService.parseURL()`) type-checks correctly
+
+- [#18861](https://github.com/withastro/astro/pull/18861) [`c964572`](https://github.com/withastro/astro/commit/c964572138c5892772c14b55070f45a67511a197) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes custom `500.astro` pages being streamed when rendered for a thrown error, even when the app was created with streaming disabled (for example via `@astrojs/node`'s `experimentalDisableStreaming` option)
+
+- [#18737](https://github.com/withastro/astro/pull/18737) [`5a4f84e`](https://github.com/withastro/astro/commit/5a4f84ead36b01f9c8d2e5b2145c1a2514f83286) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes optimized font fallbacks being measured on whichever font file the provider returned first, such as a Cyrillic subset or an italic. Fallback metrics now come from the Latin, normal-style file closest to weight 400, so adding subsets or styles no longer changes `size-adjust`.
+
+- [#18825](https://github.com/withastro/astro/pull/18825) [`ba9eebc`](https://github.com/withastro/astro/commit/ba9eebc2ffc4cdf83a9005e620a1627ca5f428bf) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a build where an image imported and used through its `src` was deleted from the output because another file with identical content was only used with `<Image />` or `getImage()`
+
+- [#18896](https://github.com/withastro/astro/pull/18896) [`e788bf6`](https://github.com/withastro/astro/commit/e788bf6190ccc7bef64e60176b41ff698309558a) Thanks [@Pimm](https://github.com/Pimm)! - Fixes a bug where routes that return the same array instance from `getStaticPaths()` could fail to match their paths, causing 404s in dev and `NoMatchingStaticPathFound` errors during build
+
+- [#18914](https://github.com/withastro/astro/pull/18914) [`e64e6b9`](https://github.com/withastro/astro/commit/e64e6b98a0a5dc3718563b3b39dc2b0884b405a7) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the stack trace in formatted error messages, such as `[build] Caught error rendering`, skipping every other frame
+
+- [#18913](https://github.com/withastro/astro/pull/18913) [`045b83d`](https://github.com/withastro/astro/commit/045b83df67968e2c4eaf055d7b93e9981ce5da0a) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `astro dev --force` not clearing the content layer cache when the dev server runs in the background
+
+- [#18772](https://github.com/withastro/astro/pull/18772) [`e30104c`](https://github.com/withastro/astro/commit/e30104c72cf3d72b554c587f3417b4eeb2d2571b) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `<ClientRouter />` writing to the browser history on every scroll. A script-driven scroll that called `scrollTo()` once per frame could exceed Safari's limit on history writes, after which internal links stopped working for 10 seconds. Scroll positions are now recorded only when leaving a page, and still restored on back/forward navigation and reload
+
+- [#18910](https://github.com/withastro/astro/pull/18910) [`eb7aafa`](https://github.com/withastro/astro/commit/eb7aafa76108f4b2091a5cb4c25ca78f88b5ddb3) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the `file()` loader silently producing an empty collection when its data file cannot be parsed. `astro build` now fails with the parser's error message, and in `astro dev` a broken edit logs the error and keeps the previously loaded entries.
+
+- [#18769](https://github.com/withastro/astro/pull/18769) [`f245b3d`](https://github.com/withastro/astro/commit/f245b3d0c7ab85f3b4993496dff62b095afcb3c1) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes island CSS that was missing or loaded twice when one island imports a component statically and another loads it with `import()`
+  
+  Styles of modules that an island loads with `import()` are now added to the page HTML, like the styles of modules that `client:only` components and scripts import, instead of being loaded only when the import runs.
+
+- [#18858](https://github.com/withastro/astro/pull/18858) [`3b2abcd`](https://github.com/withastro/astro/commit/3b2abcd3f7ecde331e0008252ef40945fba4620e) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes type checking and autocompletion for props of Svelte components from packaged libraries that ship compiled `.svelte` files with `.svelte.d.ts` declarations, such as those built with `svelte-package`
+
+- [#18939](https://github.com/withastro/astro/pull/18939) [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `security.allowedDomains` entries with a `port` rejecting requests whose `X-Forwarded-Proto` header is uppercase (e.g. `HTTPS`)
+
+- [#18897](https://github.com/withastro/astro/pull/18897) [`7da518d`](https://github.com/withastro/astro/commit/7da518dbe7ed8b03a2e4e89380bbb8aedba995f4) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the `/_image` endpoint returning a bare 500 when a remote source image can't be fetched. The failure is now logged with the source URL and the upstream status or error, and the endpoint responds with `404` when the source is not found and `502` when it can't be retrieved.
+- Updated dependencies [[`84925f5`](https://github.com/withastro/astro/commit/84925f5f45f82c72da1f31ef03c14e34620564e0), [`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`48cd88a`](https://github.com/withastro/astro/commit/48cd88a363460f6c9f77cc9929a23ddd9364ece5), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/markdown-satteri@0.4.11
+  - @astrojs/runtime@0.1.4
+  - @astrojs/internal-helpers@0.13.4
+
 ## 7.4.14
 
 ### Patch Changes

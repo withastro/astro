@@ -1,5 +1,15 @@
 # @astrojs/node
 
+## 11.1.16
+
+### Patch Changes
+
+- [#18912](https://github.com/withastro/astro/pull/18912) [`fd92f5a`](https://github.com/withastro/astro/commit/fd92f5ab164d379a7f8d8f7918e69b7ee6fd6a38) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `staticHeaders` sending another page's `Content-Security-Policy` header to prerendered pages whose path is contained in another page's path (such as `/` or `/blog`), and sending no header for pages requested with a trailing slash
+
+- [#18921](https://github.com/withastro/astro/pull/18921) [`2cb2de9`](https://github.com/withastro/astro/commit/2cb2de91e69bf2906c711794c6834ccf40292ac6) Thanks [@tikipiya](https://github.com/tikipiya)! - Fixes the `trailingSlash: 'never'` redirect for request paths that begin with `//` or a backslash. The standalone static handler no longer echoes those paths back into the `Location` header of a `301` response, which browsers would resolve as a scheme-relative URL pointing to an external host. The `trailingSlash: 'always'` branch already had a guard against these paths; the `'never'` branch now has one too, scoped to scheme-relative paths only: directories under internal prefixes such as `/.well-known` keep their trailing-slash redirect.
+- Updated dependencies [[`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.13.4
+
 ## 11.1.15
 
 ### Patch Changes

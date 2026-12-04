@@ -1,5 +1,16 @@
 # @astrojs/react-renderer
 
+## 0.1.5
+
+### Patch Changes
+
+- [#18875](https://github.com/withastro/astro/pull/18875) [`2c3f7c4`](https://github.com/withastro/astro/commit/2c3f7c4c39fa23b4b398b7c3c890ac294ede4422) Thanks [@prkomb](https://github.com/prkomb)! - Fixes a bug where submitting a `useActionState()` form without JavaScript showed the result in every island of the same component on the page, not only in the island whose form was submitted
+
+- [#18911](https://github.com/withastro/astro/pull/18911) [`5597c09`](https://github.com/withastro/astro/commit/5597c09e55427feb0d9c16dfe74752dc920e716f) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes whitespace and top-level text being dropped from children with `experimentalReactChildren`, which caused hydration mismatches in islands
+- Updated dependencies [[`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/runtime@0.1.4
+  - @astrojs/internal-helpers@0.13.4
+
 ## 0.1.4
 
 ### Patch Changes
