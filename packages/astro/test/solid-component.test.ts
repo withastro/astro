@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import testAdapter from './test-adapter.ts';
 import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
 
 describe('Solid component build', () => {
@@ -111,9 +112,6 @@ describe('Solid component build', () => {
 	// nested.astro
 
 	it('Injects hydration script before any SolidJS components in the HTML, even if heavily nested', async () => {
-		// TODO: This tests SSG mode, where the extraHead is generally available.
-		// Should add a test (and solution) for SSR mode, where head is more likely to have already
-		// been streamed to the client.
 		const html = await fixture.readFile('nested/index.html');
 
 		const firstHydrationScriptAt = getFirstHydrationScriptLocation(html);
@@ -146,6 +144,24 @@ describe('Solid component build', () => {
 			'Position of first hydration event',
 		);
 	});
+});
+
+it('streams the Solid hydration script before deferred islands emit hydration events', async () => {
+	const fixture = await loadFixture({
+		root: './fixtures/solid-component/',
+		outDir: './dist/solid-streaming/',
+		adapter: testAdapter(),
+		output: 'server',
+	});
+	await fixture.build();
+	const app = await fixture.loadTestAdapterApp(true);
+	const response = await app.render(new Request('http://example.com/deferred'));
+	assert.equal(response.status, 200);
+	const html = await response.text();
+	assert.equal(countHydrationScripts(html), 1);
+	const script = getFirstHydrationScriptLocation(html);
+	const event = getFirstHydrationEventLocation(html);
+	assert.ok(script !== undefined && event !== undefined && script < event);
 });
 
 describe('Solid component dev', { skip: isWindows }, () => {

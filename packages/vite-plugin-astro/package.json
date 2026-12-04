@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/vite-plugin-astro",
   "description": "Vite plugin for the Astro component language.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "directory": "packages/vite-plugin-astro"
   },
   "bugs": "https://github.com/withastro/astro/issues",
-  "homepage": "https://astro.build",
+  "homepage": "https://www.npmjs.com/package/@astrojs/vite-plugin-astro",
   "exports": {
     ".": "./dist/index.js",
     "./components/*": "./components/*",
@@ -34,9 +34,9 @@
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/runtime": "workspace:^",
     "common-ancestor-path": "^2.0.0",
-    "devalue": "^6.0.3",
+    "devalue": "^6.0.4",
     "magic-string": "^1.4.5",
-    "rolldown": "~1.3.3",
+    "rolldown": "~1.3.4",
     "smol-toml": "^1.9.1",
     "zod": "^4.6.7"
   },
@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "astro-scripts": "workspace:*",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   },
   "keywords": [
     "astro",

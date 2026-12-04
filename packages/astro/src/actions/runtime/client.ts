@@ -281,6 +281,14 @@ export function createGetActionPath(
 
 const ENCODED_DOT = '%2E';
 
+/**
+ * Encodes one key of an action path. Dots are encoded so that a key containing `.` is not
+ * read as a nested action. This is the only encoding the server accepts for an action path.
+ */
+export function encodeActionPathKey(key: string): string {
+	return encodeURIComponent(key).replaceAll('.', ENCODED_DOT);
+}
+
 export function createActionsProxy({
 	actionCallback = {},
 	aggregatedPath = '',
@@ -300,8 +308,7 @@ export function createActionsProxy({
 				return target[objKey];
 			}
 			// Add the key, encoding dots so they're not interpreted as nested properties.
-			const path =
-				aggregatedPath + encodeURIComponent(objKey.toString()).replaceAll('.', ENCODED_DOT);
+			const path = aggregatedPath + encodeActionPathKey(objKey.toString());
 			function action(this: APIContext | undefined, param: any) {
 				return handleAction(param, path, this);
 			}

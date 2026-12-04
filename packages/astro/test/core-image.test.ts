@@ -21,8 +21,18 @@ describe('astro:image', () => {
 		const logs: Array<AstroLoggerMessage> = [];
 		let redirectServer: import('node:http').Server | undefined;
 		let redirectUrl: string | undefined;
+		let unreachableUrl: string | undefined;
 
 		before(async () => {
+			// Reserve a free port and release it, so nothing listens on an allowed origin
+			const closedServer = createServer();
+			await new Promise<void>((resolve) => closedServer.listen(0, '127.0.0.1', () => resolve()));
+			const closedAddress = closedServer.address();
+			if (closedAddress && typeof closedAddress === 'object') {
+				unreachableUrl = `http://127.0.0.1:${closedAddress.port}/image.png`;
+			}
+			await new Promise<void>((resolve) => closedServer.close(() => resolve()));
+
 			redirectServer = createServer((req, res) => {
 				if (req.url === '/redirect') {
 					res.statusCode = 302;
@@ -56,6 +66,15 @@ describe('astro:image', () => {
 										protocol: 'http',
 										hostname: '127.0.0.1',
 										port: new URL(redirectUrl).port,
+									},
+								]
+							: []),
+						...(unreachableUrl
+							? [
+									{
+										protocol: 'http',
+										hostname: '127.0.0.1',
+										port: new URL(unreachableUrl).port,
 									},
 								]
 							: []),
@@ -533,6 +552,50 @@ describe('astro:image', () => {
 					const src = `/_image?href=${encodeURIComponent(redirectUrl)}&w=1&h=1&f=png`;
 					const imageRequest = await fixture.fetch(src);
 					assert.ok(imageRequest.status >= 400);
+				});
+
+				it('returns 404 and logs the source when a remote image responds with 404', async () => {
+					assert.ok(redirectUrl, 'Expected redirect URL to be set');
+					const missingUrl = new URL('/missing.png', redirectUrl).toString();
+					logs.length = 0;
+					const src = `/_image?href=${encodeURIComponent(missingUrl)}&w=1&h=1&f=png`;
+					const imageRequest = await fixture.fetch(src);
+					assert.equal(imageRequest.status, 404);
+					assert.ok(
+						logs.some((log) => log.message.includes(missingUrl) && log.message.includes('404')),
+						'Expected an error log with the source URL and status',
+					);
+				});
+
+				it('returns 403 and logs the source when a remote image redirects to a disallowed host', async () => {
+					assert.ok(redirectUrl, 'Expected redirect URL to be set');
+					logs.length = 0;
+					const src = `/_image?href=${encodeURIComponent(redirectUrl)}&w=1&h=1&f=png`;
+					const imageRequest = await fixture.fetch(src);
+					assert.equal(imageRequest.status, 403);
+					assert.ok(
+						logs.some(
+							(log) =>
+								log.message.includes(redirectUrl!) &&
+								log.message.includes('https://example.com/image.png'),
+						),
+						'Expected an error log with the source and redirect target URLs',
+					);
+				});
+
+				it('returns 502 and logs the cause when a remote image cannot be reached', async () => {
+					assert.ok(unreachableUrl, 'Expected unreachable URL to be set');
+					logs.length = 0;
+					const src = `/_image?href=${encodeURIComponent(unreachableUrl)}&w=1&h=1&f=png`;
+					const imageRequest = await fixture.fetch(src);
+					assert.equal(imageRequest.status, 502);
+					assert.ok(
+						logs.some(
+							(log) =>
+								log.message.includes(unreachableUrl!) && log.message.includes('ECONNREFUSED'),
+						),
+						'Expected an error log with the source URL and the connection error cause',
+					);
 				});
 
 				it('rejects f=svg for a non-SVG data: URI', async () => {

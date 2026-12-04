@@ -1,4 +1,4 @@
-import { matchHostname, type RemotePattern } from '@astrojs/internal-helpers/remote';
+import { matchOrigin, type RemotePattern } from '@astrojs/internal-helpers/remote';
 
 /**
  * Parses a potentially comma-separated multi-value header (as produced by
@@ -63,23 +63,11 @@ function parseHost(host: string | undefined): ParsedHost | undefined {
 	return { host: sanitized, hostname: url.hostname, port };
 }
 
-const DEFAULT_PORTS: Record<string, string> = { http: '80', https: '443' };
-
 /**
- * An entry without a `protocol` allows `http` and `https`. An entry with a `protocol`
- * allows exactly that protocol.
- */
-function allowsProtocol(entry: AllowedDomain, protocol: string): boolean {
-	if (entry.protocol === undefined) return protocol === 'http' || protocol === 'https';
-	return entry.protocol === protocol.toLowerCase();
-}
-
-/**
- * Whether a single entry allows this protocol, hostname and port together.
+ * Whether a single entry allows this protocol, hostname and port together, using the same
+ * rules as image `remotePatterns` (see `matchOrigin`).
  *
- * - `port` is the port of the host (e.g. from `example.com:8080`). An entry without a `port`
- *   allows any port. An entry with a `port` is compared against the port, or against the
- *   protocol's default port when the host has none, so `port: '443'` matches `https://host`.
+ * - `port` is the port of the host (e.g. from `example.com:8080`).
  * - `forwardedPort` is the `X-Forwarded-Port` value. It is only allowed by an entry that
  *   lists it explicitly.
  */
@@ -89,11 +77,11 @@ function matchesEntry(
 	host: ParsedHost,
 	forwardedPort?: string,
 ): boolean {
-	if (!allowsProtocol(entry, protocol)) return false;
-	if (!matchHostname({ hostname: host.hostname } as URL, entry.hostname, true)) return false;
-	if (forwardedPort !== undefined) return entry.port === forwardedPort;
-	if (entry.port === undefined) return true;
-	return entry.port === (host.port ?? DEFAULT_PORTS[protocol.toLowerCase()]);
+	const url = { protocol: `${protocol}:`, hostname: host.hostname, port: host.port ?? '' };
+	if (forwardedPort !== undefined) {
+		return Boolean(entry.port) && matchOrigin({ ...url, port: forwardedPort }, entry);
+	}
+	return matchOrigin(url, entry);
 }
 
 function matchesAnyEntry(

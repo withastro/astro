@@ -40,16 +40,16 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/svelte-renderer": "workspace:^",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "svelte2tsx": "^0.7.63",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   },
   "devDependencies": {
     "@testing-library/svelte": "^5.4.2",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
     "cheerio": "1.2.0",
-    "svelte": "^5.59.1"
+    "svelte": "^5.59.2"
   },
   "peerDependencies": {
     "astro": "^7.0.0",
