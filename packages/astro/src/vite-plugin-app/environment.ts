@@ -185,10 +185,6 @@ export function createRunnableEnvironment({
 							root: fileURLToPath(settings.config.root),
 							version: ASTRO_VERSION,
 							latestAstroVersion: settings.latestAstroVersion,
-							// TODO: Currently the debug info is always fetched, which slows things down.
-							// We should look into not loading it if the dev toolbar is disabled. And when
-							// enabled, it would nice to request the debug info through import.meta.hot
-							// when the button is click to defer execution as much as possible
 							debugInfo: await getDebugInfo(),
 							placement: settings.config.devToolbar.placement,
 						};
