@@ -4,70 +4,51 @@ import type { StaticBuildOptions } from './types.js';
 import type { BuildApp } from './app.js';
 import { renderForPrerender } from '../app/prerender.js';
 import { StaticPaths } from '../../runtime/prerender/static-paths.js';
+import { getPrerenderAppOptions, loadPrerenderApp } from './prerender-app.js';
+import { PrerenderWorkerPool } from './prerender-worker-pool.js';
 
-interface DefaultPrerendererOptions {
+export interface DefaultPrerendererOptions {
 	internals: BuildInternals;
 	options: StaticBuildOptions;
 	prerenderOutputDir: URL;
 }
 
 /**
- * Default prerenderer with access to the BuildApp for assets generation.
+ * Creates the prerenderer that imports the bundle in Node and renders pages, either in this
+ * process or, when `build.workers` is above 1, in a pool of worker threads.
  */
-export interface DefaultPrerenderer extends AstroPrerenderer {
-	/** The BuildApp instance, available after setup() is called */
-	app?: BuildApp;
-}
+export function createDefaultPrerenderer(
+	defaultOptions: DefaultPrerendererOptions,
+): AstroPrerenderer {
+	const { options } = defaultOptions;
+	let app: BuildApp | undefined;
+	let pool: PrerenderWorkerPool | undefined;
 
-/**
- * Creates the default prerenderer that uses Node to import the bundle and render pages.
- * This is used when no custom prerenderer is set by an adapter.
- */
-export function createDefaultPrerenderer({
-	internals,
-	options,
-	prerenderOutputDir,
-}: DefaultPrerendererOptions): DefaultPrerenderer {
-	const prerenderer: DefaultPrerenderer = {
+	return {
 		name: 'astro:default',
 
 		async setup() {
-			// Import the prerender entry bundle
-			const prerenderEntryFileName = internals.prerenderEntryFileName;
-			if (!prerenderEntryFileName) {
-				throw new Error(
-					`Prerender entry filename not found in build internals. This is likely a bug in Astro.`,
-				);
+			const appOptions = getPrerenderAppOptions(defaultOptions);
+			if (options.settings.config.build.workers > 1) {
+				pool = new PrerenderWorkerPool(appOptions, options);
+				await pool.start();
+			} else {
+				app = await loadPrerenderApp(appOptions, options.logger);
 			}
-			const prerenderEntryUrl = new URL(prerenderEntryFileName, prerenderOutputDir);
-			const { app }: { app: BuildApp } = await import(prerenderEntryUrl.toString());
-
-			app.setInternals(internals);
-			app.setOptions({
-				settings: {
-					scripts: options.settings.scripts,
-					redirectPage: options.settings.config.experimental.redirectPage,
-				},
-				logger: options.logger,
-			});
-			// Rebuilds in one process reuse the cached module, and its stale static paths.
-			app.routeCache.clearAll();
-			prerenderer.app = app;
 		},
 
 		async getStaticPaths() {
-			const staticPaths = new StaticPaths(prerenderer.app!);
-			return staticPaths.getAllWithMetadata();
+			return pool ? pool.getStaticPaths() : new StaticPaths(app!).getAllWithMetadata();
 		},
 
 		async render(request, { routeData }) {
-			return renderForPrerender(prerenderer.app!, request, { routeData });
+			return pool
+				? pool.render(request, routeData)
+				: renderForPrerender(app!, request, { routeData });
 		},
 
 		async teardown() {
-			// No cleanup needed for default prerenderer
+			await pool?.close();
 		},
 	};
-
-	return prerenderer;
 }

@@ -35,7 +35,6 @@ import { getOutputFilename } from '../output-filename.js';
 import { getOutFile, getOutFolder, getUrlForPath } from './common.js';
 import { createDefaultPrerenderer } from './default-prerenderer.js';
 import { loadBuildImageService } from './image-service.js';
-import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { IncrementalBuildCache } from './incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
@@ -83,36 +82,24 @@ async function generatePagesInBuildScope(
 
 	// Get or create the prerenderer
 	let prerenderer: AstroPrerenderer;
-	let parallelPrerenderer: ParallelPrerenderer | undefined;
+	let defaultPrerenderer: AstroPrerenderer | undefined;
 	const settingsPrerenderer = options.settings.prerenderer;
-	if (!settingsPrerenderer && options.settings.config.experimental.parallelPrerender) {
-		prerenderer = parallelPrerenderer = createParallelPrerenderer({
-			internals,
-			options,
-			prerenderOutputDir,
-		});
-	} else if (!settingsPrerenderer) {
-		// No custom prerenderer - create default
-		prerenderer = createDefaultPrerenderer({ internals, options, prerenderOutputDir });
-	} else if (typeof settingsPrerenderer === 'function') {
-		// Factory function - create default and pass it
-		const defaultPrerenderer = createDefaultPrerenderer({
-			internals,
-			options,
-			prerenderOutputDir,
-		});
-		prerenderer = settingsPrerenderer(defaultPrerenderer, {
-			outputDirectories: options.outputDirectories,
-		});
-	} else {
+	let { workers } = options.settings.config.build;
+	if (settingsPrerenderer && typeof settingsPrerenderer !== 'function') {
 		// Direct prerenderer object - use as-is
 		prerenderer = settingsPrerenderer;
-	}
-	if (settingsPrerenderer && options.settings.config.experimental.parallelPrerender) {
-		logger.warn(
-			'build',
-			`\`experimental.parallelPrerender\` is not supported by the "${prerenderer.name}" prerenderer and will be ignored.`,
-		);
+		if (workers > 1) {
+			logger.warn(
+				'build',
+				`\`build.workers\` is not supported by the "${prerenderer.name}" prerenderer and will be ignored.`,
+			);
+			workers = 1;
+		}
+	} else {
+		defaultPrerenderer = createDefaultPrerenderer({ internals, options, prerenderOutputDir });
+		prerenderer = settingsPrerenderer
+			? settingsPrerenderer(defaultPrerenderer, { outputDirectories: options.outputDirectories })
+			: defaultPrerenderer;
 	}
 
 	// Set up the prerenderer
@@ -211,9 +198,7 @@ async function generatePagesInBuildScope(
 		const generationPhases = [filteredPaths, fallbackPaths];
 
 		// Generate each path
-		const generationConcurrency = parallelPrerenderer
-			? parallelPrerenderer.workerCount * config.build.concurrency
-			: config.build.concurrency;
+		const generationConcurrency = workers * config.build.concurrency;
 		if (generationConcurrency > 1) {
 			const limit = PLimit(generationConcurrency);
 			// Process in batches to avoid V8's Promise.all element limit, which is around ~123k items
@@ -262,9 +247,8 @@ async function generatePagesInBuildScope(
 			}
 		}
 
-		if (parallelPrerenderer) {
-			images.addMetadata(await parallelPrerenderer.finish());
-		}
+		// Frees the render workers before images are generated.
+		await defaultPrerenderer?.teardown?.();
 
 		// After generation, propagate distURL from the deserialized routes (used during generation)
 		// back to the original routes in allPages. The prerenderer operates on deserialized route

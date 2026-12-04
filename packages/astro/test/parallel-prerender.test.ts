@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { Writable } from 'node:stream';
 import { before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import { AstroLogger, type AstroLoggerMessage } from '../dist/core/logger/core.js';
+import type { AstroIntegration } from '../dist/types/public/integrations.js';
 import { testImageService } from './test-image-service.ts';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
-describe('experimental.parallelPrerender', () => {
+describe('build.workers', () => {
 	let fixture: Fixture;
 
 	before(async () => {
 		fixture = await loadFixture({
 			root: './fixtures/parallel-prerender/',
 			// Enough capacity that the second worker never fills up, so scheduling is deterministic.
-			build: { concurrency: 16 },
-			experimental: { parallelPrerender: { workers: 2 } },
+			build: { concurrency: 16, workers: 2 },
 		});
 		await fixture.build();
 	});
@@ -96,7 +98,7 @@ describe('parallel prerender with framework components', () => {
 	it('renders framework components', async () => {
 		const fixture = await loadFixture({
 			root: './fixtures/static-build-frameworks/',
-			experimental: { parallelPrerender: { workers: 2 } },
+			build: { workers: 2 },
 			outDir: './dist/parallel-prerender-frameworks/',
 		});
 		await fixture.build();
@@ -110,9 +112,9 @@ describe('parallel prerender with incremental builds', () => {
 	it('collects optimized images with incremental metadata', async () => {
 		const fixture = await loadFixture({
 			root: './fixtures/incremental-build-images/',
-			build: { concurrency: 2 },
+			build: { concurrency: 2, workers: 2 },
 			cacheDir: './node_modules/.astro/parallel-prerender/',
-			experimental: { incrementalBuild: true, parallelPrerender: { workers: 2 } },
+			experimental: { incrementalBuild: true },
 			outDir: './dist/parallel-prerender-images/',
 		});
 		await fixture.build({ force: true });
@@ -131,7 +133,8 @@ describe('parallel prerender with incremental builds', () => {
 		const fixture = await loadFixture({
 			root: './fixtures/incremental-build-referenced-images/',
 			cacheDir: './node_modules/.astro/parallel-prerender/',
-			experimental: { incrementalBuild: true, parallelPrerender: { workers: 2 } },
+			build: { workers: 2 },
+			experimental: { incrementalBuild: true },
 			outDir: './dist/parallel-prerender-referenced-images/',
 		});
 		await fixture.build({ force: true });
@@ -159,7 +162,7 @@ describe('parallel prerender images', () => {
 		fixture = await loadFixture({
 			root: './fixtures/core-image-deletion/',
 			image: { service: testImageService() },
-			experimental: { parallelPrerender: { workers: 2 } },
+			build: { workers: 2 },
 			outDir: './dist/parallel-prerender-image-deletion/',
 		});
 		await fixture.build();
@@ -192,8 +195,7 @@ describe('parallel prerender errors', () => {
 	it('propagates render errors without hanging', async () => {
 		const fixture = await loadFixture({
 			root: './fixtures/build-concurrency/',
-			build: { concurrency: 2 },
-			experimental: { parallelPrerender: { workers: 2 } },
+			build: { concurrency: 2, workers: 2 },
 			outDir: './dist/parallel-prerender-errors/',
 		});
 
@@ -203,9 +205,76 @@ describe('parallel prerender errors', () => {
 	it('fails the build when a worker exits', async () => {
 		const fixture = await loadFixture({
 			root: './fixtures/parallel-prerender-crash/',
-			experimental: { parallelPrerender: { workers: 2 } },
+			build: { workers: 2 },
 		});
 
 		await assert.rejects(fixture.build(), /worker exited unexpectedly with code 3/);
+	});
+});
+
+describe('build.workers with a custom prerenderer', () => {
+	it('renders in workers when wrapping the default prerenderer', async () => {
+		const integration: AstroIntegration = {
+			name: 'wrapping-prerenderer',
+			hooks: {
+				'astro:build:start': ({ setPrerenderer }) =>
+					setPrerenderer((defaultPrerenderer) => ({
+						...defaultPrerenderer,
+						name: 'wrapping',
+						render: (request, { routeData }) =>
+							defaultPrerenderer.render(request, { routeData: { ...routeData } }),
+					})),
+			},
+		};
+		const fixture = await loadFixture({
+			root: './fixtures/parallel-prerender/',
+			build: { workers: 2 },
+			integrations: [integration],
+			outDir: './dist/parallel-prerender-wrapping-prerenderer/',
+		});
+		await fixture.build();
+
+		const $ = cheerio.load(await fixture.readFile('/index.html'));
+		assert.ok(Number($('#rendered-in').text()) > 0, 'expected a worker thread id');
+	});
+
+	it('warns when the prerenderer replaces the default one', async () => {
+		const logs: AstroLoggerMessage[] = [];
+		const integration: AstroIntegration = {
+			name: 'custom-prerenderer',
+			hooks: {
+				'astro:build:start': ({ setPrerenderer }) =>
+					setPrerenderer({
+						name: 'custom',
+						getStaticPaths: async () => ({ paths: [] }),
+						render: async () => new Response(),
+					}),
+			},
+		};
+		const fixture = await loadFixture({
+			root: './fixtures/parallel-prerender/',
+			build: { workers: 2 },
+			integrations: [integration],
+			outDir: './dist/parallel-prerender-custom-prerenderer/',
+		});
+		await fixture.build({
+			// @ts-expect-error: `_logger` is an internal API
+			_logger: new AstroLogger({
+				level: 'warn',
+				destination: new Writable({
+					objectMode: true,
+					write(log, _, callback) {
+						logs.push(log);
+						callback();
+					},
+				}),
+			}),
+		});
+
+		assert.ok(
+			logs.some((log) =>
+				log.message.includes('`build.workers` is not supported by the "custom" prerenderer'),
+			),
+		);
 	});
 });
