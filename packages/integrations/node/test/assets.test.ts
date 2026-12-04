@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { PreviewServer } from 'astro';
@@ -43,6 +44,42 @@ describe('Assets', () => {
 		response = await fixture.fetch(fileURL);
 		cacheControl = response.headers.get('cache-control');
 		assert.equal(cacheControl, 'public, max-age=31536000, immutable');
+	});
+
+	it('HEAD requests for assets within the _astro folder should be given immutable headers', async () => {
+		const html = await (await fixture.fetch('/text-file')).text();
+		const fileURL = cheerio.load(html)('a').attr('href')!;
+
+		const response = await fixture.fetch(fileURL, { method: 'HEAD' });
+		assert.equal(response.status, 200);
+		assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+	});
+
+	it('304 responses for assets within the _astro folder should be given immutable headers', async () => {
+		const html = await (await fixture.fetch('/text-file')).text();
+		const fileURL = cheerio.load(html)('a').attr('href')!;
+		const etag = (await fixture.fetch(fileURL)).headers.get('etag')!;
+
+		// `fetch` adds `Cache-Control: no-cache` to conditional requests, which
+		// makes `send` skip its freshness check, so use a raw HTTP request instead.
+		const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
+			http
+				.get(
+					{
+						host: devPreview.host ?? '127.0.0.1',
+						port: devPreview.port,
+						path: fileURL,
+						headers: { 'If-None-Match': etag },
+					},
+					(res) => {
+						res.resume();
+						resolve(res);
+					},
+				)
+				.on('error', reject);
+		});
+		assert.equal(response.statusCode, 304);
+		assert.equal(response.headers['cache-control'], 'public, max-age=31536000, immutable');
 	});
 
 	it('Malformed If-Match header should return 412 without immutable cache headers', async () => {

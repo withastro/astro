@@ -157,6 +157,7 @@ export function createStaticHandler(
 						: [],
 			});
 
+			const isHashedAsset = normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`);
 			let forwardError = false;
 
 			stream.on('error', (err) => {
@@ -168,6 +169,11 @@ export function createStaticHandler(
 					if (status >= 500) {
 						console.error(err.toString());
 					}
+					// Error responses (e.g. 412, 416) must not carry the immutable header
+					// set in the `headers` listener, which would poison CDN caches.
+					if (isHashedAsset) {
+						res.removeHeader('Cache-Control');
+					}
 					res.writeHead(status);
 					res.end(status >= 500 ? 'Internal server error' : '');
 					return;
@@ -178,13 +184,11 @@ export function createStaticHandler(
 			stream.on('file', () => {
 				forwardError = true;
 			});
-			// The `stream` event fires only when `send` is actually going to stream
-			// the file content (i.e. after all precondition checks like If-Match and
-			// If-Unmodified-Since have passed). Setting cache headers here instead of
-			// in the `headers` event ensures error responses (e.g. 412) are never
-			// sent with immutable cache headers, which would poison CDN caches.
-			stream.on('stream', () => {
-				if (normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`)) {
+			// The `headers` event fires before `send` handles 304 and HEAD responses,
+			// so those keep the immutable header too (#18945). Error responses emitted
+			// afterwards strip it again in the `error` listener above.
+			stream.on('headers', () => {
+				if (isHashedAsset) {
 					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 				}
 			});
