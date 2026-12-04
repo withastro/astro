@@ -116,6 +116,21 @@ describe('Static headers', () => {
 		assert.ok(csp.includes('https://blog-post.example.com'), `/blog/post/ CSP: ${csp}`);
 	});
 
+	it('CSP headers are added to a page requested by its .html output file', async () => {
+		const cspFor = async (path: string) =>
+			(await fetch(`http://${server.host}:${server.port}${path}`)).headers.get(
+				'Content-Security-Policy',
+			);
+
+		const index = await cspFor('/index.html');
+		assert.ok(index, '/index.html must have a CSP header');
+		assert.equal(index, await cspFor('/'));
+
+		const blog = await cspFor('/blog/index.html');
+		assert.ok(blog?.includes('https://blog.example.com'), `/blog/index.html CSP: ${blog}`);
+		assert.equal(blog, await cspFor('/blog'));
+	});
+
 	it('passes the request body through to on-demand routes', async () => {
 		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
 			method: 'POST',
