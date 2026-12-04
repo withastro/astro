@@ -55,11 +55,23 @@ export async function getProps(opts: GetParamsAndPropsOptions): Promise<Props> {
 	// Since we decided to not mess up with encoding anymore, we need to decode them back so the parameters can match
 	// the ones expected from the users
 	const params = getParams(route, pathname);
-	let matchedStaticPath = findPathItemByKey(staticPaths, params, route, logger, trailingSlash);
+	const findStaticPath = async (p: Params) => {
+		let item = findPathItemByKey(staticPaths, p, route, logger, trailingSlash);
+		if (!item) {
+			const allStaticPaths = await completeStaticPaths(getStaticPathsOptions);
+			if (allStaticPaths) {
+				item = findPathItemByKey(allStaticPaths, p, route, logger, trailingSlash);
+			}
+		}
+		return item;
+	};
+	let matchedStaticPath = await findStaticPath(params);
+	// A param that literally contains an escape such as `%2B` arrives in the same form as an
+	// encoded `+`, so fall back to the undecoded values before giving up.
 	if (!matchedStaticPath) {
-		const allStaticPaths = await completeStaticPaths(getStaticPathsOptions);
-		if (allStaticPaths) {
-			matchedStaticPath = findPathItemByKey(allStaticPaths, params, route, logger, trailingSlash);
+		const rawParams = matchParams(route, pathname);
+		if (Object.keys(rawParams).some((key) => rawParams[key] !== params[key])) {
+			matchedStaticPath = await findStaticPath(rawParams);
 		}
 	}
 	if (!matchedStaticPath && route.origin !== 'internal' && (serverLike ? route.prerender : true)) {
@@ -79,11 +91,30 @@ export async function getProps(opts: GetParamsAndPropsOptions): Promise<Props> {
 	return props;
 }
 
+// Escapes of reserved characters that `decodeURI` leaves encoded in the request pathname.
+// `%23` (#), `%3F` (?) and `%2F` (/) are excluded: route generation encodes `#` and `?` in
+// params, and `/` would become a path separator.
+const RESERVED_ESCAPE_RE = /%(?:24|26|2B|2C|3A|3B|3D|40)/gi;
+
 /**
  * When given a route with the pattern `/[x]/[y]/[z]/svelte`, and a pathname `/a/b/c/svelte`,
  * returns the params object: { x: "a", y: "b", z: "c" }.
+ *
+ * Escapes for `$ & + , : ; = @` in param values are decoded (e.g. `/c%2B%2B` gives `c++`), so
+ * links built with `encodeURIComponent` match the values returned by `getStaticPaths()`.
  */
 export function getParams(route: RouteData, pathname: string): Params {
+	const params = matchParams(route, pathname);
+	for (const key of Object.keys(params)) {
+		params[key] = params[key]?.replace(RESERVED_ESCAPE_RE, (escape) => decodeURIComponent(escape));
+	}
+	return params;
+}
+
+/**
+ * Same as {@link getParams}, but returns the captured values without decoding any escapes.
+ */
+function matchParams(route: RouteData, pathname: string): Params {
 	if (!route.params.length) return {};
 	// The RegExp pattern expects a decoded string, but the pathname is encoded
 	// when the URL contains non-English characters.

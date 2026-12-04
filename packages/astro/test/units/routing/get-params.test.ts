@@ -139,6 +139,17 @@ describe('getParams', () => {
 			const params = getParams(route, '/%3Fsomething');
 			assert.equal(params.category, '%3Fsomething');
 		});
+
+		it('decodes reserved characters left encoded by decodeURI', () => {
+			const route = makeRoute({
+				route: '/[category]',
+				segments: [[dynamicPart('category')]],
+				trailingSlash: 'ignore',
+				pathname: undefined,
+			});
+			const params = getParams(route, `/${encodeURIComponent('c++&a=b,$;:@')}`);
+			assert.equal(params.category, 'c++&a=b,$;:@');
+		});
 	});
 
 	describe('.html suffix', () => {

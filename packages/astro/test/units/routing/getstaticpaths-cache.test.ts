@@ -324,3 +324,42 @@ describe('getStaticPaths caching behavior', () => {
 		assert.equal('keyed' in shared, false);
 	});
 });
+
+describe('getProps with reserved characters in params', () => {
+	const route = makeRoute({
+		segments: [[dynamicPart('slug')]],
+		trailingSlash: 'ignore',
+		route: '/[slug]',
+		pathname: undefined,
+		type: 'page',
+		prerender: true,
+	});
+	const testMod = mod({
+		getStaticPaths: async () => [
+			{ params: { slug: 'c++' }, props: { name: 'plus' } },
+			{ params: { slug: 'x%2By' }, props: { name: 'literal' } },
+		],
+	});
+
+	function props(pathname: string) {
+		const logger = new SpyLogger();
+		return getProps({
+			mod: testMod,
+			routeData: route,
+			routeCache: new RouteCache(logger, 'development'),
+			logger,
+			serverLike: false,
+			base: '/',
+			trailingSlash: 'ignore',
+			pathname,
+		});
+	}
+
+	it('matches a param requested with encodeURIComponent', async () => {
+		assert.deepEqual(await props('/c%2B%2B'), { name: 'plus' });
+	});
+
+	it('matches a param that literally contains an escape', async () => {
+		assert.deepEqual(await props('/x%2By'), { name: 'literal' });
+	});
+});
