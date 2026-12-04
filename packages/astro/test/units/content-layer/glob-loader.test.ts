@@ -915,9 +915,9 @@ describe('Glob Loader watcher', () => {
 		);
 
 		writeFileSync(postPath, '---\ntitle: Post\n---\nUpdated');
-		watcher.emit('change', postPath);
-		watcher.emit('change', hiddenPath);
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		const [onChange] = watcher.listeners('change');
+		await onChange(postPath);
+		await onChange(hiddenPath);
 
 		const entries = store.values('blog');
 		assert.deepEqual(
@@ -969,9 +969,9 @@ describe('Glob Loader watcher', () => {
 			['blog/post'],
 		);
 
-		watcher.emit('change', docPath);
-		watcher.emit('change', nestedDocPath);
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		const [onChange] = watcher.listeners('change');
+		await onChange(docPath);
+		await onChange(nestedDocPath);
 
 		assert.deepEqual(
 			store.values('docs').map((e) => e.id),
