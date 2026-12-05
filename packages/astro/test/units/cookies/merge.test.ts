@@ -63,6 +63,24 @@ describe('AstroCookies.merge()', () => {
 		assert.equal(headers.length, 1);
 		assert.ok(headers[0].startsWith('foo='));
 	});
+
+	it('preserves same-name cookies on different paths and updates latest value order', () => {
+		const target = new AstroCookies(req(), mockLogger);
+		target.set('foo', 'a', { path: '/' });
+		target.set('foo', 'b', { path: '/admin' });
+
+		const source = new AstroCookies(req(), mockLogger);
+		source.set('foo', 'a2', { path: '/' });
+		source.set('foo', 'c', { domain: 'example.com' });
+		target.merge(source);
+
+		assert.deepEqual(Array.from(target.headers()), [
+			'foo=b; Path=/admin',
+			'foo=a2; Path=/',
+			'foo=c; Domain=example.com',
+		]);
+		assert.equal(target.get('foo')!.value, 'c');
+	});
 });
 
 describe('AstroCookies.headers()', () => {

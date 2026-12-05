@@ -70,7 +70,7 @@ class AstroCookie implements AstroCookieInterface {
 class AstroCookies implements AstroCookiesInterface {
 	#request: Request;
 	#requestValues: Record<string, string | undefined> | null;
-	#outgoing: Map<string, [string, string, boolean]> | null;
+	#outgoing: Map<string, [string, string, string, boolean]> | null;
 	#consumed: boolean;
 	#logger: Pick<AstroLogger, 'warn'>;
 	constructor(request: Request, logger: Pick<AstroLogger, 'warn'>) {
@@ -89,7 +89,8 @@ class AstroCookies implements AstroCookiesInterface {
 	 */
 	delete(key: string, options?: AstroCookieDeleteOptions): void {
 		// Set-Cookie: token=deleted; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT
-		this.#ensureOutgoingMap().set(key, [
+		this.#setOutgoing(key, options, [
+			key,
 			DELETED_VALUE,
 			stringifySetCookie({
 				...options,
@@ -115,8 +116,9 @@ class AstroCookies implements AstroCookiesInterface {
 		options: AstroCookieGetOptions | undefined = undefined,
 	): AstroCookie | undefined {
 		// Check for outgoing Set-Cookie values first
-		if (this.#outgoing?.has(key)) {
-			let [serializedValue, , isSetValue] = this.#outgoing.get(key)!;
+		const outgoing = this.#getLatestOutgoing(key);
+		if (outgoing) {
+			let [, serializedValue, , isSetValue] = outgoing;
 			if (isSetValue) {
 				return new AstroCookie(serializedValue);
 			} else {
@@ -151,9 +153,9 @@ class AstroCookies implements AstroCookiesInterface {
 	 * @returns
 	 */
 	has(key: string, _options?: AstroCookieGetOptions): boolean {
-		if (this.#outgoing?.has(key)) {
-			let [, , isSetValue] = this.#outgoing.get(key)!;
-			return isSetValue;
+		const outgoing = this.#getLatestOutgoing(key);
+		if (outgoing) {
+			return outgoing[3];
 		}
 		const values = this.#ensureParsed();
 		return values[key] !== undefined;
@@ -193,7 +195,8 @@ class AstroCookies implements AstroCookiesInterface {
 
 		const { encode, ...attributes } = options ?? {};
 
-		this.#ensureOutgoingMap().set(key, [
+		this.#setOutgoing(key, attributes, [
+			key,
 			serializedValue,
 			stringifySetCookie(
 				{
@@ -215,13 +218,16 @@ class AstroCookies implements AstroCookiesInterface {
 
 	/**
 	 * Merges a new AstroCookies instance into the current instance. Any new cookies
-	 * will be added to the current instance, overwriting any existing cookies with the same name.
+	 * will be added to the current instance, overwriting any existing cookies with the
+	 * same name, domain, path, and partitioned attribute.
 	 */
 	merge(cookies: AstroCookies) {
 		const outgoing = cookies.#outgoing;
-		if (outgoing) {
+		if (outgoing && outgoing !== this.#outgoing) {
+			const target = this.#ensureOutgoingMap();
 			for (const [key, value] of outgoing) {
-				this.#ensureOutgoingMap().set(key, value);
+				target.delete(key);
+				target.set(key, value);
 			}
 		}
 	}
@@ -235,7 +241,7 @@ class AstroCookies implements AstroCookiesInterface {
 	*headers(): Generator<string, void, unknown> {
 		if (this.#outgoing == null) return;
 		for (const [, value] of this.#outgoing) {
-			yield value[1];
+			yield value[2];
 		}
 	}
 
@@ -266,11 +272,35 @@ class AstroCookies implements AstroCookiesInterface {
 		return this.#requestValues;
 	}
 
-	#ensureOutgoingMap(): Map<string, [string, string, boolean]> {
+	#ensureOutgoingMap(): Map<string, [string, string, string, boolean]> {
 		if (!this.#outgoing) {
 			this.#outgoing = new Map();
 		}
 		return this.#outgoing;
+	}
+
+	#setOutgoing(
+		name: string,
+		options: { domain?: string; path?: string; partitioned?: boolean } | undefined,
+		value: [string, string, string, boolean],
+	) {
+		const domain = options?.domain ? options.domain.replace(/^\./, '').toLowerCase() : '';
+		const path = options?.path || '';
+		const key = JSON.stringify([name, domain, path, Boolean(options?.partitioned)]);
+		const outgoing = this.#ensureOutgoingMap();
+		outgoing.delete(key);
+		outgoing.set(key, value);
+	}
+
+	#getLatestOutgoing(name: string) {
+		if (!this.#outgoing) return undefined;
+		let latest: [string, string, string, boolean] | undefined;
+		for (const entry of this.#outgoing.values()) {
+			if (entry[0] === name) {
+				latest = entry;
+			}
+		}
+		return latest;
 	}
 
 	#parse() {

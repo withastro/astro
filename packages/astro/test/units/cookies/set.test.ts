@@ -121,5 +121,48 @@ describe('astro/src/core/cookies', () => {
 			cookies.set('foo', 'baz');
 			assert.equal(cookies.get('foo')!.value, 'baz');
 		});
+
+		it('Sets the same cookie on different paths, domains, and partitions', () => {
+			let req = new Request('http://example.com/');
+			let cookies = new AstroCookies(req, mockLogger);
+			cookies.set('foo', 'a', { path: '/' });
+			cookies.set('foo', 'b', { path: '/admin' });
+			cookies.set('foo', 'a2', { path: '/' });
+			assert.equal(cookies.get('foo')!.value, 'a2');
+
+			cookies.set('foo', 'p', { path: '/', partitioned: true, secure: true });
+			cookies.delete('foo', { domain: 'example.com' });
+			assert.deepEqual(Array.from(cookies.headers()), [
+				'foo=b; Path=/admin',
+				'foo=a2; Path=/',
+				'foo=p; Path=/; Secure; Partitioned',
+				'foo=deleted; Domain=example.com; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+			]);
+			assert.equal(cookies.has('foo'), false);
+			assert.equal(cookies.get('foo'), undefined);
+		});
+
+		it('Normalizes empty and equivalent domain/path options when deduplicating', () => {
+			let req = new Request('http://example.com/');
+			let cookies = new AstroCookies(req, mockLogger);
+			cookies.set('foo', '1', { domain: '', path: '' });
+			cookies.set('foo', '2');
+			cookies.set('bar', '1', { domain: '.EXAMPLE.COM' });
+			cookies.set('bar', '2', { domain: 'example.com' });
+			cookies.delete('baz', { path: '/' });
+			cookies.set('baz', 'kept', { domain: 'example.com' });
+			cookies.set('qux', 'temp', { path: '/' });
+			cookies.delete('qux', { path: '/' });
+
+			assert.deepEqual(Array.from(cookies.headers()), [
+				'foo=2',
+				'bar=2; Domain=example.com',
+				'baz=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+				'baz=kept; Domain=example.com',
+				'qux=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+			]);
+			assert.equal(cookies.get('baz')!.value, 'kept');
+			assert.equal(cookies.has('qux'), false);
+		});
 	});
 });
