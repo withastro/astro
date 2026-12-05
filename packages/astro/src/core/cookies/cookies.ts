@@ -46,6 +46,22 @@ const responseSentSymbol = Symbol.for('astro.responseSent');
 
 const identity = (value: string) => value;
 
+/**
+ * Outgoing cookie entry: `[name, serializedValue, setCookieHeader, isSetValue]`.
+ */
+type OutgoingCookie = [string, string, string, boolean];
+
+/**
+ * Builds the key that identifies a cookie in the browser's cookie store: name, domain, path,
+ * and partition (RFC 6265 §5.3, CHIPS). Domains are compared case-insensitively and without a
+ * leading dot, matching how browsers interpret the `Domain` attribute.
+ */
+function getOutgoingKey(name: string, options: AstroCookieDeleteOptions | undefined): string {
+	const domain = options?.domain?.toLowerCase().replace(/^\./, '') || '';
+	const path = options?.path || '';
+	return JSON.stringify([name, domain, path, !!options?.partitioned]);
+}
+
 class AstroCookie implements AstroCookieInterface {
 	public value: string;
 	constructor(value: string) {
@@ -70,7 +86,7 @@ class AstroCookie implements AstroCookieInterface {
 class AstroCookies implements AstroCookiesInterface {
 	#request: Request;
 	#requestValues: Record<string, string | undefined> | null;
-	#outgoing: Map<string, [string, string, boolean]> | null;
+	#outgoing: Map<string, OutgoingCookie> | null;
 	#consumed: boolean;
 	#logger: Pick<AstroLogger, 'warn'>;
 	constructor(request: Request, logger: Pick<AstroLogger, 'warn'>) {
@@ -89,7 +105,8 @@ class AstroCookies implements AstroCookiesInterface {
 	 */
 	delete(key: string, options?: AstroCookieDeleteOptions): void {
 		// Set-Cookie: token=deleted; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT
-		this.#ensureOutgoingMap().set(key, [
+		this.#setOutgoing(getOutgoingKey(key, options), [
+			key,
 			DELETED_VALUE,
 			stringifySetCookie({
 				...options,
@@ -115,8 +132,9 @@ class AstroCookies implements AstroCookiesInterface {
 		options: AstroCookieGetOptions | undefined = undefined,
 	): AstroCookie | undefined {
 		// Check for outgoing Set-Cookie values first
-		if (this.#outgoing?.has(key)) {
-			let [serializedValue, , isSetValue] = this.#outgoing.get(key)!;
+		const outgoing = this.#getLatestOutgoing(key);
+		if (outgoing) {
+			let [, serializedValue, , isSetValue] = outgoing;
 			if (isSetValue) {
 				return new AstroCookie(serializedValue);
 			} else {
@@ -151,9 +169,9 @@ class AstroCookies implements AstroCookiesInterface {
 	 * @returns
 	 */
 	has(key: string, _options?: AstroCookieGetOptions): boolean {
-		if (this.#outgoing?.has(key)) {
-			let [, , isSetValue] = this.#outgoing.get(key)!;
-			return isSetValue;
+		const outgoing = this.#getLatestOutgoing(key);
+		if (outgoing) {
+			return outgoing[3];
 		}
 		const values = this.#ensureParsed();
 		return values[key] !== undefined;
@@ -193,7 +211,8 @@ class AstroCookies implements AstroCookiesInterface {
 
 		const { encode, ...attributes } = options ?? {};
 
-		this.#ensureOutgoingMap().set(key, [
+		this.#setOutgoing(getOutgoingKey(key, attributes), [
+			key,
 			serializedValue,
 			stringifySetCookie(
 				{
@@ -215,13 +234,17 @@ class AstroCookies implements AstroCookiesInterface {
 
 	/**
 	 * Merges a new AstroCookies instance into the current instance. Any new cookies
-	 * will be added to the current instance, overwriting any existing cookies with the same name.
+	 * will be added to the current instance, overwriting any existing cookies with the same name,
+	 * domain, path, and partition.
 	 */
 	merge(cookies: AstroCookies) {
+		// Pages merge the cookies attached to their response, which are often this same instance.
+		// `#setOutgoing` re-inserts entries, so iterating our own map would never terminate.
+		if (cookies === this) return;
 		const outgoing = cookies.#outgoing;
 		if (outgoing) {
 			for (const [key, value] of outgoing) {
-				this.#ensureOutgoingMap().set(key, value);
+				this.#setOutgoing(key, value);
 			}
 		}
 	}
@@ -235,7 +258,7 @@ class AstroCookies implements AstroCookiesInterface {
 	*headers(): Generator<string, void, unknown> {
 		if (this.#outgoing == null) return;
 		for (const [, value] of this.#outgoing) {
-			yield value[1];
+			yield value[2];
 		}
 	}
 
@@ -266,11 +289,31 @@ class AstroCookies implements AstroCookiesInterface {
 		return this.#requestValues;
 	}
 
-	#ensureOutgoingMap(): Map<string, [string, string, boolean]> {
+	#ensureOutgoingMap(): Map<string, OutgoingCookie> {
 		if (!this.#outgoing) {
 			this.#outgoing = new Map();
 		}
 		return this.#outgoing;
+	}
+
+	#setOutgoing(key: string, value: OutgoingCookie) {
+		const outgoing = this.#ensureOutgoingMap();
+		// Re-insert so that map order reflects the most recent write, which `#getLatestOutgoing` relies on.
+		outgoing.delete(key);
+		outgoing.set(key, value);
+	}
+
+	/**
+	 * Returns the most recently set or deleted outgoing cookie with the given name, regardless of
+	 * its domain, path, or partition.
+	 */
+	#getLatestOutgoing(name: string): OutgoingCookie | undefined {
+		if (!this.#outgoing) return undefined;
+		let latest: OutgoingCookie | undefined;
+		for (const value of this.#outgoing.values()) {
+			if (value[0] === name) latest = value;
+		}
+		return latest;
 	}
 
 	#parse() {
