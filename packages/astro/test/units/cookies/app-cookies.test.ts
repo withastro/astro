@@ -298,4 +298,29 @@ describe('Astro.cookies', () => {
 		assert.equal(response.status, 200);
 		assert.match(response.headers.get('Set-Cookie')!, /my_cookie=value/);
 	});
+
+	it('sends a Set-Cookie header for each path a cookie is deleted on', async () => {
+		const app = createTestApp([
+			createEndpoint(
+				{
+					GET: (ctx: APIContext) => {
+						ctx.cookies.delete('session', { path: '/' });
+						ctx.cookies.delete('session', { path: '/admin' });
+						return new Response('logged out');
+					},
+				},
+				{ route: '/logout' },
+			),
+		]);
+		const request = new Request('http://example.com/logout', {
+			headers: { cookie: 'session=abc' },
+		});
+		const response = await app.render(request, { addCookieHeader: true });
+
+		assert.equal(response.status, 200);
+		assert.deepEqual(response.headers.getSetCookie(), [
+			'session=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+			'session=deleted; Path=/admin; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+		]);
+	});
 });
