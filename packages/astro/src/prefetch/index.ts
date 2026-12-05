@@ -311,7 +311,7 @@ function isSlowConnection() {
 	if ('connection' in navigator) {
 		// Untyped Chrome-only feature: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/connection
 		const conn = navigator.connection as any;
-		return conn.saveData || /2g/.test(conn.effectiveType);
+		return Boolean(conn && (conn.saveData || /2g/.test(conn.effectiveType)));
 	}
 	return false;
 }
