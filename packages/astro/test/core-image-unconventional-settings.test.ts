@@ -70,6 +70,26 @@ describe('astro:assets - Support unconventional build settings properly', () => 
 		assert.equal(data instanceof Buffer, true);
 	});
 
+	it('supports assetsPrefix under the base path', async () => {
+		const assetsPrefix = '/docs/cdn';
+		fixture = await loadFixture({
+			...defaultSettings,
+			base: '/docs',
+			build: { assetsPrefix },
+			outDir: './dist/core-image-unconventional-overlapping-prefix/',
+		});
+		await fixture.build();
+
+		const html = await fixture.readFile('/index.html');
+		const $ = cheerio.load(html);
+		const src = $('#walrus-img').attr('src');
+		assert.ok(src && src.startsWith(`${assetsPrefix}/_astro/`));
+		assert.notEqual(src, $('#walrus-img-unoptimized').attr('src'));
+
+		const data = await fixture.readBuffer(src.slice(assetsPrefix.length));
+		assert.ok(data.length > 0);
+	});
+
 	it('supports custom build.assets', async () => {
 		fixture = await loadFixture({
 			...defaultSettings,
