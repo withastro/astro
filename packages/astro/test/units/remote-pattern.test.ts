@@ -64,6 +64,14 @@ describe('remote-pattern', () => {
 			assert.equal(matchHostname(url1, 'docs.astro.build'), true);
 		});
 
+		it('matches hostname regardless of case', async () => {
+			// DNS hostnames are case-insensitive
+			assert.equal(matchHostname(url1, 'Docs.Astro.Build'), true);
+			assert.equal(matchHostname(url1, 'DOCS.ASTRO.BUILD'), true);
+			assert.equal(matchHostname(url1, 'Docs.Astro.Build', true), true);
+			assert.equal(matchHostname(url1, 'Astro.Build'), false);
+		});
+
 		it('matches hostname (with wildcards)', async () => {
 			// defined, true/false
 			assert.equal(matchHostname(url1, 'docs.astro.build', true), true);
@@ -76,6 +84,14 @@ describe('remote-pattern', () => {
 			assert.equal(matchHostname(url3, 'astro.build', true), true);
 			assert.equal(matchHostname(url3, '*.astro.build', true), false);
 			assert.equal(matchHostname(url3, '**.astro.build', true), false);
+		});
+
+		it('matches wildcard hostnames regardless of case', async () => {
+			assert.equal(matchHostname(url1, '**.Astro.Build', true), true);
+			assert.equal(matchHostname(url1, '*.Astro.Build', true), true);
+			assert.equal(matchHostname(url2, '*.Astro.Build', true), false);
+			assert.equal(matchHostname(url2, '**.Astro.Build', true), true);
+			assert.equal(matchHostname(url3, '**.Astro.Build', true), false);
 		});
 
 		it('rejects hostname without dots when using single wildcard (*.domain.com)', async () => {
@@ -207,6 +223,23 @@ describe('remote-pattern', () => {
 			assert.equal(isRemoteAllowed(url5.href, { domains: [], remotePatterns: [{}] }), false);
 			assert.equal(
 				isRemoteAllowed(url5.href, { domains: [], remotePatterns: [{ protocol: 'data' }] }),
+				true,
+			);
+		});
+
+		it('allows remote URLs when the domain or pattern hostname is uppercase', async () => {
+			assert.equal(
+				isRemoteAllowed('https://cdn.example.com/a.png', {
+					domains: ['CDN.Example.COM'],
+					remotePatterns: [],
+				}),
+				true,
+			);
+			assert.equal(
+				isRemoteAllowed('https://docs.astro.build/en/getting-started', {
+					domains: [],
+					remotePatterns: [{ protocol: 'https', hostname: 'Docs.Astro.Build' }],
+				}),
 				true,
 			);
 		});
