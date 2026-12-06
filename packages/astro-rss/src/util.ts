@@ -1,25 +1,36 @@
 import type { RSSOptions } from './index.js';
 
-/** Normalize URL to its canonical form */
+/**
+ * Normalize URL to its canonical form. Only the path is normalized: a query string or
+ * fragment is kept as written.
+ */
 export function createCanonicalURL(
 	url: string,
 	trailingSlash?: RSSOptions['trailingSlash'],
 	base?: string,
 ): string {
-	let pathname = url.replace(/\/index.html$/, ''); // index.html is not canonical
-	if (!getUrlExtension(url)) {
+	const suffixStart = url.search(/[?#]/);
+	const suffix = suffixStart === -1 ? '' : url.slice(suffixStart);
+	let pathname = suffixStart === -1 ? url : url.slice(0, suffixStart);
+
+	pathname = pathname.replace(/\/index.html$/, ''); // index.html is not canonical
+	if (!getUrlExtension(pathname)) {
 		// add trailing slash if there’s no extension or `trailingSlash` is true
 		pathname = pathname.replace(/\/*$/, '/');
 	}
 
 	pathname = pathname.replace(/\/+/g, '/'); // remove duplicate slashes (URL() won’t)
 
-	const canonicalUrl = new URL(pathname, base).href;
+	const canonicalUrl = new URL(pathname + suffix, base);
+	const { search, hash } = canonicalUrl;
+	canonicalUrl.search = '';
+	canonicalUrl.hash = '';
+	let href = canonicalUrl.href;
 	if (trailingSlash === false) {
 		// remove the trailing slash
-		return canonicalUrl.replace(/\/*$/, '');
+		href = href.replace(/\/*$/, '');
 	}
-	return canonicalUrl;
+	return href + search + hash;
 }
 
 /** Check if a URL is already valid */

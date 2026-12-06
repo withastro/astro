@@ -237,6 +237,33 @@ describe('getRssString', () => {
 		assert.ok(str.includes('https://example.com/php<'));
 	});
 
+	it('should keep the query string and fragment of a relative link as written', async () => {
+		const str = await getRssString({
+			title,
+			description,
+			items: [
+				{ ...phpFeedItem, link: '/php?utm_source=rss' },
+				{ ...web1FeedItem, link: '/go?to=https://example.org/page#top' },
+			],
+			site,
+		});
+
+		assert.ok(str.includes('<link>https://example.com/php/?utm_source=rss</link>'));
+		assert.ok(str.includes('<link>https://example.com/go/?to=https://example.org/page#top</link>'));
+	});
+
+	it('should remove the trailing slash before the query string with the given option', async () => {
+		const str = await getRssString({
+			title,
+			description,
+			items: [{ ...phpFeedItem, link: '/php/?utm_source=rss#comments' }],
+			site,
+			trailingSlash: false,
+		});
+
+		assert.ok(str.includes('<link>https://example.com/php?utm_source=rss#comments</link>'));
+	});
+
 	it('Deprecated import.meta.glob mapping still works', async () => {
 		const globResult = {
 			'./posts/php.md': () =>
