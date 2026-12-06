@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import { describe, it } from 'node:test';
 import { getContext } from '../dist/index.js';
+import { mockExit } from './test-utils.ts';
 
 describe('context', () => {
 	it('no arguments', async () => {
@@ -82,21 +83,23 @@ describe('context', () => {
 		assert.deepEqual(ctx.ai, false);
 	});
 
-	it('--add with --no-install conflicts', async () => {
-		const originalExit = process.exit;
-		let exitCode: number | string | null | undefined;
-		const patchedExit: typeof originalExit = (code) => {
-			exitCode = code;
-			throw code;
-		};
-		process.exit = patchedExit;
-		try {
-			await getContext(['--add', 'cloudflare', '--no-install']);
-		} catch {
-			// expected: patchedExit throws to unwind getContext
-		} finally {
-			process.exit = originalExit;
-		}
-		assert.equal(exitCode, 1);
+	it('--install overrides --no when adding an integration', async (t) => {
+		t.mock.method(process, 'exit', mockExit);
+		const ctx = await getContext(['--no', '--install', '--add', 'cloudflare']);
+		assert.equal(ctx.install, true);
+		assert.deepEqual(ctx.add, ['cloudflare']);
 	});
+
+	it('--help remains available with --no and --add', async (t) => {
+		t.mock.method(process, 'exit', mockExit);
+		const ctx = await getContext(['--help', '--no', '--add', 'cloudflare']);
+		assert.equal(ctx.help, true);
+	});
+
+	for (const flag of ['--no-install', '--no']) {
+		it(`--add with ${flag} conflicts`, async (t) => {
+			t.mock.method(process, 'exit', mockExit);
+			await assert.rejects(getContext(['--add', 'cloudflare', flag]), (code) => code === 1);
+		});
+	}
 });
