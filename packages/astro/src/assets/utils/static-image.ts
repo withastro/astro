@@ -30,16 +30,20 @@ export function resolveStaticImage(
 	originalFSPath: string | undefined,
 	config: ResolveStaticImageOptions,
 ): { url: string; image: SerializedStaticImage } {
-	const ESMImportedImageSrc = isESMImportedImage(options.src) ? options.src.src : options.src;
-	const assetPrefix = getAssetsPrefix(fileExtension(ESMImportedImageSrc), config.assetsPrefix);
+	const { src } = options;
+	const isImported = isESMImportedImage(src);
+	const originalSrc = isImported ? src.src : src;
+	const assetPrefix = getAssetsPrefix(fileExtension(originalSrc), config.assetsPrefix);
 
-	const finalOriginalPath = removeBase(removeBase(ESMImportedImageSrc, config.base), assetPrefix);
+	const finalOriginalPath = isImported
+		? removeBase(originalSrc, assetPrefix || config.base)
+		: removeBase(removeBase(originalSrc, config.base), assetPrefix);
 
 	const hash = hashTransform(options, config.serviceEntrypoint, hashProperties);
 
 	const finalFilePath = prependForwardSlash(
 		joinPaths(
-			isESMImportedImage(options.src) ? '' : config.assetsDir,
+			isImported ? '' : config.assetsDir,
 			prependForwardSlash(propsToFilename(finalOriginalPath, options, hash)),
 		),
 	);
