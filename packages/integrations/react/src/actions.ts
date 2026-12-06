@@ -60,6 +60,8 @@ export async function getActionState<T>({ request }: { request: Request }): Prom
 			'Ensure your action was passed to `useActionState()` with the `withState()` wrapper.',
 		);
 	}
+	// `JSON.stringify(undefined)` returns `undefined`, which `FormData` stores as the string "undefined".
+	if (state === 'undefined') return undefined as T;
 	return JSON.parse(state) as T;
 }
 
