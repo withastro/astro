@@ -275,11 +275,8 @@ export interface AstroUserConfig<
 		 * @description
 		 *
 		 * The URL path prefix used for server island requests. It must start and end with `/` and contain at least one path segment.
-		 * Use only letters, digits, `-`, `.`, `_`, and `~` in each segment. The segments `.` and `..` are not allowed.
-		 * Astro places this prefix after the configured `base` path.
 		 *
-		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`.
-		 * If your hosting platform routes requests by path to several apps on the same domain, give each app a unique prefix so island requests reach the app that rendered the page.
+		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`. Set a custom prefix when your server or hosting platform routes requests by path to several apps on the same domain. A prefix unique to each app allows server island requests to reach the app that rendered the page.
 		 *
 		 * The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
 		 *
