@@ -1,5 +1,81 @@
 # @astrojs/cloudflare
 
+## 14.4.10
+
+### Patch Changes
+
+- [#18747](https://github.com/withastro/astro/pull/18747) [`eeea99b`](https://github.com/withastro/astro/commit/eeea99bf43b301c2c086b8870e8bd33f8fc9e8f8) Thanks [@VaibhavBajpaij](https://github.com/VaibhavBajpaij)! - Fixes prerendered pages returning a 404 in `astro dev` when using a custom worker entrypoint with `cf()` from `@astrojs/cloudflare/fetch`
+
+- [`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc) Thanks [@matthewp](https://github.com/matthewp)! - Fixes `image.domains` and `image.remotePatterns` entries without a `protocol` allowing data URIs written with a host, such as `data://cdn.example.com/,...`.
+  
+  `image.domains` entries and `image.remotePatterns` entries without a `protocol` now only allow `http` and `https`, the same as `security.allowedDomains`. To allow data URIs, add a pattern with `protocol: 'data'`. This also applies to `remotePatterns: [{}]`, which no longer allows data URIs on its own:
+  
+  ```js
+  // astro.config.mjs
+  export default defineConfig({
+    image: {
+      remotePatterns: [{}, { protocol: 'data' }],
+    },
+  });
+  ```
+  
+  A `remotePatterns` entry with a `port` now also matches URLs that use that protocol's default port, so `port: '443'` matches `https://example.com`.
+- Updated dependencies [[`d2b3c96`](https://github.com/withastro/astro/commit/d2b3c9656279d451b5cd831fdb1ca08fff171d72), [`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/underscore-redirects@1.0.5
+  - @astrojs/internal-helpers@0.13.3
+
+## 14.4.9
+
+### Patch Changes
+
+- [#18720](https://github.com/withastro/astro/pull/18720) [`d116e3d`](https://github.com/withastro/astro/commit/d116e3d6897c03d6749f35acdfc42a1b4edb1745) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a spurious `No environment found in configuration` warning for the prerender worker when building with `CLOUDFLARE_ENV` set
+
+## 14.4.8
+
+### Patch Changes
+
+- [#18713](https://github.com/withastro/astro/pull/18713) [`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5) Thanks [@delucis](https://github.com/delucis)! - Unpins `@astrojs/*` dependencies to allow versions matching the `^` range to be installed
+
+## 14.4.7
+
+### Patch Changes
+
+- Updated dependencies [[`57137ed`](https://github.com/withastro/astro/commit/57137ed304b8f4220c8ae03606039bd521f1e005)]:
+  - @astrojs/internal-helpers@0.13.2
+  - @astrojs/underscore-redirects@1.0.4
+
+## 14.4.6
+
+### Patch Changes
+
+- Updated dependencies [[`7da442b`](https://github.com/withastro/astro/commit/7da442bb286e0c29e1c9e1add6727b7cbf434f1a)]:
+  - @astrojs/internal-helpers@0.13.1
+  - @astrojs/underscore-redirects@1.0.4
+
+## 14.4.5
+
+### Patch Changes
+
+- [#18562](https://github.com/withastro/astro/pull/18562) [`9055de2`](https://github.com/withastro/astro/commit/9055de2295c8a3b7503e39252cbb97e4bcbed095) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the passthrough `/_image` endpoint returning a 404 instead of `304 Not Modified` when the browser revalidates a cached local image with `If-None-Match`. Revalidation supports weak ETags, tag lists, and wildcard conditions for local and allowed remote images while preserving image-type validation.
+- Updated dependencies []:
+  - @astrojs/underscore-redirects@1.0.4
+
+## 14.4.4
+
+### Patch Changes
+
+- [#18552](https://github.com/withastro/astro/pull/18552) [`549f88e`](https://github.com/withastro/astro/commit/549f88e7ca7fd427d04d4288f887b139a4892294) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a dev dependency scan error caused by object keys named `import` in frontmatter, such as the `import` option of `import.meta.glob()`
+- Updated dependencies []:
+  - @astrojs/underscore-redirects@1.0.4
+
+## 14.4.3
+
+### Patch Changes
+
+- [#18526](https://github.com/withastro/astro/pull/18526) [`d0504c2`](https://github.com/withastro/astro/commit/d0504c272deadc02a97a1078504f9a4698c09553) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `process is not defined` errors in client-side scripts and islands that reference `process.env`. The adapter's `process.env` define now applies only to the server output, so browser builds get Vite's default replacement.
+- Updated dependencies []:
+  - @astrojs/underscore-redirects@1.0.4
+
 ## 14.4.2
 
 ### Patch Changes

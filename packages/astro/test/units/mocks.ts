@@ -1,4 +1,7 @@
 import { createBasicPipeline } from './test-utils.ts';
+import { createKey } from '@astrojs/runtime/_internal/core/encryption.js';
+import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
+import type { SSRResult } from '../../dist/types/public/internal.js';
 import { makeRoute, staticPart } from './routing/test-helpers.ts';
 import { AstroCookies } from '../../dist/core/cookies/index.js';
 import { mockLogger } from './cookies/test-helpers.ts';
@@ -20,7 +23,7 @@ import type { RedirectConfig } from '../../dist/types/public/config.js';
 import type { RouteData, RoutePart, RouteType } from '../../dist/types/public/internal.js';
 import type { APIContext } from '../../dist/types/public/context.js';
 import type { SSRManifest, RouteInfo } from '../../dist/core/app/types.js';
-import type { AstroComponentFactory } from '../../dist/runtime/server/render/index.js';
+import type { AstroComponentFactory } from '@astrojs/runtime/_internal/server/render/index.js';
 import type { ImageTransform } from '../../dist/assets/types.js';
 import type { AstroRuntimeLogger } from '../../dist/types/public/context.js';
 
@@ -31,6 +34,64 @@ import type { AstroRuntimeLogger } from '../../dist/types/public/context.js';
  * For integration tests that need full structures, use the test-helpers.js files
  * in their respective directories.
  */
+
+export function createMockResult(overrides: Partial<SSRResult> = {}): SSRResult {
+	return {
+		cancelled: false,
+		base: '/',
+		userAssetsBase: undefined,
+		styles: new Set(),
+		scripts: new Set(),
+		links: new Set(),
+		componentMetadata: new Map(),
+		inlinedScripts: new Map(),
+		createAstro() {
+			throw new Error('createAstro() not available in unit tests');
+		},
+		params: {},
+		resolve: async (s) => s,
+		response: { status: 200, statusText: 'OK', headers: new Headers() },
+		request: new Request('http://localhost/'),
+		renderers: [],
+		clientDirectives: getDefaultClientDirectives(),
+		compressHTML: false,
+		partial: false,
+		pathname: '/',
+		cookies: undefined,
+		getServerIslandNameMap: async () => new Map(),
+		trailingSlash: 'never',
+		key: createKey(),
+		_metadata: {
+			hasHydrationScript: false,
+			rendererSpecificHydrationScripts: new Set(),
+			hasRenderedHead: false,
+			renderedScripts: new Set(),
+			hasDirectives: new Set(),
+			hasRenderedServerIslandRuntime: false,
+			headInTree: false,
+			extraHead: [],
+			extraStyleHashes: [],
+			extraScriptHashes: [],
+			propagators: new Set(),
+			routeHasPropagation: false,
+			pendingSlotEvaluations: [],
+			templateDepth: 0,
+		},
+		shouldInjectCspMetaTags: false,
+		cspDestination: 'header',
+		cspAlgorithm: 'SHA-256',
+		directives: [],
+		scriptHashes: [],
+		scriptResources: [],
+		styleHashes: [],
+		styleResources: [],
+		isStrictDynamic: false,
+		scriptDirective: { resources: [], hashes: [], strictDynamic: false },
+		styleDirective: { resources: [], hashes: [] },
+		internalFetchHeaders: {},
+		...overrides,
+	};
+}
 
 interface LightMockRenderContextOverrides {
 	request?: Request;
@@ -127,7 +188,9 @@ export function createMockAPIContext(overrides: MockAPIContextOverrides = {}): A
 	// shims (e.g. `createI18nMiddleware`) can find per-request state.
 	const pipeline = createBasicPipeline();
 	const state = new FetchState(pipeline.manifest, request);
-	state.routeData = { prerender: isPrerendered } as any;
+	// The stub route matches every pathname itself, so it never counts as
+	// a request that reached the route through one of its i18n fallback routes.
+	state.routeData = { prerender: isPrerendered, pattern: /.*/, fallbackRoutes: [] } as any;
 	// If the test provides a mock rewrite, override the FetchState's
 	// rewrite method so it doesn't go through the real Rewrites handler.
 	if (overrides.rewrite) {

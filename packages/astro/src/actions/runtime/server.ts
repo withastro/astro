@@ -8,8 +8,8 @@ import {
 	ActionCalledFromServerError,
 	ActionNotFoundError,
 	ActionsReturnedInvalidDataError,
-} from '../../core/errors/errors-data.js';
-import { AstroError } from '../../core/errors/errors.js';
+} from '@astrojs/runtime/_internal/core/errors/errors-data.js';
+import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
 import { removeTrailingForwardSlash } from '../../core/path.js';
 import { BodySizeLimitError, readBodyWithLimit } from '../../core/request-body.js';
 import type { APIContext } from '../../types/public/index.js';
@@ -258,7 +258,11 @@ export function getActionContext(context: APIContext): AstroActionContext {
 
 function getCallerInfo(ctx: APIContext) {
 	if (ctx.routePattern === ACTION_RPC_ROUTE_PATTERN) {
-		return { from: 'rpc', name: ctx.url.pathname.replace(/^.*\/_actions\//, '') } as const;
+		// Read the name from the path as sent, which keeps the client's encoding of each key.
+		// `ctx.url.pathname` is decoded and partly re-encoded during routing, so it would not
+		// match the only encoding `getAction()` accepts.
+		const pathname = new URL(ctx.request.url).pathname;
+		return { from: 'rpc', name: pathname.replace(/^.*\/_actions\//, '') } as const;
 	}
 	const queryParam = ctx.url.searchParams.get(ACTION_QUERY_PARAMS.actionName);
 	if (queryParam) {
