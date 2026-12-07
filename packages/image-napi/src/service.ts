@@ -15,12 +15,14 @@ import { AstroError } from 'astro/errors';
 export interface NapiImageServiceConfig {
 	/** Maximum number of pixels in a source image, or `false` for no limit. Defaults to 16383 × 16383 (about 268 megapixels). */
 	limitInputPixels?: number | false;
+	/** Resampling filter used when resizing. Defaults to `FastResizeFilter.Lanczos3`. */
+	filter?: FastResizeFilter;
 	/** Default JPEG options. `quality` defaults to 80. */
 	jpeg?: { quality?: number };
 	/** Default PNG options passed to `Transformer.png()`. */
 	png?: PngEncodeOptions;
-	/** Default WebP options. `quality` defaults to 80. */
-	webp?: { quality?: number };
+	/** Default WebP options. `quality` defaults to 80 and is ignored when `lossless` is set. */
+	webp?: { quality?: number; lossless?: boolean };
 	/** Default AVIF options passed to `Transformer.avif()`. `quality` defaults to 50. */
 	avif?: AvifConfig;
 }
@@ -149,6 +151,7 @@ function encode(
 ): Promise<Buffer> {
 	switch (format) {
 		case 'webp':
+			if (config.webp?.lossless) return image.webpLossless();
 			return image.webp(quality ?? config.webp?.quality ?? 80);
 		case 'avif':
 			return image.avif({ ...config.avif, quality: quality ?? config.avif?.quality ?? 50 });
@@ -221,7 +224,7 @@ const napiImageService: LocalImageService<NapiImageServiceConfig> = {
 				image = image.fastResize({
 					...resize,
 					fit: ResizeFit.Fill,
-					filter: FastResizeFilter.Lanczos3,
+					filter: config.filter ?? FastResizeFilter.Lanczos3,
 				});
 			}
 			if (plan.crop) {

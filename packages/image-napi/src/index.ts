@@ -1,6 +1,12 @@
 import type { ImageServiceConfig } from 'astro';
 import type { NapiImageServiceConfig } from './service.js';
 
+export {
+	ChromaSubsampling,
+	CompressionType,
+	FastResizeFilter,
+	FilterType,
+} from '@napi-rs/image';
 export type { NapiImageServiceConfig } from './service.js';
 
 /**

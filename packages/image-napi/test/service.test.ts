@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { before, describe, it } from 'node:test';
+import { FastResizeFilter } from '../dist/index.js';
 import sharp from 'sharp';
 import service from '../dist/service.js';
 
@@ -198,6 +199,20 @@ describe('@napi-rs/image service transforms', () => {
 		const lowDefault = await run(noisy, {}, lowConfig);
 		const standard = await run(noisy, {});
 		assert.ok(lowDefault.data.byteLength < standard.data.byteLength);
+	});
+
+	it('encodes lossless webp when configured', async () => {
+		const png = new Uint8Array(await sharp(noisy).png().toBuffer());
+		const { data } = await run(png, {}, makeConfig({}, { webp: { lossless: true } }));
+		const decoded = await sharp(data).removeAlpha().raw().toBuffer();
+		const source = await sharp(png).removeAlpha().raw().toBuffer();
+		assert.ok(decoded.equals(source));
+	});
+
+	it('resizes with the configured filter', async () => {
+		const box = await run(noisy, { width: 100 }, makeConfig({}, { filter: FastResizeFilter.Box }));
+		const standard = await run(noisy, { width: 100 });
+		assert.notDeepEqual(box.data, standard.data);
 	});
 });
 
