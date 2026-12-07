@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "includes": [
       "**",
@@ -36,7 +36,6 @@
   },
   "linter": {
     "enabled": true,
-
     "domains": {
       "test": "recommended"
     },
@@ -114,6 +113,9 @@
   "markdown": {
     "parser": {
       "frontmatter": true
+    },
+    "formatter": {
+      "formatEmbeds": false
     }
   },
   "overrides": [
