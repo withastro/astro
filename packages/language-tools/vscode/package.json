@@ -265,7 +265,7 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
-    "@astrojs/astro2tsx": "^0.1.5",
+    "@astrojs/astro2tsx": "^0.1.6",
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^1.1.2"
   }
