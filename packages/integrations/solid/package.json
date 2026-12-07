@@ -38,7 +38,7 @@
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/solid-js-renderer": "workspace:^",
     "@solidjs/vite-plugin": "^3.0.1",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   },
   "devDependencies": {
     "@solidjs/web": "^2.0.4",

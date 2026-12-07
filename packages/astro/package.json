@@ -160,10 +160,10 @@
     "obug": "^3.0.0",
     "p-limit": "^7.3.3",
     "p-queue": "^10.0.0",
-    "package-manager-detector": "^1.9.0",
+    "package-manager-detector": "^1.10.0",
     "piccolore": "^0.1.3",
     "picomatch": "^4.0.7",
-    "rolldown": "~1.3.4",
+    "rolldown": "~1.4.0",
     "shiki": "^4.6.0",
     "smol-toml": "^1.9.1",
     "svgo": "^4.1.0",
@@ -175,7 +175,7 @@
     "unifont": "^1.0.3",
     "unstorage": "^1.17.6",
     "verkit": "^0.5.0",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitefu": "^1.1.4",
     "xxhash-wasm": "^1.1.0",
     "zod": "^4.6.7"
@@ -194,7 +194,7 @@
   "devDependencies": {
     "@astrojs/check": "workspace:*",
     "@astrojs/markdown-remark": "workspace:*",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/aria-query": "^5.0.4",
     "@types/html-escaper": "3.0.4",
     "@types/http-cache-semantics": "^4.2.0",
@@ -215,7 +215,7 @@
     "remark-code-titles": "^0.1.2",
     "sass": "^1.108.2",
     "typescript": "^6.0.3",
-    "undici": "8.13.1",
+    "undici": "8.14.0",
     "vitest": "^5.1.2"
   },
   "engines": {

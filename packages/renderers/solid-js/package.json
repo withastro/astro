@@ -48,7 +48,7 @@
     "@solidjs/web": "^2.0.4",
     "astro-scripts": "workspace:*",
     "solid-js": "^2.0.4",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   },
   "publishConfig": {
     "provenance": true

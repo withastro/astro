@@ -14,9 +14,9 @@ import { createRequestFromNodeRequest, getAbortControllerCleanup } from 'astro/a
 
 /**
  * Resolves a URL path to a filesystem path within the client directory,
- * and checks whether it is a directory.
+ * and checks whether it is a directory or a regular file.
  *
- * Returns `isDirectory: false` if the resolved path escapes the client root
+ * Returns `isDirectory: false` and `isFile: false` if the resolved path escapes the client root
  * (e.g. via `..` path traversal segments).
  */
 export function resolveStaticPath(client: string, urlPath: string) {
@@ -27,15 +27,18 @@ export function resolveStaticPath(client: string, urlPath: string) {
 	// Prevent path traversal: if the resolved path is outside the client
 	// directory, treat it as non-existent rather than probing the filesystem.
 	if (resolved !== resolvedClient && !resolved.startsWith(resolvedClient + path.sep)) {
-		return { filePath: resolved, isDirectory: false };
+		return { filePath: resolved, isDirectory: false, isFile: false };
 	}
 
 	let isDirectory = false;
+	let isFile = false;
 	try {
-		isDirectory = fs.lstatSync(filePath).isDirectory();
+		const stat = fs.lstatSync(filePath);
+		isDirectory = stat.isDirectory();
+		isFile = stat.isFile();
 	} catch {}
 
-	return { filePath: resolved, isDirectory };
+	return { filePath: resolved, isDirectory, isFile };
 }
 
 /**
@@ -68,7 +71,7 @@ export function createStaticHandler(
 			try {
 				fsPath = decodeURI(fsPath);
 			} catch {}
-			const { isDirectory } = resolveStaticPath(client, fsPath);
+			const { isDirectory, isFile } = resolveStaticPath(client, fsPath);
 
 			const hasSlash = urlPath.endsWith('/');
 			let pathname = urlPath;
@@ -85,17 +88,25 @@ export function createStaticHandler(
 				// socket `close` listener that wireAbortController added, otherwise
 				// keep-alive connections accumulate listeners on every request.
 				getAbortControllerCleanup(req)?.();
-				if (routeData && routeData.prerender) {
-					// Headers are keyed by base-less route paths. Dynamic routes built with
-					// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
-					// others without (e.g. "/one"), so strip config.base and the trailing slash
-					// from both sides before comparing.
-					const baselessPathname = prependForwardSlash(
-						removeTrailingForwardSlash(app.removeBase(urlPath)),
-					);
+				// Headers are keyed by base-less route paths. Dynamic routes built with
+				// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
+				// others without (e.g. "/one"), so strip config.base and the trailing slash
+				// from both sides before comparing.
+				const baselessPathname = prependForwardSlash(
+					removeTrailingForwardSlash(app.removeBase(urlPath)),
+				);
+				let headersPathname: string | undefined;
+				if (routeData) {
+					if (routeData.prerender) headersPathname = baselessPathname;
+				} else if (isFile && baselessPathname.endsWith('.html')) {
+					// A direct request for a prerendered output file (e.g. `/docs/index.html`)
+					// matches no route, but must receive the headers of the page it serves (#18942).
+					headersPathname = htmlFileToRoutePathname(baselessPathname);
+				}
+				if (headersPathname !== undefined) {
 					const matchedRoute = headersMap.find(
 						(header) =>
-							prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === baselessPathname,
+							prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === headersPathname,
 					);
 					if (matchedRoute) {
 						for (const header of matchedRoute.headers) {
@@ -193,6 +204,17 @@ export function createStaticHandler(
 			ssr();
 		}
 	};
+}
+
+/**
+ * Maps the path of a prerendered `.html` output file to the route pathname it was
+ * built from: `/index.html` → `/`, `/docs/index.html` → `/docs`, `/docs.html` → `/docs`.
+ */
+function htmlFileToRoutePathname(pth: string) {
+	const withoutExtension = pth.endsWith('/index.html')
+		? pth.slice(0, -'/index.html'.length)
+		: pth.slice(0, -'.html'.length);
+	return prependForwardSlash(withoutExtension);
 }
 
 function prependForwardSlash(pth: string) {
