@@ -56,30 +56,30 @@
   "engines": {
     "node": ">=22.23.4"
   },
-  "packageManager": "pnpm@11.28.10",
+  "packageManager": "pnpm@11.29.0",
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@biomejs/biome": "2.5.3",
+    "@biomejs/biome": "2.6.10",
     "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
+    "@changesets/cli": "^3.1.0",
     "@earendil-works/pi-ai": "^0.87.1",
     "@flue/runtime": "^2.2.2",
     "@types/node": "^22.10.6",
     "astro-benchmark": "workspace:*",
     "bgproc": "^0.3.0",
-    "eslint": "^10.14.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-regexp": "^3.3.3",
     "knip": "5.82.1",
-    "pkg-pr-new": "^0.0.93",
-    "prettier": "^3.9.10",
+    "pkg-pr-new": "^0.0.95",
+    "prettier": "^3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "publint": "^0.3.25",
-    "rolldown": "^1.2.16",
+    "rolldown": "~1.4.0",
     "tinyglobby": "^0.2.17",
-    "turbo": "^2.11.10",
+    "turbo": "^2.11.13",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1",
-    "valibot": "^1.5.0",
-    "vitest": "^5.0.5"
+    "typescript-eslint": "^8.74.0",
+    "valibot": "^1.6.0",
+    "vitest": "^5.1.2"
   }
 }

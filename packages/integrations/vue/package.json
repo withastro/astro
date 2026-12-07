@@ -1,6 +1,6 @@
 {
   "name": "@astrojs/vue",
-  "version": "7.1.2",
+  "version": "7.1.6",
   "description": "Use Vue components within Astro",
   "type": "module",
   "author": "withastro",
@@ -38,10 +38,12 @@
     "test": "astro-scripts test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@vitejs/plugin-vue": "^6.0.10",
-    "@vitejs/plugin-vue-jsx": "^5.1.6",
-    "@vue/compiler-sfc": "^3.5.44",
-    "vite": "^8.3.5",
+    "@astrojs/internal-helpers": "workspace:^",
+    "@astrojs/vue-renderer": "workspace:^",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue-jsx": "^5.1.7",
+    "@vue/compiler-sfc": "^3.5.47",
+    "vite": "^8.4.1",
     "vite-plugin-vue-devtools": "^8.2.1"
   },
   "devDependencies": {
@@ -49,7 +51,7 @@
     "astro-scripts": "workspace:*",
     "cheerio": "1.2.0",
     "linkedom": "^0.18.15",
-    "vue": "^3.5.44"
+    "vue": "^3.5.47"
   },
   "peerDependencies": {
     "astro": "^7.0.0",

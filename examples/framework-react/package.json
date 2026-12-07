@@ -13,10 +13,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.4",
-    "@types/react": "^19.3.0",
+    "@astrojs/react": "^7.1.9",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.7",
+    "astro": "^7.4.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

@@ -27,6 +27,7 @@ import {
 	createHeadingIdsPlugin,
 	createHighlightFn,
 	createHighlightPlugin,
+	createRestoreTextDirectivesPlugin,
 	type SatteriAstroData,
 } from '../satteri-processor.js';
 import { shouldAddCharset } from './charset.js';
@@ -94,7 +95,11 @@ export function createSatteriMdxProcessor(
 				typeof syntaxHighlight === 'object' ? syntaxHighlight.excludeLangs : undefined;
 
 			// Collect last so image-URL rewrites by user plugins are captured.
-			const allMdastPlugins: MdastPluginEntry[] = [...satteriOptions.mdastPlugins, collectImages];
+			const allMdastPlugins: MdastPluginEntry[] = [
+				...satteriOptions.mdastPlugins,
+				createRestoreTextDirectivesPlugin(),
+				collectImages,
+			];
 
 			const hastPlugins: HastPluginEntry[] = [];
 			if (highlightFn) {
@@ -106,20 +111,22 @@ export function createSatteriMdxProcessor(
 			hastPlugins.push(
 				imageToComponent,
 				headingIds,
-				astroMeta,
+				...astroMeta,
 				literalizeScriptStyleExpression,
 				collapseScriptStyleText,
 			);
 
 			let optimizeStatic: MdxCompileOptions['optimizeStatic'];
 			if (mdx.optimize) {
-				const ignoreElements =
+				const ignoreElementNames =
 					typeof mdx.optimize === 'object' ? mdx.optimize.ignoreElementNames : undefined;
 
 				optimizeStatic = {
 					component: 'Fragment',
 					prop: 'set:html',
-					...(ignoreElements && { ignoreElements }),
+					// `collapseScriptStyleText` moves script/style content into a `set:html` directive,
+					// which would be serialized as a literal attribute inside a static subtree
+					ignoreElements: ['script', 'style', ...(ignoreElementNames ?? [])],
 				};
 			}
 

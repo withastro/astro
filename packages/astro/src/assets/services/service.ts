@@ -1,5 +1,5 @@
 import { isRemoteAllowed } from '@astrojs/internal-helpers/remote';
-import { AstroError, AstroErrorData } from '../../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { isRemotePath, joinPaths } from '../../core/path.js';
 import type { AstroConfig } from '../../types/public/config.js';
 import { DEFAULT_HASH_PROPS, VALID_SUPPORTED_FORMATS } from '../consts.js';
@@ -120,7 +120,7 @@ export interface LocalImageService<T extends Record<string, any> = Record<string
 		url: URL,
 		imageConfig: ImageConfig<T>,
 		logger: AstroRuntimeLogger,
-	) => LocalImageTransform | undefined | Promise<LocalImageTransform> | Promise<undefined>;
+	) => LocalImageTransform | undefined | Promise<LocalImageTransform | undefined>;
 	/**
 	 * Performs the image transformations on the input image and returns both the binary data and
 	 * final image format of the optimized image.

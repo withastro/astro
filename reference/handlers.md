@@ -55,6 +55,7 @@ Features that are always included (like page rendering) or that fail loudly on t
    ```
 
 3. **Add the manifest check** in `BaseApp.#warnMissingFeatures()` in `packages/astro/src/core/app/base.ts`:
+
    ```ts
    if (manifest.myFeatureConfig && !(used & PipelineFeatures.myFeature)) {
      missing.push('myFeature');
