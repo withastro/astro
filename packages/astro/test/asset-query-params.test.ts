@@ -344,3 +344,40 @@ describe('Asset Query Parameters with Islands and assetsPrefix map', () => {
 		);
 	});
 });
+
+describe('Asset Query Parameters in client chunk hashes', () => {
+	const builds: Record<string, Fixture> = {};
+
+	before(async () => {
+		for (const dpl of ['deploy-a', 'deploy-b']) {
+			const fixture = await loadFixture({
+				root: './fixtures/asset-query-params-chunks/',
+				output: 'server',
+				adapter: testAdapter({
+					extendAdapter: {
+						client: {
+							assetQueryParams: new URLSearchParams({ dpl }),
+						},
+					},
+				}),
+				outDir: `./dist/asset-query-params-chunk-hashes-${dpl}/`,
+			});
+			await fixture.build();
+			builds[dpl] = fixture;
+		}
+	});
+
+	it('gives chunks with rewritten imports a different file name per assetQueryParams value', async () => {
+		const filesA = await builds['deploy-a'].glob('client/**/*.js');
+		const filesB = new Set(await builds['deploy-b'].glob('client/**/*.js'));
+		let foundRewrittenChunk = false;
+		for (const file of filesA) {
+			const codeA = await builds['deploy-a'].readFile(`/${file}`);
+			if (codeA.includes('?dpl=deploy-a')) foundRewrittenChunk = true;
+			if (!filesB.has(file)) continue;
+			const codeB = await builds['deploy-b'].readFile(`/${file}`);
+			assert.equal(codeA, codeB, `"${file}" has different contents in the two builds`);
+		}
+		assert.ok(foundRewrittenChunk, 'Expected at least one chunk with rewritten imports');
+	});
+});

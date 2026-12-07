@@ -56,6 +56,16 @@ export function pluginChunkImports(options: StaticBuildOptionsInput): VitePlugin
 			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
 		},
 
+		// The rewrite below runs after Rolldown computes content hashes, so the query
+		// must be fed into the hash of every chunk it can touch. Otherwise a chunk
+		// keeps the same file name across builds with different query params while
+		// its contents differ, which breaks immutable caching (#18967).
+		augmentChunkHash(chunk) {
+			if (chunk.imports.length > 0 || chunk.dynamicImports.length > 0) {
+				return queryString;
+			}
+		},
+
 		async generateBundle(_options, bundle) {
 			await init();
 
