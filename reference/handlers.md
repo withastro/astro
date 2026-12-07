@@ -10,12 +10,12 @@ Each handler has a corresponding bitmask flag in `PipelineFeatures` (`packages/a
 
 ```ts
 export const PipelineFeatures = {
-	redirects: 1 << 0,
-	sessions: 1 << 1,
-	actions: 1 << 2,
-	middleware: 1 << 3,
-	i18n: 1 << 4,
-	cache: 1 << 5,
+  redirects: 1 << 0,
+  sessions: 1 << 1,
+  actions: 1 << 2,
+  middleware: 1 << 3,
+  i18n: 1 << 4,
+  cache: 1 << 5,
 } as const;
 ```
 
