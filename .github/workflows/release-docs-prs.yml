@@ -1,4 +1,4 @@
-name: 'Release: Docs PRs'
+name: "Release: Docs PRs"
 
 # Lists the docs PRs labeled for a release on its release PR. Changesets edits
 # the body after each push, and the body gives the release type.
