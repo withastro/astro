@@ -121,7 +121,11 @@ async function renderToStaticMarkup(
 			value: newChildren,
 		});
 	}
-	const formState = this ? await getFormState(this) : undefined;
+	// `renderToString()` ignores `formState`, so it never writes the markers that `hydrateRoot()`
+	// expects when it is given one. Hydrating with the action result would then fail.
+	// See https://github.com/withastro/astro/issues/18975
+	const formState =
+		this && !opts.experimentalDisableStreaming ? await getFormState(this) : undefined;
 	if (formState) {
 		attrs['data-action-result'] = JSON.stringify(formState[0]);
 		attrs['data-action-key'] = formState[1];
