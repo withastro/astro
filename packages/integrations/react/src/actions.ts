@@ -16,7 +16,7 @@ export function withState<T>(action: FormFn<T>) {
 	// Map this first argument to a hidden input
 	// for retrieval from `getActionState()`.
 	const callback = async function (state: T, formData: FormData) {
-		formData.set('_astroActionState', JSON.stringify(state));
+		formData.set('_astroActionState', serializeActionState(state));
 		return action(formData);
 	};
 	if (!('$$FORM_ACTION' in action)) return callback;
@@ -54,13 +54,21 @@ export async function getActionState<T>({ request }: { request: Request }): Prom
 	}
 	const formData = await request.clone().formData();
 	const state = formData.get('_astroActionState')?.toString();
-	if (!state) {
+	if (state === undefined) {
 		throw new AstroError(
 			'`getActionState()` could not find a state object.',
 			'Ensure your action was passed to `useActionState()` with the `withState()` wrapper.',
 		);
 	}
+	if (state === '') {
+		return undefined as T;
+	}
 	return JSON.parse(state) as T;
+}
+
+// `JSON.stringify(undefined)` returns `undefined`, which `FormData` would store as the string "undefined".
+function serializeActionState(state: unknown): string {
+	return state === undefined ? '' : JSON.stringify(state);
 }
 
 const formContentTypes = ['application/x-www-form-urlencoded', 'multipart/form-data'];
@@ -90,7 +98,7 @@ function injectStateIntoFormActionData<R extends [this: unknown, state: unknown,
 		const metadata = fn.$$FORM_ACTION();
 		boundFn.$$FORM_ACTION = () => {
 			const data = (metadata.data as FormData) ?? new FormData();
-			data.set('_astroActionState', JSON.stringify(state));
+			data.set('_astroActionState', serializeActionState(state));
 			metadata.data = data;
 
 			return metadata;
