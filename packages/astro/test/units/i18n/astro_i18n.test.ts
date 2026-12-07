@@ -1089,6 +1089,40 @@ describe('getLocaleAbsoluteUrl', () => {
 				'/blog/en-us/',
 			);
 		});
+
+		it('keeps paths that start with the locale code when the default locale has a domain', () => {
+			const options = {
+				base: '/',
+				defaultLocale: 'de',
+				locales: ['de', 'en'],
+				domains: {
+					de: 'https://example.de',
+					en: 'https://example.com',
+				},
+				strategy: routingStrategy({ prefixDefaultLocale: false }),
+				trailingSlash: 'always',
+				format: 'directory',
+				site: 'https://example.de',
+				isBuild: true,
+			};
+
+			assert.equal(
+				absoluteUrl({ ...options, locale: 'de', path: 'demo' }),
+				'https://example.de/demo/',
+			);
+			assert.equal(
+				absoluteUrl({ ...options, locale: 'de', path: 'design/logo' }),
+				'https://example.de/design/logo/',
+			);
+			assert.equal(
+				absoluteUrl({ ...options, locale: 'de', base: '/docs/', path: 'demo' }),
+				'https://example.de/docs/demo/',
+			);
+			assert.equal(
+				absoluteUrl({ ...options, locale: 'en', path: 'en/demo' }),
+				'https://example.com/en/demo/',
+			);
+		});
 	});
 	describe('with [prefix-always]', () => {
 		it('should correctly return the URL with the base', () => {

@@ -110,7 +110,13 @@ export function getLocaleAbsoluteUrl({ site, isBuild, ...rest }: GetLocaleAbsolu
 	let url;
 	if (isBuild && domains && domains[locale]) {
 		const base = domains[locale];
-		url = joinPaths(base, localeUrl.replace(`/${rest.locale}`, ''));
+		// The domain identifies the locale, so the path is built without a locale segment.
+		const pathWithoutLocale = getLocaleRelativeUrl({
+			...rest,
+			strategy: 'pathname-prefix-other-locales',
+			defaultLocale: locale,
+		});
+		url = joinPaths(base, pathWithoutLocale);
 	} else {
 		if (localeUrl === '/') {
 			url = site || '/';
