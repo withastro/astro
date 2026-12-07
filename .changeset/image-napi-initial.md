@@ -4,7 +4,7 @@
 
 Adds `@astrojs/image-napi`, an image service powered by [`@napi-rs/image`](https://image.napi.rs), a Rust-powered image processing library
 
-Use it as an alternative to the default Sharp service, for example on platforms where Sharp is not available. It supports every option of Astro's `<Image />` and `<Picture />` components, and outputs WebP, AVIF, PNG and JPEG:
+It can be used as an alternative to the default Sharp service, for example on platforms where Sharp is not available, or for better performance in select cases. It supports every option of Astro's `<Image />` and `<Picture />` components, and outputs WebP, AVIF, PNG and JPEG:
 
 ```js
 // astro.config.mjs
