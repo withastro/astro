@@ -27,11 +27,13 @@ describe('astro:routes virtual module', () => {
 		const handler = typeof loadHook === 'function' ? loadHook : loadHook?.handler;
 		assert.ok(handler, 'plugin should have a load handler');
 
+		const id = '\0virtual:astro:routes';
 		// Call the handler with a mock `this` providing the environment name.
 		// Only `environment.name` is accessed; cast to satisfy the type checker.
 		const rawResult = handler.call(
 			{ environment: { name: 'astro' } } as any,
-			'\0virtual:astro:routes',
+			id,
+			{ rawId: id, attributes: {} },
 		);
 		const result = await rawResult;
 

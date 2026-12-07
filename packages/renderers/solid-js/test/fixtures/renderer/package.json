@@ -11,6 +11,6 @@
     "@solidjs/web": "^2.0.4",
     "@test/solid-renderer-lib": "workspace:*",
     "solid-js": "^2.0.4",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   }
 }
