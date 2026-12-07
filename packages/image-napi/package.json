@@ -2,7 +2,6 @@
   "name": "@astrojs/image-napi",
   "description": "An Astro image service powered by @napi-rs/image",
   "version": "0.0.0",
-  "private": true,
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -12,6 +11,7 @@
     "directory": "packages/image-napi"
   },
   "bugs": "https://github.com/withastro/astro/issues",
+  "homepage": "https://www.npmjs.com/package/@astrojs/image-napi",
   "exports": {
     ".": "./dist/index.js",
     "./service": "./dist/service.js"
@@ -19,6 +19,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "provenance": true
+  },
   "scripts": {
     "build": "astro-scripts build \"src/**/*.ts\" && tsc -b",
     "build:ci": "astro-scripts build \"src/**/*.ts\"",
