@@ -37,11 +37,19 @@ describe('I18nRouter', () => {
 		it('skips the configured server island route', () => {
 			const customRouter = new I18nRouter({
 				...makeI18nRouterConfig({ strategy: 'pathname-prefix-always' }),
-				serverIslandRoutePrefix: '/_custom-islands/',
+				base: '/docs/',
+				serverIslandRoutePrefix: '/app1/_custom-islands/',
 			});
 			const context = makeRouterContext({ currentLocale: undefined });
-			assert.equal(customRouter.match('/_custom-islands/Island', context).type, 'continue');
-			assert.equal(customRouter.match('/_server-islands/Island', context).type, 'notFound');
+			assert.equal(
+				customRouter.match('/docs/app1/_custom-islands/Island', context).type,
+				'continue',
+			);
+			assert.equal(customRouter.match('/docs/_server-islands/Island', context).type, 'notFound');
+			assert.equal(
+				customRouter.match('/docs/other/app1/_custom-islands/Island', context).type,
+				'notFound',
+			);
 		});
 
 		it('continues for paths with valid locale prefix', () => {

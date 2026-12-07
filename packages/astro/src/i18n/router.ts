@@ -1,4 +1,5 @@
 import { removeTrailingForwardSlash } from '@astrojs/internal-helpers/path';
+import { DEFAULT_SERVER_ISLAND_ROUTE_PREFIX } from '@astrojs/runtime/_internal/server/render/server-islands-shared.js';
 import type { SSRManifest, SSRManifestI18n } from '../core/app/types.js';
 import { STATUS_CODE_PAGES } from '../core/constants.js';
 import type { Locales, ValidRedirectStatus } from '../types/public/config.js';
@@ -73,7 +74,7 @@ export class I18nRouter {
 		this.#locales = options.locales;
 		// Normalize base to not have trailing slash (except for root '/')
 		this.#base = options.base === '/' ? '/' : removeTrailingForwardSlash(options.base || '');
-		this.#serverIslandRoutePrefix = options.serverIslandRoutePrefix ?? '/_server-islands/';
+		this.#serverIslandRoutePrefix = `${this.#base === '/' ? '' : this.#base}${options.serverIslandRoutePrefix ?? DEFAULT_SERVER_ISLAND_ROUTE_PREFIX}`;
 		this.#domains = options.domains;
 	}
 
@@ -136,7 +137,7 @@ export class I18nRouter {
 		}
 
 		// Skip server islands
-		if (pathname.includes(this.#serverIslandRoutePrefix)) {
+		if (pathname.startsWith(this.#serverIslandRoutePrefix)) {
 			return true;
 		}
 

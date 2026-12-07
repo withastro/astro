@@ -509,6 +509,7 @@ export default function vercelAdapter({
 							}
 						}
 						await builder.buildISRFolder(entryFile, '_isr', isrConfig, _config.root);
+						const serverIslandPattern = `${_config.serverIslands.routePrefix}[name]`;
 						for (const route of routes) {
 							// Do not create _isr route entries for excluded routes
 							const excludeRouteFromIsr = isrConfig.exclude?.some((exclusion) => {
@@ -522,7 +523,8 @@ export default function vercelAdapter({
 							if (!excludeRouteFromIsr) {
 								let src = route.patternRegex.source;
 								const isInternal =
-									src.startsWith('^\\/_image') || src.startsWith('^\\/_server-islands');
+									src.startsWith('^\\/_image') ||
+									(route.origin === 'internal' && route.pattern === serverIslandPattern);
 
 								let dest = getIsrPath(middlewareSecret);
 								if (isInternal) {

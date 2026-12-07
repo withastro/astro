@@ -127,7 +127,11 @@ export const AstroConfigSchema = z.object({
 		.object({
 			routePrefix: z
 				.string()
-				.regex(/^\/(?:[^/?#]+\/)+$/)
+				.regex(
+					/^\/(?:[\w.~-]+\/)+$/,
+					'Expected a path with at least one segment, leading and trailing slashes, and only URL-unreserved characters in each segment.',
+				)
+				.refine((prefix) => !/\/\.{1,2}\//.test(prefix), 'Dot segments are not allowed.')
 				.optional()
 				.default(ASTRO_CONFIG_DEFAULTS.serverIslands.routePrefix),
 		})

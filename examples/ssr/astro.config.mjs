@@ -12,6 +12,6 @@ export default defineConfig({
 	}),
 	integrations: [svelte()],
 	serverIslands: {
-		routePrefix: "/app1/override_server-islands/"
-	}
+		routePrefix: '/app1/override_server-islands/',
+	},
 });

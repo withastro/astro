@@ -5,7 +5,10 @@ import { renderChild } from './any.js';
 import { createThinHead, type ThinHead } from './astro/head-and-content.js';
 import { chunkToString, type RenderDestination } from './common.js';
 import { createRenderInstruction } from './instruction.js';
-import { SERVER_ISLAND_START } from './server-islands-shared.js';
+import {
+	DEFAULT_SERVER_ISLAND_ROUTE_PREFIX,
+	SERVER_ISLAND_START,
+} from './server-islands-shared.js';
 import { type ComponentSlots, type SlotString, renderSlotToString } from './slot.js';
 import { toAttributeString } from './util.js';
 
@@ -200,8 +203,9 @@ export class ServerIslandComponent {
 				: await encryptString(key, JSON.stringify(renderedSlots), `slots:${componentId}`);
 
 		const hostId = await this.getHostId();
-		const slash = this.result.base.endsWith('/') ? '' : '/';
-		let serverIslandUrl = `${this.result.base}${slash}_server-islands/${componentId}${this.result.trailingSlash === 'always' ? '/' : ''}`;
+		const base = this.result.base.replace(/\/$/, '');
+		const routePrefix = this.result.serverIslandRoutePrefix ?? DEFAULT_SERVER_ISLAND_ROUTE_PREFIX;
+		let serverIslandUrl = `${base}${routePrefix}${componentId}${this.result.trailingSlash === 'always' ? '/' : ''}`;
 
 		// Determine if its safe to use a GET request
 		const potentialSearchParams = createSearchParams(
