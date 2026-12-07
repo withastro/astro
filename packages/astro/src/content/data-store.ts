@@ -35,6 +35,7 @@ export interface DataEntry<TData extends Record<string, unknown> = Record<string
 	 */
 	deferredRender?: boolean;
 	assetImports?: Array<string>;
+	/** @internal */
 	referencedCollections?: string[];
 	/**
 	 * Locations of image fields within `data`, recorded when the entry is stored.
