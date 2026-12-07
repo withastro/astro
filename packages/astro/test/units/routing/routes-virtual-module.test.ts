@@ -30,11 +30,10 @@ describe('astro:routes virtual module', () => {
 		const id = '\0virtual:astro:routes';
 		// Call the handler with a mock `this` providing the environment name.
 		// Only `environment.name` is accessed; cast to satisfy the type checker.
-		const rawResult = handler.call(
-			{ environment: { name: 'astro' } } as any,
-			id,
-			{ rawId: id, attributes: {} },
-		);
+		const rawResult = handler.call({ environment: { name: 'astro' } } as any, id, {
+			rawId: id,
+			attributes: {},
+		});
 		const result = await rawResult;
 
 		assert.ok(result, 'load handler should return a result');
