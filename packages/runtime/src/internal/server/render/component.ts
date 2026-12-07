@@ -111,8 +111,8 @@ async function renderFrameworkComponent(
 		metadata.componentUrl = hydration.componentUrl;
 	}
 
-	const probableRendererNames = guessRenderers(metadata.componentUrl);
-	const validRenderers = renderers.filter((r) => r.name !== 'astro:jsx');
+	// Only read by the `client:only` fallback and the error paths below.
+	const getValidRenderers = () => renderers.filter((r) => r.name !== 'astro:jsx');
 	const { children, slotInstructions } = await renderSlots(result, slots);
 
 	// Call the renderers `check` hook to see if any claim this component.
@@ -187,8 +187,11 @@ async function renderFrameworkComponent(
 			}
 		}
 		// Attempt: user only has a single renderer, default to that
-		if (!renderer && validRenderers.length === 1) {
-			renderer = validRenderers[0];
+		if (!renderer) {
+			const validRenderers = getValidRenderers();
+			if (validRenderers.length === 1) {
+				renderer = validRenderers[0];
+			}
 		}
 		// Attempt: can we guess the official renderer from the export extension?
 		if (!renderer) {
@@ -208,6 +211,8 @@ async function renderFrameworkComponent(
 	let componentServerRenderEndTime;
 	// If no one claimed the renderer
 	if (!renderer) {
+		const probableRendererNames = guessRenderers(metadata.componentUrl);
+		const validRenderers = getValidRenderers();
 		if (metadata.hydrate === 'only') {
 			const rendererName = rendererAliases.has(metadata.hydrateArgs)
 				? rendererAliases.get(metadata.hydrateArgs)
@@ -285,7 +290,8 @@ If you're still stuck, please open an issue on GitHub or join us at https://astr
 		if (metadata.hydrate === 'only') {
 			html = await renderSlotToString(result, slots?.fallback);
 		} else {
-			const componentRenderStartTime = performance.now();
+			const componentRenderStartTime =
+				process.env.NODE_ENV === 'development' ? performance.now() : 0;
 			({ html, attrs } = await renderer.ssr.renderToStaticMarkup.call(
 				{ result, options: renderer.options },
 				Component,
