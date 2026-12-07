@@ -14,6 +14,38 @@ export default defineConfig({
 });
 ```
 
+## Configuration
+
+`napiImageService()` accepts options that set the defaults for every image. A `quality` set on an individual image still takes precedence.
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import { napiImageService, ChromaSubsampling, FastResizeFilter } from '@astrojs/image-napi';
+
+export default defineConfig({
+	image: {
+		service: napiImageService({
+			filter: FastResizeFilter.Mitchell,
+			jpeg: { quality: 75 },
+			webp: { lossless: true },
+			avif: { quality: 60, speed: 6, chromaSubsampling: ChromaSubsampling.Yuv420 },
+		}),
+	},
+});
+```
+
+| Option             | Default                     | Description                                                                                  |
+| ------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
+| `limitInputPixels` | `16383 * 16383`             | Largest source image, in pixels, that the service will process. Set to `false` for no limit. |
+| `filter`           | `FastResizeFilter.Lanczos3` | Resampling filter used when resizing.                                                        |
+| `jpeg`             | `{ quality: 80 }`           | JPEG quality.                                                                                |
+| `webp`             | `{ quality: 80 }`           | WebP quality. Set `lossless: true` to encode lossless WebP, which ignores `quality`.         |
+| `avif`             | `{ quality: 50 }`           | AVIF options: `quality`, `alphaQuality`, `speed`, `threads` and `chromaSubsampling`.         |
+| `png`              |                             | PNG options: `compressionType` (`CompressionType`) and `filterType` (`FilterType`).          |
+
+`ChromaSubsampling`, `CompressionType`, `FastResizeFilter` and `FilterType` are exported from `@astrojs/image-napi`.
+
 ## Support
 
 - Get help in the [Astro Discord][discord]. Post questions in our `#support` forum, or visit our dedicated `#dev` channel to discuss current development and more!

@@ -202,7 +202,7 @@ const napiImageService: LocalImageService<NapiImageServiceConfig> = {
 		if (limit !== false && metadata.width * metadata.height > limit) {
 			throw new AstroError(
 				`"${transform.src}" (${metadata.width}x${metadata.height}) exceeds the limit of ${limit.toLocaleString('en-US')} pixels.`,
-				'Use a smaller image or raise `limitInputPixels` in the @napi-rs/image service config.',
+				'Use a smaller image or raise `limitInputPixels` in the `napiImageService()` config.',
 			);
 		}
 
