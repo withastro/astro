@@ -158,6 +158,7 @@ export function createStaticHandler(
 			});
 
 			let forwardError = false;
+			const isAssetPath = normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`);
 
 			stream.on('error', (err) => {
 				if (forwardError) {
@@ -167,6 +168,10 @@ export function createStaticHandler(
 					const status = 'statusCode' in err ? (err as any).statusCode : 500;
 					if (status >= 500) {
 						console.error(err.toString());
+					}
+					if (isAssetPath) {
+						// Restore the `send` default that the `headers` listener replaced.
+						res.setHeader('Cache-Control', 'public, max-age=0');
 					}
 					res.writeHead(status);
 					res.end(status >= 500 ? 'Internal server error' : '');
@@ -178,13 +183,11 @@ export function createStaticHandler(
 			stream.on('file', () => {
 				forwardError = true;
 			});
-			// The `stream` event fires only when `send` is actually going to stream
-			// the file content (i.e. after all precondition checks like If-Match and
-			// If-Unmodified-Since have passed). Setting cache headers here instead of
-			// in the `headers` event ensures error responses (e.g. 412) are never
-			// sent with immutable cache headers, which would poison CDN caches.
-			stream.on('stream', () => {
-				if (normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`)) {
+			// `send` emits `headers` before it sets its default Cache-Control, and this
+			// also runs for HEAD and 304 responses. Error responses (e.g. 412) restore
+			// the default above so they never carry the immutable directive.
+			stream.on('headers', () => {
+				if (isAssetPath) {
 					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 				}
 			});
