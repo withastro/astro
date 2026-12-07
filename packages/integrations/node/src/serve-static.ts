@@ -50,6 +50,21 @@ export function createStaticHandler(
 	headersMap: NodeAppHeadersJson | undefined,
 ) {
 	const client = resolveClientDir(options);
+	// Headers are keyed by base-less route paths. Dynamic routes built with
+	// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
+	// others without (e.g. "/one"), so strip the trailing slash from both sides
+	// before comparing.
+	const setStaticHeaders = (res: ServerResponse, baselessPathname: string): boolean => {
+		const pathname = prependForwardSlash(removeTrailingForwardSlash(baselessPathname));
+		const matchedRoute = headersMap?.find(
+			(header) => prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === pathname,
+		);
+		if (!matchedRoute) return false;
+		for (const header of matchedRoute.headers) {
+			res.setHeader(header.key, header.value);
+		}
+		return true;
+	};
 	/**
 	 * @param ssr The SSR handler to be called if the static handler does not find a matching file.
 	 */
@@ -72,6 +87,10 @@ export function createStaticHandler(
 
 			const hasSlash = urlPath.endsWith('/');
 			let pathname = urlPath;
+			// Set when the request can only be answered with the prerendered 404 page:
+			// no route matches, or a prerendered route matches a path that was not built
+			// and no on-demand route can render it instead.
+			let isNotFound = false;
 
 			if (headersMap && headersMap.length > 0) {
 				// Skip the body so this throwaway Request doesn't start consuming `req`
@@ -85,23 +104,14 @@ export function createStaticHandler(
 				// socket `close` listener that wireAbortController added, otherwise
 				// keep-alive connections accumulate listeners on every request.
 				getAbortControllerCleanup(req)?.();
-				if (routeData && routeData.prerender) {
-					// Headers are keyed by base-less route paths. Dynamic routes built with
-					// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
-					// others without (e.g. "/one"), so strip config.base and the trailing slash
-					// from both sides before comparing.
-					const baselessPathname = prependForwardSlash(
-						removeTrailingForwardSlash(app.removeBase(urlPath)),
-					);
-					const matchedRoute = headersMap.find(
-						(header) =>
-							prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === baselessPathname,
-					);
-					if (matchedRoute) {
-						for (const header of matchedRoute.headers) {
-							res.setHeader(header.key, header.value);
-						}
-					}
+				if (!routeData) {
+					isNotFound = true;
+				} else if (routeData.prerender) {
+					// Mirrors the fallback in `createAppHandler`: a lower-priority on-demand
+					// route renders unbuilt paths of prerendered pages and endpoints.
+					const hasOnDemandFallback =
+						(routeData.type === 'page' || routeData.type === 'endpoint') && !!app.match(request);
+					isNotFound = !setStaticHeaders(res, app.removeBase(urlPath)) && !hasOnDemandFallback;
 				}
 			}
 
@@ -173,6 +183,9 @@ export function createStaticHandler(
 					return;
 				}
 				// File not found, forward to the SSR handler
+				if (isNotFound) {
+					setStaticHeaders(res, '/404');
+				}
 				ssr();
 			});
 			stream.on('file', () => {
