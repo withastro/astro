@@ -30,7 +30,7 @@
     "test": "astro-scripts test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/compiler-rs": "^0.6.0",
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/runtime": "workspace:^",
     "common-ancestor-path": "^2.0.0",
