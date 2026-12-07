@@ -7,11 +7,11 @@
 
 Adds a `serverIslands.routePrefix` config option to customize the path prefix of server island requests.
 
-By default, Astro serves server islands under `/_server-islands/`. If multiple apps on the same domain use this prefix and your hosting platform routes requests by path, it cannot tell which app should handle an island request.
+By default, Astro serves server island to a URL starting with `/_server-islands/`. This means that multiple applications sharing the same domain all use this prefix. When your server or hosting platform routes requests to each application based on its path, it cannot determine which application a server island request belongs to.
 
-Give each app a unique prefix so its server island requests reach the app that rendered the page. The prefix must begin and end with `/`. Astro places it after the configured `base` path. The Netlify adapter includes the custom prefix in skew protection, and the Vercel adapter keeps server island requests out of ISR.
+You can now define a unique prefix for each application to route its server island requests. The value must begin and end with `/`. When you configure a `base` path, Astro appends it before this prefix.
 
-The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
+The following example loads the server islands of an app from URLs starting with `/app1/_internal-islands/`:
 
 ```js
 // astro.config.mjs
