@@ -3249,7 +3249,7 @@ importers:
     dependencies:
       '@valibot/to-json-schema':
         specifier: ^1.8.0
-        version: 1.8.0(valibot@1.5.0)
+        version: 1.8.0(valibot@1.6.0)
       arktype:
         specifier: ^2.2.10
         version: 2.2.10
@@ -3258,7 +3258,7 @@ importers:
         version: link:../../..
       valibot:
         specifier: ^1.5.0
-        version: 1.5.0(typescript@6.0.3)
+        version: 1.6.0(typescript@6.0.3)
 
   packages/astro/test/fixtures/debug-component:
     dependencies:
