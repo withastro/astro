@@ -44,7 +44,7 @@ export default defineConfig({
 | `avif`             | `{ quality: 50 }`           | AVIF options: `quality`, `alphaQuality`, `speed`, `threads` and `chromaSubsampling`.         |
 | `png`              |                             | PNG options: `compressionType` (`CompressionType`) and `filterType` (`FilterType`).          |
 
-`ChromaSubsampling`, `CompressionType`, `FastResizeFilter` and `FilterType` are exported from `@astrojs/image-napi`.
+You can also import the following types when you want to customize the image service behavior: `ChromaSubsampling`, `CompressionType`, `FastResizeFilter`, and `FilterType`.
 
 ## Support
 
