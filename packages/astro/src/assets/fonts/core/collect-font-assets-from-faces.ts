@@ -3,7 +3,7 @@ import { FONT_FORMATS } from '../constants.js';
 import type { FontFileIdGenerator, Hasher } from '../definitions.js';
 import type { Defaults, FontFileById, PreloadData, ResolvedFontFamily } from '../types.js';
 import { renderFontWeight } from '../utils.js';
-import type { CollectedFontForMetrics } from './optimize-fallbacks.js';
+import { type CollectedFontForMetrics, countPrintableAsciiCoverage } from './optimize-fallbacks.js';
 
 export function collectFontAssetsFromFaces({
 	fonts,
@@ -69,18 +69,24 @@ export function collectFontAssetsFromFaces({
 						subset: font.meta?.subset,
 					},
 				},
+				unicodeRange: font.unicodeRange,
 			};
 			const collectedKey = hasher.hashObject(collected.data);
 			const fallbacks = family.fallbacks ?? defaults.fallbacks;
+			const existing = collectedFontsForMetricsByUniqueKey.get(collectedKey);
 			if (
 				fallbacks.length > 0 &&
 				// If the same data has already been sent for this family, we don't want to have
 				// duplicated fallbacks. Such scenario can occur with unicode ranges.
 				!collectedFontsIds.has(collectedKey) &&
-				!collectedFontsForMetricsByUniqueKey.has(collectedKey)
+				(!existing ||
+					countPrintableAsciiCoverage(font.unicodeRange) >
+						countPrintableAsciiCoverage(existing.unicodeRange))
 			) {
-				// If a family has fallbacks, we store the first url we get that may
-				// be used for the fallback generation.
+				// If a family has fallbacks, we store the first url we get that may be used for the
+				// fallback generation. The stored file is measured for the fallback metrics, so a later
+				// slice covering more Latin characters replaces it (eg. CJK fonts split by
+				// unicode range). See https://github.com/withastro/astro/issues/18979
 				collectedFontsForMetricsByUniqueKey.set(collectedKey, collected);
 			}
 
