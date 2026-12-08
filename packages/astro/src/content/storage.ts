@@ -1,4 +1,4 @@
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 
 /**
  * Describes the storage driver that keeps the entries of a build-time collection,
