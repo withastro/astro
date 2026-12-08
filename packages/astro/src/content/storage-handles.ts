@@ -1,6 +1,6 @@
 import type fsMod from 'node:fs';
 import { DEFAULT_404_COMPONENT } from '../core/constants.js';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { RouteData } from '../types/public/internal.js';
 import type { CollectionStorageHandle } from './storage.js';
