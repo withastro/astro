@@ -691,9 +691,11 @@ export const a11y: AuditRuleWithSelector[] = [
 		message: 'ARIA roles must be valid, non-abstract ARIA roles.',
 		selector: '[role]',
 		match(element) {
-			const role = element.getAttribute('role');
+			const role = element.getAttribute('role')?.trim();
 			if (!role) return true;
-			if (!ariaRoles.has(role)) return true;
+			return role
+				.split(WHITESPACE_REGEX)
+				.some((token) => roles.get(normalizeAriaRole(token))?.abstract ?? true);
 		},
 	},
 ];
