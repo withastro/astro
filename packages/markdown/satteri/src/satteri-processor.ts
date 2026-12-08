@@ -23,6 +23,7 @@ import type {
 	MarkdownHeading,
 	MarkdownRenderer,
 } from '@astrojs/internal-helpers/markdown';
+import { safeDecodeURI } from './safe-decode-uri.js';
 
 type HighlightFn = (code: string, lang: string, meta?: string) => Promise<HastNode>;
 
@@ -56,7 +57,7 @@ export function createCollectImagesPlugin(
 	return {
 		name: 'collect-images',
 		image(node, ctx) {
-			const url = node.url ? decodeURI(node.url) : undefined;
+			const url = node.url ? safeDecodeURI(node.url) : undefined;
 			if (!url) return;
 
 			const astro = ctx.data.astro;
@@ -64,7 +65,7 @@ export function createCollectImagesPlugin(
 				if (isRemoteAllowed(url, { domains, remotePatterns })) {
 					astro?.remoteImagePaths.add(url);
 				}
-			} else if (!url.startsWith('/')) {
+			} else if (!url.startsWith('/') && !/^https?:\/\//i.test(url)) {
 				astro?.localImagePaths.add(url);
 			}
 		},
@@ -186,7 +187,7 @@ export function createImageMarkerPlugin(): HastPluginDefinition {
 				const props = (node.properties ?? {}) as Record<string, unknown>;
 				const rawSrc = typeof props.src === 'string' ? props.src : undefined;
 				if (!rawSrc) return;
-				const src = decodeURI(rawSrc);
+				const src = safeDecodeURI(rawSrc);
 
 				const astro = ctx.data.astro;
 				const isLocal = astro?.localImagePaths.has(src) ?? false;
@@ -194,8 +195,8 @@ export function createImageMarkerPlugin(): HastPluginDefinition {
 				if (!isLocal && !isRemote) return;
 
 				const { src: _src, ...rest } = props;
-				const index = indexBySrc.get(rawSrc) ?? 0;
-				indexBySrc.set(rawSrc, index + 1);
+				const index = indexBySrc.get(src) ?? 0;
+				indexBySrc.set(src, index + 1);
 
 				const imageProperties: Record<string, unknown> = { ...rest, src, index };
 				if (isRemote && !('width' in props) && !('height' in props)) {

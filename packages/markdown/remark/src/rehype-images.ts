@@ -1,6 +1,7 @@
 import type { Properties, Root } from 'hast';
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
+import { safeDecodeURI } from './safe-decode-uri.js';
 
 /**
  * HAST properties to preserve on the node
@@ -26,7 +27,7 @@ export function rehypeImages() {
 			if (node.tagName !== 'img') return;
 			if (typeof node.properties?.src !== 'string') return;
 
-			const src = decodeURI(node.properties.src);
+			const src = safeDecodeURI(node.properties.src);
 			let imageProperties: Properties;
 
 			if (file.data.astro?.localImagePaths?.includes(src)) {
@@ -54,8 +55,8 @@ export function rehypeImages() {
 			}
 
 			// Initialize or increment occurrence count for this image
-			const index = imageOccurrenceMap.get(node.properties.src) || 0;
-			imageOccurrenceMap.set(node.properties.src, index + 1);
+			const index = imageOccurrenceMap.get(src) || 0;
+			imageOccurrenceMap.set(src, index + 1);
 
 			// Set a special property on the image so later Astro code knows to process this image.
 			node.properties = {

@@ -3,6 +3,7 @@ import type { Root } from 'mdast';
 import { definitions } from 'mdast-util-definitions';
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
+import { safeDecodeURI } from './safe-decode-uri.js';
 import type { AstroMarkdownOptions } from '@astrojs/internal-helpers/markdown';
 
 export function remarkCollectImages(opts: AstroMarkdownOptions['image']) {
@@ -18,11 +19,11 @@ export function remarkCollectImages(opts: AstroMarkdownOptions['image']) {
 		visit(tree, (node) => {
 			let url: string | undefined;
 			if (node.type === 'image') {
-				url = decodeURI(node.url);
+				url = safeDecodeURI(node.url);
 			} else if (node.type === 'imageReference') {
 				const imageDefinition = definition(node.identifier);
 				if (imageDefinition) {
-					url = decodeURI(imageDefinition.url);
+					url = safeDecodeURI(imageDefinition.url);
 				}
 			}
 
@@ -32,10 +33,11 @@ export function remarkCollectImages(opts: AstroMarkdownOptions['image']) {
 				if (isRemoteAllowed(url, { domains, remotePatterns })) {
 					remoteImagePaths.add(url);
 				}
-			} else if (!url.startsWith('/')) {
+			} else if (!url.startsWith('/') && !/^https?:\/\//i.test(url)) {
 				// If:
 				// + not a valid URL
 				// + AND not an absolute path
+				// + AND not an http(s) URL
 				// Then it's a local image.
 				localImagePaths.add(url);
 			}

@@ -94,6 +94,78 @@ describe('satteri markdown', () => {
 		]);
 	});
 
+	describe('image URL percent-encoding', () => {
+		const localImages = [
+			['./100%.png', './100%.png'],
+			['./a%zz.png', './a%zz.png'],
+			['./100%20%.png', './100 %.png'],
+			['./100%20%zz.png', './100 %zz.png'],
+			['./%C3.png', './%C3.png'],
+			['./x%20y.png', './x y.png'],
+			['./caf%C3%A9.png', './café.png'],
+			['./100%-%C3.png', './100%-%C3.png'],
+			['./café-%C3.png', './café-%C3.png'],
+			['./caf%C3%A9%C3.png', './café%C3.png'],
+		];
+
+		for (const [url, path] of localImages) {
+			it(`collects and marks the local image \`${url}\``, async () => {
+				const processor = await createSatteriMarkdownProcessor();
+				const { code, metadata } = await processor.render(`![alt](${url})`);
+				assert.deepEqual(metadata.localImagePaths, [path]);
+				assert.ok(code.includes('<img __ASTRO_IMAGE_='));
+				assert.ok(code.includes(`&quot;src&quot;:&quot;${path}&quot;`));
+			});
+		}
+
+		it('numbers spellings of one decoded path together', async () => {
+			const processor = await createSatteriMarkdownProcessor();
+			const { code, metadata } = await processor.render(
+				'![first](./a%zz.png) ![second](./a%25zz.png)',
+			);
+			assert.deepEqual(metadata.localImagePaths, ['./a%zz.png']);
+			const markers = Array.from(code.matchAll(/__ASTRO_IMAGE_="([^"]*)"/g), ([, marker]) =>
+				JSON.parse(marker.replaceAll('&quot;', '"')),
+			);
+			assert.deepEqual(
+				markers.map(({ alt, index }) => ({ alt, index })),
+				[
+					{ alt: 'first', index: 0 },
+					{ alt: 'second', index: 1 },
+				],
+			);
+		});
+
+		it('does not treat an unparseable http(s) URL as a local image', async () => {
+			const processor = await createSatteriMarkdownProcessor();
+			const { code, metadata } = await processor.render('![bad](https://exam%ple.com/a.png)');
+			assert.deepEqual(metadata.localImagePaths, []);
+			assert.deepEqual(metadata.remoteImagePaths, []);
+			assert.match(code, /<img src="https:\/\/exam%ple\.com\/a\.png" alt="bad">/);
+		});
+
+		it('collects and marks an allowed remote image with a literal `%`', async () => {
+			const processor = await createSatteriMarkdownProcessor({
+				image: { domains: ['example.com'] },
+			});
+			const { code, metadata } = await processor.render('![alt](https://example.com/100%.png)');
+			assert.deepEqual(metadata.remoteImagePaths, ['https://example.com/100%.png']);
+			assert.ok(code.includes('&quot;src&quot;:&quot;https://example.com/100%.png&quot;'));
+		});
+
+		it('leaves a disallowed remote image with a literal `%` as a plain `<img>`', async () => {
+			const processor = await createSatteriMarkdownProcessor({
+				image: { domains: ['example.com'] },
+			});
+			const { code, metadata } = await processor.render(
+				'![alt](https://other.org/badge-100%-green.svg)',
+			);
+			assert.deepEqual(metadata.localImagePaths, []);
+			assert.deepEqual(metadata.remoteImagePaths, []);
+			assert.match(code, /<img src="https:\/\/other\.org\/badge-100%25-green\.svg" alt="alt">/);
+		});
+	});
+
 	it('resets heading slugs across multiple renders when `satteriHeadingIdsPlugin()` is reused', async () => {
 		const plugin = satteriHeadingIdsPlugin();
 		const processor = await createSatteriMarkdownProcessor({

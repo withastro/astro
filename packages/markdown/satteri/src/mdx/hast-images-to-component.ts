@@ -5,6 +5,7 @@ import {
 	type MdxJsxAttributeNode,
 } from 'satteri';
 import { ASTRO_IMAGE_ELEMENT } from '@astrojs/internal-helpers/mdx';
+import { safeDecodeURI } from '../safe-decode-uri.js';
 import { makeJsxAttr, makeJsxExprAttr } from './jsx-utils.js';
 
 export interface ImageImportInfo {
@@ -23,7 +24,7 @@ export function createImageToComponentPlugin(
 				const src = node.properties?.src;
 				if (typeof src !== 'string') return;
 
-				const decodedSrc = decodeURI(src);
+				const decodedSrc = safeDecodeURI(src);
 				const astro = ctx.data.astro;
 				const isLocal = astro?.localImagePaths.has(decodedSrc) ?? false;
 				const isRemote = astro?.remoteImagePaths.has(decodedSrc) ?? false;
