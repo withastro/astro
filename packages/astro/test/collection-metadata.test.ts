@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
+import type { BuildDoneCollections } from '../dist/types/public/integrations.js';
 import testAdapter from './test-adapter.ts';
 import { type App, type Fixture, loadFixture } from './test-utils.ts';
 
@@ -69,20 +70,37 @@ describe('Collection metadata', () => {
 
 for (const collectionStorage of ['single-file', 'chunked'] as const) {
 	describe(`Collections in astro:build:done, with a ${collectionStorage} data store`, () => {
+		let metadata: any[];
+		let docs: any[];
+		let docsWithContent: any[];
+		let products: any[];
+
 		before(async () => {
 			const fixture = await loadFixture({
 				root: './fixtures/collection-metadata/',
 				adapter: testAdapter(),
 				outDir: `./dist/collection-metadata-build-done-${collectionStorage}/`,
 				experimental: { collectionMetadata: true, collectionStorage },
+				integrations: [
+					{
+						name: 'read-collections',
+						hooks: {
+							'astro:build:done': async ({ collections }) => {
+								const changed = await collections.entries!('docs', { content: false });
+								changed[0].data.title = 'Changed by an integration';
+								metadata = collections.metadata!;
+								docs = await collections.entries!('docs', { content: false });
+								docsWithContent = await collections.entries!('docs');
+								products = await collections.entries!('products');
+							},
+						},
+					},
+				],
 			});
 			await fixture.build({ force: true });
 		});
 
 		it('passes the metadata and entries of build-time collections', () => {
-			const { metadata, docs, docsWithContent, products } = (globalThis as any)
-				.buildDoneCollections;
-
 			assert.deepEqual(
 				metadata.map(({ name }: { name: string }) => name),
 				['docs', 'guides', 'notes', 'authors'],
@@ -91,7 +109,7 @@ for (const collectionStorage of ['single-file', 'chunked'] as const) {
 				docs.map(({ id }: { id: string }) => id),
 				['intro'],
 			);
-			// Each call returns new objects, so the change the fixture's integration made isn't seen
+			// Each call returns new objects, so the change the integration made isn't seen
 			assert.notEqual(docs[0].data.title, 'Changed by an integration');
 			assert.equal('body' in docs[0], false);
 			assert.equal('rendered' in docs[0], false);
@@ -156,6 +174,7 @@ describe('Collection metadata in Markdown plugins without the flag', () => {
 
 describe('Collection metadata without the flag', () => {
 	let app: App;
+	let buildDoneCollections: BuildDoneCollections | undefined;
 
 	before(async () => {
 		const fixture = await loadFixture({
@@ -163,13 +182,25 @@ describe('Collection metadata without the flag', () => {
 			adapter: testAdapter(),
 			outDir: './dist/collection-metadata-disabled/',
 			experimental: { collectionMetadata: false },
+			integrations: [
+				{
+					name: 'read-collections',
+					hooks: {
+						'astro:build:done': ({ collections }) => {
+							buildDoneCollections = collections;
+						},
+					},
+				},
+			],
 		});
 		await fixture.build({});
 		app = await fixture.loadTestAdapterApp();
 	});
 
 	it('passes no collections to astro:build:done', () => {
-		assert.equal((globalThis as any).buildDoneCollections, undefined);
+		assert.ok(buildDoneCollections);
+		assert.equal(buildDoneCollections.metadata, undefined);
+		assert.equal(buildDoneCollections.entries, undefined);
 	});
 
 	it('throws from getCollectionsMetadata()', async () => {
