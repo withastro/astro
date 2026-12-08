@@ -14,6 +14,9 @@ export type ReactIntegrationOptions = Pick<
 	experimentalReactChildren?: boolean;
 	/**
 	 * Disable streaming in React components
+	 *
+	 * With this option, `useActionState()` state is not restored: after a form is submitted
+	 * without JavaScript, the island shows its initial state.
 	 */
 	experimentalDisableStreaming?: boolean;
 };
