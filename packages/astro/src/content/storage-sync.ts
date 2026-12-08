@@ -3,7 +3,7 @@ import type fsMod from 'node:fs';
 import type { RunnableDevEnvironment, ViteDevServer } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../core/constants.js';
 import { importEntrypoint } from '../core/entrypoint.js';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { STORED_COLLECTIONS_FILE } from './consts.js';
 import type { DataEntry } from './data-store.js';
 import {
