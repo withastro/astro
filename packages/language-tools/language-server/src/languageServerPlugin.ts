@@ -39,9 +39,21 @@ export function getLanguageServicePlugins(
 	collectionConfig: CollectionConfig,
 	initializeParams?: InitializeParams,
 ) {
+	const excludeStyleLanguages: unknown =
+		initializeParams?.initializationOptions?.excludeStyleLanguages;
+	const selectStyleLanguages = (languages: string[]) =>
+		Array.isArray(excludeStyleLanguages)
+			? languages.filter((lang) => !excludeStyleLanguages.includes(lang))
+			: languages;
+
 	const LanguageServicePlugins = [
 		createHtmlService(),
-		createCssService(),
+		// The selectors before filtering are the defaults of `volar-service-css`
+		createCssService({
+			cssDocumentSelector: selectStyleLanguages(['css']),
+			scssDocumentSelector: selectStyleLanguages(['scss']),
+			lessDocumentSelector: selectStyleLanguages(['less']),
+		}),
 		createEmmetService(),
 		...createTypeScriptServices(ts, {
 			disableAutoImportCache: initializeParams?.initializationOptions?.disableAutoImportCache,

@@ -8,66 +8,67 @@ import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
 import { fixtureDir } from './test-utils.ts';
 
-let serverHandle: LanguageServerHandle | undefined;
-let initializeResult: protocol.InitializeResult | undefined;
-
 export type LanguageServer = {
 	handle: LanguageServerHandle;
 	initializeResult: protocol.InitializeResult;
 	openFakeDocument: (content: string, languageId: string) => Promise<TextDocument>;
 };
 
-export async function getLanguageServer(): Promise<LanguageServer> {
-	if (!serverHandle) {
-		serverHandle = startLanguageServer(
-			path.resolve('./bin/nodeServer.js'),
-			fileURLToPath(new URL('./fixture', import.meta.url)),
-		);
+let languageServer: Promise<LanguageServer> | undefined;
 
-		initializeResult = await serverHandle.initialize(
-			URI.file(fileURLToPath(new URL('./fixture', import.meta.url))).toString(),
-			{
-				typescript: {
-					tsdk: path.join(
-						path.dirname(fileURLToPath(import.meta.url)),
-						'../',
-						'node_modules',
-						'typescript',
-						'lib',
-					),
-				},
-				contentIntellisense: true,
-			},
-			{
-				textDocument: {
-					codeAction: {
-						codeActionLiteralSupport: {
-							codeActionKind: { valueSet: ['source.organizeImports', 'quickfix'] },
-						},
-						dataSupport: true,
-						resolveSupport: { properties: ['edit'] },
-					},
-					definition: {
-						linkSupport: true,
-					},
-				},
-				workspace: {
-					// Needed for tests that use didChangeWatchedFiles
-					didChangeWatchedFiles: {},
-					configuration: true,
-				},
-			},
-		);
-		// Ensure that our first test does not suffer from a TypeScript overhead
-		await serverHandle.sendCompletionRequest(
-			'file://doesnt-exists',
-			protocol.Position.create(0, 0),
-		);
-	}
+export function getLanguageServer(): Promise<LanguageServer> {
+	languageServer ??= createLanguageServer({ contentIntellisense: true });
+	return languageServer;
+}
 
-	if (!initializeResult || !serverHandle) {
-		throw new Error('Server not initialized');
-	}
+/**
+ * Starts a language server that is separate from the shared one of `getLanguageServer`.
+ * The caller must stop it.
+ */
+export async function createLanguageServer(
+	initializationOptions: Record<string, unknown>,
+): Promise<LanguageServer> {
+	const serverHandle = startLanguageServer(
+		path.resolve('./bin/nodeServer.js'),
+		fileURLToPath(new URL('./fixture', import.meta.url)),
+	);
+
+	const initializeResult = await serverHandle.initialize(
+		URI.file(fileURLToPath(new URL('./fixture', import.meta.url))).toString(),
+		{
+			typescript: {
+				tsdk: path.join(
+					path.dirname(fileURLToPath(import.meta.url)),
+					'../',
+					'node_modules',
+					'typescript',
+					'lib',
+				),
+			},
+			...initializationOptions,
+		},
+		{
+			textDocument: {
+				codeAction: {
+					codeActionLiteralSupport: {
+						codeActionKind: { valueSet: ['source.organizeImports', 'quickfix'] },
+					},
+					dataSupport: true,
+					resolveSupport: { properties: ['edit'] },
+				},
+				definition: {
+					linkSupport: true,
+				},
+			},
+			workspace: {
+				// Needed for tests that use didChangeWatchedFiles
+				didChangeWatchedFiles: {},
+				configuration: true,
+			},
+		},
+	);
+	// Ensure that our first test does not suffer from a TypeScript overhead
+	await serverHandle.sendCompletionRequest('file://doesnt-exists', protocol.Position.create(0, 0));
 
 	return {
 		handle: serverHandle,
@@ -80,7 +81,7 @@ export async function getLanguageServer(): Promise<LanguageServer> {
 			// Under TS6, an unresolvable pragma cascades into TS7026 errors on every
 			// intrinsic JSX element (`<div>`, `<script>`, ...).
 			const uri = URI.file(path.join(fixtureDir, `does-not-exists-${hash}-.astro`)).toString();
-			const textDocument = await serverHandle!.openInMemoryDocument(uri, languageId, content);
+			const textDocument = await serverHandle.openInMemoryDocument(uri, languageId, content);
 
 			return textDocument;
 		},
