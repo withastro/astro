@@ -103,6 +103,27 @@ test.describe('Prefetch (default)', () => {
 		expect(reqUrls).toContainEqual('/prefetch-tap');
 	});
 
+	test('data-astro-prefetch="tap" should prefetch on tap when navigator.connection is null', async ({
+		page,
+		astro,
+	}) => {
+		// Some browsers (e.g. Samsung Internet) expose `navigator.connection` as `null`
+		await page.addInitScript(() => {
+			Object.defineProperty(Navigator.prototype, 'connection', {
+				configurable: true,
+				get: () => null,
+			});
+		});
+		const pageErrors: string[] = [];
+		page.on('pageerror', (error) => pageErrors.push(error.message));
+		await page.goto(astro.resolveUrl('/'));
+		expect(reqUrls).not.toContainEqual('/prefetch-tap');
+		// Only press the mouse button so the request comes from the prefetch, not a navigation
+		await mouseDown(page, '#prefetch-tap');
+		await expectUrlPrefetched('/prefetch-tap', page);
+		expect(pageErrors).toEqual([]);
+	});
+
 	test('data-astro-prefetch="tap" should prefetch on tap when clicking a nested child element', async ({
 		page,
 		astro,

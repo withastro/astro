@@ -311,6 +311,8 @@ function isSlowConnection() {
 	if ('connection' in navigator) {
 		// Untyped Chrome-only feature: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/connection
 		const conn = navigator.connection as any;
+		// Some browsers (e.g. Samsung Internet) expose `navigator.connection` as `null`: https://github.com/withastro/astro/issues/18946
+		if (!conn) return false;
 		return conn.saveData || /2g/.test(conn.effectiveType);
 	}
 	return false;
