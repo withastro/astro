@@ -22,7 +22,13 @@ async function loadConfig(
 		loaded = ctx;
 	};
 	// The config file is only read for its digest; its exports come from the runner.
-	const environment: any = { runner: { import: async () => ({ collections }) } };
+	const environment: any = {
+		runner: {
+			import: async () => ({ collections }),
+			evaluatedModules: { getModuleByUrl: () => undefined, getModulesByFile: () => undefined },
+		},
+		moduleGraph: { getModulesByFile: () => undefined },
+	};
 
 	await reloadContentConfigObserver({ fs, settings, environment, observer, logger: defaultLogger });
 	return loaded;
