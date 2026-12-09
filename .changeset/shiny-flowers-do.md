@@ -38,9 +38,7 @@ export function docsLoader(): Loader<{ myDocs: 'docs' }> {
 
 #### Listing collections
 
-Adds experimental `getCollectionsMetadata()`, which lists the content collections of your project without loading their entries.
-
-With the new `experimental.collectionMetadata` flag, `getCollectionsMetadata()` from `astro:content` returns every build-time and live collection, with its name, its type, the name of its loader, and its descriptors:
+With the new `experimental.collectionMetadata` flag, `getCollectionsMetadata()` from `astro:content` returns every build-time and live collection without loading their entries. This gives you access to its name, type, loader name, and descriptors:
 
 ```ts
 // a page injected by the same library
@@ -69,9 +67,9 @@ function isDocsCollection(collection: CollectionMetadata): collection is DocsCol
 
 #### Integration hooks
 
-Adds an experimental `astro:collections:resolved` integration hook, which receives the metadata of the build-time content collections of the project.
+With the `experimental.collectionMetadata` flag enabled, integrations have access to a new `astro:collections:resolved` hook. It receives the metadata of the build-time collections before any loader runs. This is useful, for example, to configure Markdown plugins for the collections an integration recognizes.
 
-With the `experimental.collectionMetadata` flag enabled, integrations can learn about the collections of a project before any loader runs, for example to configure Markdown plugins for the collections they recognize. The hook is called during the content sync, after `astro:config:done`:
+This hook is called during the content sync, after `astro:config:done`:
 
 - In `astro build`, on every build, before `astro:build:start`. The build hasn't loaded any module with Vite yet, except the modules your content config imports, which are loaded to read it.
 - In `astro dev`, after `astro:server:setup` and before `astro:server:start`, and again when the content config changes.
@@ -89,9 +87,7 @@ export default function myIntegration() {
 }
 ```
 
-Adds experimental access to the collections of a build in the `astro:build:done` integration hook.
-
-With the experimental `collectionMetadata` flag enabled, `astro:build:done` receives the metadata of the build-time collections, and their entries, for example to validate or post-process content after a build:
+With the experimental `collectionMetadata` flag enabled, the `astro:build:done` hook receives the metadata of the build-time collections, and their entries. For example, you can use it to validate or post-process content after a build:
 
 ```js
 export default function myIntegration() {
@@ -113,9 +109,7 @@ export default function myIntegration() {
 
 #### Markdown plugins
 
-Adds the metadata of the content collection being rendered to the data of Markdown plugins.
-
-With the experimental `collectionMetadata` flag enabled, remark, rehype and Sätteri plugins can read the collection of the entry they render from `file.data.astro.collection` (`ctx.data.astro.collection` in Sätteri), for example to change how they render the collections a library recognizes by their descriptors:
+With the experimental `collectionMetadata` flag enabled, remark, rehype and Sätteri plugins can read the collection of the entry they render from `file.data.astro.collection` (`ctx.data.astro.collection` in Sätteri). For example, this is useful when you want to change how they render the collections a library recognizes by their descriptors:
 
 ```js
 export function remarkDocs() {
@@ -126,11 +120,12 @@ export function remarkDocs() {
 }
 ```
 
-It is set for Markdown rendered by the `glob()` loader and by `renderMarkdown()` in custom loaders. It is `undefined` for Markdown outside collections.
+The collection is set when plugins process:
 
-Adds the metadata of the content collection to the data of Markdown plugins compiling MDX and `deferRender` entries.
+- Markdown rendered by the `glob()` loader, or by `renderMarkdown()` in a custom loader.
+- MDX entries, and Markdown entries loaded with `deferRender: true`.
 
-With the experimental `collectionMetadata` flag enabled, remark, rehype and Sätteri plugins can read `file.data.astro.collection` when they compile an MDX entry, or a Markdown entry loaded with `deferRender: true`. A file loaded by more than one collection is compiled once for all of them, so its collection is left `undefined`.
+It is `undefined` for Markdown outside collections. It is also `undefined` for an MDX or `deferRender` file loaded by more than one collection, because the file is compiled once for all of them.
 
 For more information on enabling and using this feature in your project, see the [experimental collection metadata docs](https://docs.astro.build/en/reference/experimental-flags/collection-metadata/).
 
