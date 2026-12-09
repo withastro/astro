@@ -113,6 +113,16 @@ export async function trackStyleHashes({
 		}
 	}
 
+	// Content collection entry styles live in `propagatedStylesMap`, not in a page's `styles`,
+	// and are inlined by the entry's `Content` component at render time.
+	for (const styles of internals.propagatedStylesMap.values()) {
+		for (const sheet of styles) {
+			if (sheet.type === 'inline') {
+				clientStyleHashes.push(await generateCspDigest(sheet.content, algorithm));
+			}
+		}
+	}
+
 	if (settings.renderers.length > 0) {
 		clientStyleHashes.push(await generateCspDigest(ISLAND_STYLES, algorithm));
 	}
