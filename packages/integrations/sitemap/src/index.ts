@@ -134,22 +134,45 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 						 */
 						if (r.pathname) {
 							if (shouldIgnoreStatus(r.pathname ?? r.pattern)) return;
+							addGeneratedPath(urls, r.generate(r.pathname));
+						}
+					};
 
-							// `finalSiteUrl` may end with a trailing slash
-							// or not because of base paths.
-							let fullPath = finalSiteUrl.pathname;
-							if (fullPath.endsWith('/')) fullPath += r.generate(r.pathname).substring(1);
-							else fullPath += r.generate(r.pathname);
+					const addGeneratedPath = (urls: string[], generatedPath: string): void => {
+						// `finalSiteUrl` may end with a trailing slash
+						// or not because of base paths.
+						let fullPath = finalSiteUrl.pathname;
+						if (fullPath.endsWith('/')) fullPath += generatedPath.substring(1);
+						else fullPath += generatedPath;
 
-							const newUrl = new URL(fullPath, finalSiteUrl).href;
+						const newUrl = new URL(fullPath, finalSiteUrl).href;
 
-							if (config.trailingSlash === 'never') {
-								urls.push(newUrl);
-							} else if (config.build.format === 'directory' && !newUrl.endsWith('/')) {
-								urls.push(newUrl + '/');
-							} else {
-								urls.push(newUrl);
-							}
+						if (config.trailingSlash === 'never') {
+							urls.push(newUrl);
+						} else if (config.build.format === 'directory' && !newUrl.endsWith('/')) {
+							urls.push(newUrl + '/');
+						} else {
+							urls.push(newUrl);
+						}
+					};
+
+					/**
+					 * Adds the URLs of a dynamic i18n fallback route by reusing the params of
+					 * every built page of its source route.
+					 */
+					const addDynamicFallbackUrls = (
+						urls: string[],
+						sourceRoute: IntegrationResolvedRoute,
+						fallbackRoute: IntegrationResolvedRoute,
+					): void => {
+						for (const page of pages) {
+							const match = sourceRoute.patternRegex.exec(`/${page.pathname}`);
+							if (!match) continue;
+							const params: Record<string, string | undefined> = {};
+							sourceRoute.params.forEach((key, i) => {
+								params[key.startsWith('...') ? key.slice(3) : key] = match[i + 1];
+							});
+							addGeneratedPath(urls, fallbackRoute.generate(params));
 						}
 					};
 
@@ -161,7 +184,10 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 
 						// Include i18n fallback routes (e.g. /fr/ falling back to /en/)
 						for (const fallbackRoute of r.fallbackRoutes ?? []) {
-							addRouteUrl(urls, fallbackRoute);
+							// Built pages don't include fallback pages, and dynamic routes have no
+							// pathname, so their fallback URLs are derived from the source route's pages.
+							if (fallbackRoute.pathname) addRouteUrl(urls, fallbackRoute);
+							else addDynamicFallbackUrls(urls, r, fallbackRoute);
 						}
 
 						return urls;
