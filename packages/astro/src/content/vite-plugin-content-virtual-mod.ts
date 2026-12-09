@@ -37,6 +37,34 @@ interface AstroContentVirtualModPluginParams {
 	fs: typeof nodeFs;
 }
 
+// V8's JSON.stringify fast path aborts the process with "Zone Allocation failed"
+// on a single flat string of 2^27 two-byte characters or more (nodejs/node#66489,
+// withastro/astro#18998), so large inputs are stringified in slices.
+const STRINGIFY_SLICE_LENGTH = 2 ** 24;
+
+/**
+ * Returns the same result as `JSON.stringify(str)` for a string, without passing
+ * more than `sliceLength` characters to `JSON.stringify` at once. Slices never
+ * split a surrogate pair.
+ */
+export function stringifyLargeString(str: string, sliceLength = STRINGIFY_SLICE_LENGTH): string {
+	if (str.length <= sliceLength) {
+		return JSON.stringify(str);
+	}
+	let result = '"';
+	let start = 0;
+	while (start < str.length) {
+		let end = Math.min(start + sliceLength, str.length);
+		const lastCode = str.charCodeAt(end - 1);
+		if (end < str.length && end - 1 > start && lastCode >= 0xd800 && lastCode <= 0xdbff) {
+			end--;
+		}
+		result += JSON.stringify(str.slice(start, end)).slice(1, -1);
+		start = end;
+	}
+	return result + '"';
+}
+
 function invalidateAssetImports(viteServer: ViteDevServer, filePath: string) {
 	const timestamp = Date.now();
 	for (const environment of Object.values(viteServer.environments)) {
@@ -368,7 +396,7 @@ export function astroContentVirtualModPlugin({
 					// compared to an equivalent JavaScript literal — not just in V8
 					// (1.7× as fast), but in all major JavaScript engines.
 					return {
-						code: `export default JSON.parse(${JSON.stringify(jsonData)})`,
+						code: `export default JSON.parse(${stringifyLargeString(jsonData)})`,
 						map: { mappings: '' },
 						meta: createContentDataIncrementalMetadata(),
 					};
