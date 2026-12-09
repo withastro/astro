@@ -52,6 +52,7 @@ export function createMockResult(overrides: Partial<SSRResult> = {}): SSRResult 
 		resolve: async (s) => s,
 		response: { status: 200, statusText: 'OK', headers: new Headers() },
 		request: new Request('http://localhost/'),
+		isPrerendered: false,
 		renderers: [],
 		clientDirectives: getDefaultClientDirectives(),
 		compressHTML: false,

@@ -28,15 +28,13 @@ function render(request: Request, isPrerendered: boolean, Component: () => unkno
 		isPrerendered,
 		createAstro: () => ({ locals: {} }),
 	};
-	return (
-		renderer.renderToStaticMarkup as (
-			this: { result: unknown },
-			Component: unknown,
-			props: Record<string, unknown>,
-			slots: Record<string, unknown>,
-			metadata: Record<string, unknown>,
-		) => Promise<{ html: string }>
-	).call({ result }, Component, {}, {}, { hydrate: true });
+	return renderer.renderToStaticMarkup.call(
+		{ result },
+		Component,
+		{},
+		{},
+		{ displayName: 'Island', hydrate: 'load', astroStaticSlot: true },
+	);
 }
 
 describe('@astrojs/solid-js-renderer: the request behind getRequestEvent()', () => {
