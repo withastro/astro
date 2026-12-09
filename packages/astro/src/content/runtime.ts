@@ -106,8 +106,7 @@ export function createGetCollectionsMetadata({
 		if (!enabled) {
 			throw new AstroError(AstroErrorData.CollectionMetadataNotEnabled);
 		}
-		// Copies, so that callers can't change the metadata returned to other callers
-		return structuredClone([...collections, ...listCollectionsMetadata(liveCollections, 'live')]);
+		return [...collections, ...listCollectionsMetadata(liveCollections, 'live')];
 	};
 }
 

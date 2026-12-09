@@ -4,9 +4,6 @@ import { getCollection, getCollectionsMetadata } from 'astro:content';
 export const prerender = false;
 
 export const GET: APIRoute = async () => {
-	const metadata = await getCollectionsMetadata();
-	// Mutating the result must not change what other callers receive
-	metadata[0].descriptors.mutated = true;
 	const docs = (await getCollectionsMetadata())
 		.filter((collection) => collection.type === 'build-time')
 		.filter((collection) => collection.descriptors.library === 'docs');
