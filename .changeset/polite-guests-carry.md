@@ -12,6 +12,8 @@ pnpm add @astrojs/collection-storage-sqlite @libsql/client
 
 ```ts
 // src/content.config.ts
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
 import { sqlite } from '@astrojs/collection-storage-sqlite';
 
 const docs = defineCollection({
