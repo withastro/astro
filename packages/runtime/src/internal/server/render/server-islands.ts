@@ -1,4 +1,5 @@
 import { encryptString, generateCspDigest } from '../../core/encryption.js';
+import { resolvePortableKey } from '../../core/portable-key.js';
 import type { SSRResult } from '../../../types.js';
 import { markHTMLString, stringifyForScript } from '../escape.js';
 import { renderChild } from './any.js';
@@ -144,6 +145,12 @@ export class ServerIslandComponent {
 		const componentExport = this.getComponentExport();
 		const serverIslandNameMap = await this.result.getServerIslandNameMap();
 		let componentId = serverIslandNameMap.get(componentPath);
+		if (!componentId) {
+			// Integrations released before the portable key format embed the build-machine
+			// absolute component path, while the map keys are root-relative.
+			const found = resolvePortableKey((key) => serverIslandNameMap.has(key), componentPath);
+			componentId = found === undefined ? undefined : serverIslandNameMap.get(found);
+		}
 		if (!componentId) {
 			throw new Error(`Could not find server component name ${componentPath}`);
 		}
