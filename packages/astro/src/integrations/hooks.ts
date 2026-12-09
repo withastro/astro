@@ -713,8 +713,7 @@ export async function runHookCollectionsResolved({
 			integration,
 			hookName: 'astro:collections:resolved',
 			logger,
-			// Copies, so that an integration can't change the metadata given to the others
-			params: () => ({ collections: structuredClone(collections) }),
+			params: () => ({ collections }),
 		});
 	}
 }
