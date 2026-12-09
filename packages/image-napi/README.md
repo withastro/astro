@@ -10,7 +10,7 @@ import { defineConfig } from 'astro/config';
 import { napiImageService } from '@astrojs/image-napi';
 
 export default defineConfig({
-	image: { service: napiImageService() },
+  image: { service: napiImageService() },
 });
 ```
 
@@ -24,14 +24,14 @@ import { defineConfig } from 'astro/config';
 import { napiImageService, ChromaSubsampling, FastResizeFilter } from '@astrojs/image-napi';
 
 export default defineConfig({
-	image: {
-		service: napiImageService({
-			filter: FastResizeFilter.Mitchell,
-			jpeg: { quality: 75 },
-			webp: { lossless: true },
-			avif: { quality: 60, speed: 6, chromaSubsampling: ChromaSubsampling.Yuv420 },
-		}),
-	},
+  image: {
+    service: napiImageService({
+      filter: FastResizeFilter.Mitchell,
+      jpeg: { quality: 75 },
+      webp: { lossless: true },
+      avif: { quality: 60, speed: 6, chromaSubsampling: ChromaSubsampling.Yuv420 },
+    }),
+  },
 });
 ```
 
