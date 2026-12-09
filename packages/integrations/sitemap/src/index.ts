@@ -128,18 +128,24 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 							return new URL(fullPath, finalSiteUrl).href;
 						});
 
-					const addRouteUrl = (urls: string[], r: IntegrationResolvedRoute): void => {
+					const addRouteUrl = (
+						urls: string[],
+						r: IntegrationResolvedRoute,
+						params?: Record<string, string | undefined>,
+					): void => {
 						/**
-						 * Dynamic URLs have entries with `undefined` pathnames
+						 * Dynamic URLs have entries with `undefined` pathnames,
+						 * so they need the params of a built page
 						 */
-						if (r.pathname) {
-							if (shouldIgnoreStatus(r.pathname ?? r.pattern)) return;
+						if (r.pathname || params) {
+							const routePath = r.generate(params ?? r.pathname);
+							if (shouldIgnoreStatus(routePath)) return;
 
 							// `finalSiteUrl` may end with a trailing slash
 							// or not because of base paths.
 							let fullPath = finalSiteUrl.pathname;
-							if (fullPath.endsWith('/')) fullPath += r.generate(r.pathname).substring(1);
-							else fullPath += r.generate(r.pathname);
+							if (fullPath.endsWith('/')) fullPath += routePath.substring(1);
+							else fullPath += routePath;
 
 							const newUrl = new URL(fullPath, finalSiteUrl).href;
 
@@ -153,15 +159,36 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 						}
 					};
 
-					const routeUrls = _routes.reduce<string[]>((urls, r) => {
-						// Only expose pages, not endpoints or redirects
-						if (r.type !== 'page') return urls;
+					// Only expose pages, not endpoints or redirects
+					const pageRoutes = _routes.filter((r) => r.type === 'page');
 
+					// Params of each built page of a dynamic route, so that its i18n
+					// fallback routes (e.g. /fr/blog/[slug]) can be listed too
+					const builtParams = new Map<IntegrationResolvedRoute, Record<string, string | undefined>[]>();
+					if (pageRoutes.some((r) => r.params.length > 0 && r.fallbackRoutes?.length)) {
+						for (const { pathname } of pages) {
+							const pagePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+							const r = pageRoutes.find((route) => route.patternRegex.test(pagePath));
+							if (!r || r.params.length === 0 || !r.fallbackRoutes?.length) continue;
+							const match = r.patternRegex.exec(pagePath)!;
+							const params = Object.fromEntries(
+								r.params.map((key, i) => [key.replace(/^\.\.\./, ''), match[i + 1]]),
+							);
+							const routeParams = builtParams.get(r) ?? [];
+							routeParams.push(params);
+							builtParams.set(r, routeParams);
+						}
+					}
+
+					const routeUrls = pageRoutes.reduce<string[]>((urls, r) => {
 						addRouteUrl(urls, r);
 
 						// Include i18n fallback routes (e.g. /fr/ falling back to /en/)
 						for (const fallbackRoute of r.fallbackRoutes ?? []) {
 							addRouteUrl(urls, fallbackRoute);
+							for (const params of builtParams.get(r) ?? []) {
+								addRouteUrl(urls, fallbackRoute, params);
+							}
 						}
 
 						return urls;

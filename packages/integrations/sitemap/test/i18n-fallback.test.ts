@@ -24,4 +24,17 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/fr/'), true);
 		assert.equal(urls.includes('http://example.com/fr/about/'), true);
 	});
+
+	it('includes fallback locale pages of dynamic routes', async () => {
+		assert.equal(urls.includes('http://example.com/blog/one/'), true);
+		assert.equal(urls.includes('http://example.com/fr/blog/one/'), true);
+		assert.equal(urls.includes('http://example.com/fr/blog/two/'), true);
+	});
+
+	it('only lists pages that were built', async () => {
+		for (const url of urls) {
+			const pathname = new URL(url).pathname;
+			await assert.doesNotReject(fixture.readFile(`${pathname}index.html`), pathname);
+		}
+	});
 });
