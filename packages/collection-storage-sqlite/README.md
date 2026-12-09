@@ -1,6 +1,6 @@
 # @astrojs/collection-storage-sqlite
 
-Keeps the entries of Astro content collections in a SQLite or [libSQL](https://github.com/tursodatabase/libsql) database, such as a local file or a remote [Turso](https://turso.tech) database, instead of the data store bundled with your site.
+Keeps the entries of Astro build-time content collections in a SQLite or [libSQL](https://github.com/tursodatabase/libsql) database instead of the data store bundled with your site. The database can be a local file or a remote database, such as [Turso](https://turso.tech).
 
 This package requires the experimental `collectionStorageDrivers` flag.
 
@@ -73,5 +73,7 @@ Astro never deletes snapshots, as it can't know which ones deployed servers stil
   }
 },
 ```
+
+## Runtime support
 
 The driver only runs in Node: this package doesn't ship a web version. Runtimes without Node APIs, such as Cloudflare Workers, need a driver built for them, such as one provided by their adapter.
