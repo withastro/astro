@@ -647,11 +647,7 @@ export async function runHookBuildDone({
 				assets: new Map(
 					routes.filter((r) => r.distURL !== undefined).map((r) => [r.route, r.distURL!]),
 				),
-				// Copies the metadata, so that an integration can't change the one given to the others
-				collections: {
-					...collections,
-					metadata: collections.metadata && structuredClone(collections.metadata),
-				},
+				collections,
 			}),
 		});
 	}
