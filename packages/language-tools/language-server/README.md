@@ -14,11 +14,11 @@ The Astro language server, implement the [language server protocol](https://micr
 └── types           # Types injected into Astro files by the language server under certain conditions
 ```
 
-## Initialization options
+## Settings
 
-The server reads these options from `initializationOptions` of the LSP `initialize` request. It reads them only at start, so a change needs a server restart.
+The server asks the client for settings with the LSP `workspace/configuration` request when it needs them. It keeps each answer until the client sends `workspace/didChangeConfiguration`. Thus a change applies to the next request, with no restart.
 
-### `excludeStyleLanguages`
+### `astro.language-server.exclude-style-languages`
 
 - Type: `string[]`
 - Default: `[]`
@@ -33,15 +33,7 @@ The values are the languages that the server gives to style blocks:
 
 For an excluded language, the built-in CSS service gives no completion, hover, navigation, rename, links, colors, folding or symbols in those blocks. Emmet, formatting with Prettier and other features that do not come from the CSS service continue to work.
 
-```json
-{
-  "initializationOptions": {
-    "excludeStyleLanguages": ["scss"]
-  }
-}
-```
-
-In VS Code, use the `astro.language-server.exclude-style-languages` setting.
+A client answers the `workspace/configuration` request for the section `astro.language-server.exclude-style-languages` with the list, for example `["scss"]`. In VS Code, this is the `astro.language-server.exclude-style-languages` setting.
 
 ## Troubleshooting
 

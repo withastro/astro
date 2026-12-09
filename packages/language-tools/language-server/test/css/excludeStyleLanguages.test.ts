@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { Position } from '@volar/language-server';
 import type { DocumentSymbol } from 'vscode-languageserver-protocol';
 import type { LanguageServer } from '../server.ts';
-import { createLanguageServer, getLanguageServer } from '../server.ts';
+import { getLanguageServer } from '../server.ts';
 
 const source = `<div class="foo">x</div>
 <style lang="scss">
@@ -27,29 +27,29 @@ const at = (text: string, offset = 0) =>
 const isInScss = (line: number) =>
 	line > lineOf('<style lang="scss">') && line < lineOf('</style>');
 
+const setting = 'astro.language-server.exclude-style-languages';
+
 describe('CSS - excludeStyleLanguages', () => {
-	let excludedServer: LanguageServer;
+	let languageServer: LanguageServer;
+	let uri: string;
 
 	before(async () => {
-		excludedServer = await createLanguageServer({ excludeStyleLanguages: ['scss'] });
+		languageServer = await getLanguageServer();
+		uri = (await languageServer.openFakeDocument(source, 'astro')).uri;
 	});
 
-	after(() => {
-		excludedServer.handle.connection.dispose();
-		excludedServer.handle.process.kill();
+	after(async () => {
+		await languageServer.handle.updateConfiguration({ [setting]: undefined });
 	});
 
-	for (const [title, getServer, expectCss] of [
-		['default (empty list)', getLanguageServer, true],
-		['scss excluded', () => excludedServer, false],
+	for (const [title, excludeStyleLanguages, expectCss] of [
+		['not set', undefined, true],
+		['empty list', [], true],
+		['scss excluded', ['scss'], false],
 	] as const) {
 		describe(title, () => {
-			let languageServer: LanguageServer;
-			let uri: string;
-
 			before(async () => {
-				languageServer = await getServer();
-				uri = (await languageServer.openFakeDocument(source, 'astro')).uri;
+				await languageServer.handle.updateConfiguration({ [setting]: excludeStyleLanguages });
 			});
 
 			it(`CSS service ${expectCss ? 'serves' : 'gives nothing in'} scss blocks`, async () => {
@@ -137,4 +137,14 @@ describe('CSS - excludeStyleLanguages', () => {
 			});
 		});
 	}
+
+	it('a change applies to the next request without a restart', async () => {
+		const hasScssHover = async () =>
+			(await languageServer.handle.sendHoverRequest(uri, at('color: $c', 1))) !== null;
+
+		await languageServer.handle.updateConfiguration({ [setting]: ['scss'] });
+		assert.strictEqual(await hasScssHover(), false);
+		await languageServer.handle.updateConfiguration({ [setting]: [] });
+		assert.strictEqual(await hasScssHover(), true);
+	});
 });

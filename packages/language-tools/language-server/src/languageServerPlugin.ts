@@ -6,7 +6,6 @@ import {
 	ShowMessageNotification,
 } from '@volar/language-server/node';
 // Services
-import { create as createCssService } from 'volar-service-css';
 import { create as createEmmetService } from 'volar-service-emmet';
 import { create as createPrettierService } from 'volar-service-prettier';
 import { create as createTypeScriptTwoSlashService } from 'volar-service-typescript-twoslash-queries';
@@ -17,6 +16,7 @@ import { getSvelteLanguagePlugin } from './core/svelte.js';
 import { getVueLanguagePlugin } from './core/vue.js';
 import { getPrettierPluginPath, importPrettier } from './importPackage.js';
 import { create as createAstroService } from './plugins/astro.js';
+import { create as createCssService } from './plugins/css.js';
 import { create as createHtmlService } from './plugins/html.js';
 import { create as createTypeScriptServices } from './plugins/typescript/index.js';
 import { create as createTypeScriptAddonsService } from './plugins/typescript-addons/index.js';
@@ -39,21 +39,9 @@ export function getLanguageServicePlugins(
 	collectionConfig: CollectionConfig,
 	initializeParams?: InitializeParams,
 ) {
-	const excludeStyleLanguages: unknown =
-		initializeParams?.initializationOptions?.excludeStyleLanguages;
-	const selectStyleLanguages = (languages: string[]) =>
-		Array.isArray(excludeStyleLanguages)
-			? languages.filter((lang) => !excludeStyleLanguages.includes(lang))
-			: languages;
-
 	const LanguageServicePlugins = [
 		createHtmlService(),
-		// The selectors before filtering are the defaults of `volar-service-css`
-		createCssService({
-			cssDocumentSelector: selectStyleLanguages(['css']),
-			scssDocumentSelector: selectStyleLanguages(['scss']),
-			lessDocumentSelector: selectStyleLanguages(['less']),
-		}),
+		createCssService(),
 		createEmmetService(),
 		...createTypeScriptServices(ts, {
 			disableAutoImportCache: initializeParams?.initializationOptions?.disableAutoImportCache,

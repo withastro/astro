@@ -76,7 +76,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 		},
 		contentIntellisense: hasContentIntellisense,
 		disableAutoImportCache: shouldDisableAutoImportCache,
-		excludeStyleLanguages: runtimeConfig.get<string[]>('exclude-style-languages'),
 	} satisfies InitOptions;
 
 	const clientOptions = {
