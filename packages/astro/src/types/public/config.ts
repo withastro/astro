@@ -258,6 +258,44 @@ export interface AstroUserConfig<
 
 	/**
 	 * @docs
+	 * @kind heading
+	 * @name serverIslands
+	 * @type {object}
+	 * @version 7.5.0
+	 * @description
+	 *
+	 * Configures how Astro serves [server islands](https://docs.astro.build/en/guides/server-islands/).
+	 */
+	serverIslands?: {
+		/**
+		 * @docs
+		 * @name serverIslands.routePrefix
+		 * @type {string}
+		 * @default `'/_server-islands/'`
+		 * @description
+		 *
+		 * The URL path prefix used for server island requests. It must start and end with `/` and contain at least one path segment.
+		 *
+		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`. Set a custom prefix when your server or hosting platform routes requests by path to several apps on the same domain. A prefix unique to each app allows server island requests to reach the app that rendered the page.
+		 *
+		 * The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   serverIslands: {
+		 *     routePrefix: '/app1/_internal-islands/',
+		 *   },
+		 * });
+		 * ```
+		 */
+		routePrefix?: string;
+	};
+
+	/**
+	 * @docs
 	 * @name trailingSlash
 	 * @type {('always' | 'never' | 'ignore')}
 	 * @default `'ignore'`

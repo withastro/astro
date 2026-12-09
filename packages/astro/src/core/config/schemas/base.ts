@@ -123,6 +123,20 @@ export const AstroConfigSchema = z.object({
 	site: AstroPluginOptionsSchema.shape.site,
 	compressHTML: AstroPluginOptionsSchema.shape.compressHTML,
 	base: z.string().optional().default(ASTRO_CONFIG_DEFAULTS.base),
+	serverIslands: z
+		.object({
+			routePrefix: z
+				.string()
+				.regex(
+					/^\/(?:[\w.~-]+\/)+$/,
+					'Expected a path with at least one segment, leading and trailing slashes, and only URL-unreserved characters in each segment.',
+				)
+				.refine((prefix) => !/\/\.{1,2}\//.test(prefix), 'Dot segments are not allowed.')
+				.optional()
+				.default(ASTRO_CONFIG_DEFAULTS.serverIslands.routePrefix),
+		})
+		.optional()
+		.default(ASTRO_CONFIG_DEFAULTS.serverIslands),
 	trailingSlash: AstroPluginOptionsSchema.shape.trailingSlash,
 	output: z
 		.union([z.literal('static'), z.literal('server'), z.literal('hybrid')])
