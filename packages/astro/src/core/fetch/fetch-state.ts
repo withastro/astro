@@ -504,6 +504,7 @@ export class FetchState implements AstroFetchState {
 			// SAFETY: createResult is only called after route resolution, so routeData
 			// is always set and the params getter always returns a value.
 			params: this.params!,
+			isPrerendered: routeData.prerender,
 			partial,
 			pathname: this.pathname,
 			logger: env.logsStreamErrors ? astroToRuntimeLogger(this.logger) : undefined,

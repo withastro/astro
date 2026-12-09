@@ -91,6 +91,29 @@ function extractIslandStyles(head: string, seen: Set<string>): string {
 	return out;
 }
 
+// The request the Solid request event carries.
+//
+// A prerendered route's request is synthetic: `createRequest` gives it no
+// headers, no body and no search params, and installs a getter that warns on
+// every read of `request.headers` to tell the author that headers are not
+// available there. `renderToStream` reads them unconditionally — it continues
+// an incoming W3C `traceparent` when there is one — so handing that request
+// over logged `Astro.request.headers` once for every prerendered page, for a
+// read no user code asked for and which can only ever come back empty.
+//
+// Pass a plain copy in that case: same URL (already stripped of its search by
+// Astro) and same method, with ordinary empty headers. The copy therefore
+// holds everything the synthetic request held — those headers are empty
+// either way — and `getRequestEvent()` keeps working inside islands. Astro's
+// own `Astro.request` is untouched, so an author who reads headers there
+// still gets the warning; only the runtime's internal read is quietened. A
+// real request is passed straight through.
+function requestForEvent(result: { request?: Request; isPrerendered?: boolean }): Request {
+	const request = result.request!;
+	if (!result.isPrerendered) return request;
+	return new Request(request.url, { method: request.method });
+}
+
 async function check(
 	this: RendererContext,
 	Component: any,
@@ -238,14 +261,14 @@ async function renderToStaticMarkup(
 	// server functions called directly during SSR) see the page's request.
 	// One event per page render, shared across islands. Astro's middleware
 	// locals ride along — reached through the Astro global, whose page
-	// partial the result caches per request anyway. Both are Astro's
+	// partial the result caches per request anyway. All three are Astro's
 	// extensions of the runtime types: absent when another host (e.g.
 	// `astro()` from @astrojs/vite-plugin-astro) renders without a request.
-	const request = (this.result as { request?: Request } | undefined)?.request;
-	if (request && !ctx.event) {
+	const result = this.result as { request?: Request; isPrerendered?: boolean } | undefined;
+	if (result?.request && !ctx.event) {
 		const astroGlobal = this.result.createAstro({}, null) as { locals?: Record<string, unknown> };
 		const locals = astroGlobal.locals;
-		ctx.event = { request, locals: locals ?? {} };
+		ctx.event = { request: requestForEvent(result), locals: locals ?? {} };
 	}
 	const componentHtml = await (ctx.event ? provideRequestEvent(ctx.event, doRender) : doRender());
 	if (errored) throw renderError;

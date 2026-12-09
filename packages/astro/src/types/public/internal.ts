@@ -131,6 +131,13 @@ declare module '@astrojs/vite-plugin-astro' {
 	interface SSRResultExtensions {
 		params: Params;
 		request: AstroGlobal['request'];
+		/**
+		 * Whether the route being rendered is prerendered. A prerendered route has no real
+		 * request: `createRequest` builds a synthetic one with no headers, no body and no search
+		 * params, and reading `request.headers` on it logs a warning. Renderers that hand the
+		 * request to a framework runtime need to tell the two apart.
+		 */
+		isPrerendered: RouteData['prerender'];
 		actionResult?: ReturnType<AstroGlobal['getActionResult']>;
 		cookies: AstroCookies | undefined;
 		/** @deprecated Use {@linkcode scriptDirective} instead. Holds the `default`-kind `script-src` hashes. */
