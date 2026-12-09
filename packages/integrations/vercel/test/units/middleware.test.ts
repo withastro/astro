@@ -60,4 +60,48 @@ export function onRequest(_context, next) {
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
+
+	it('inlines dynamic imports into a single edge middleware file', async () => {
+		const root = await fs.mkdtemp(join(tmpdir(), 'astro-vercel-edge-middleware-'));
+		try {
+			const astroStub = join(root, 'node_modules', 'astro');
+			await fs.mkdir(astroStub, { recursive: true });
+			await fs.writeFile(
+				join(astroStub, 'package.json'),
+				JSON.stringify({ name: 'astro', exports: { './middleware': './middleware.js' } }),
+			);
+			await fs.writeFile(
+				join(astroStub, 'middleware.js'),
+				'export function createContext() {}\nexport function trySerializeLocals() {}\n',
+			);
+
+			await fs.writeFile(join(root, 'helper.js'), "export const greeting = 'dynamic-import-ok';\n");
+			const middlewarePath = join(root, 'middleware.js');
+			await fs.writeFile(
+				middlewarePath,
+				`export async function onRequest(_context, next) {
+	const { greeting } = await import('./helper.js');
+	void greeting;
+	return next();
+}
+`,
+			);
+
+			const outPath = join(root, 'out', 'middleware.mjs');
+			const logger = new SpyLogger();
+			await generateEdgeMiddleware(
+				pathToFileURL(middlewarePath),
+				pathToFileURL(root + sep),
+				pathToFileURL(join(root, 'vercel-edge-middleware')),
+				pathToFileURL(outPath),
+				'secret',
+				logger.forkIntegrationLogger('test'),
+			);
+
+			assert.deepEqual(await fs.readdir(join(root, 'out')), ['middleware.mjs']);
+			assert.ok((await fs.readFile(outPath, 'utf-8')).includes('dynamic-import-ok'));
+		} finally {
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
 });
