@@ -1,14 +1,17 @@
 import { strict as assert } from 'node:assert';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { glob } from '../../../dist/content/loaders/glob.js';
 import { defineCollection } from '../../../dist/content/config.js';
+import { image } from '../../../dist/content/image.js';
 import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';
+import { markdownContentEntryType } from '../../../dist/vite-plugin-markdown/content-entry-type.js';
+import { defaultLogger } from '../test-utils.ts';
 import {
 	createTempDir,
 	createTestConfigObserver,
@@ -32,6 +35,62 @@ function createRenderableMarkdownEntryType() {
 
 describe('Glob Loader', () => {
 	const root = new URL('../../fixtures/content-layer/', import.meta.url);
+
+	it('reports a deleted image when the Markdown entry is cached', async (t) => {
+		const project = createTempDir();
+		t.after(() => rmSync(project, { recursive: true, force: true }));
+		writeFileSync(new URL('post.md', project), '---\ntitle: Hello\n---\n');
+		const cover = new URL('cover.jpg', project);
+		copyFileSync(new URL('../assets/600x400.jpg', import.meta.url), cover);
+		const posts = defineCollection({
+			loader: glob({ pattern: '*.md' }),
+			schema: {
+				'~standard': {
+					version: 1,
+					vendor: 'test',
+					validate: () => ({ value: { gallery: [image('./cover.jpg')] } }),
+				},
+			},
+		});
+		const layer = new ContentLayer({
+			settings: createMinimalSettings(project, { contentEntryTypes: [createMarkdownEntryType()] }),
+			store: new MutableDataStore(),
+			logger: defaultLogger,
+			contentConfigObserver: createTestConfigObserver({ posts }),
+		});
+		await layer.sync();
+		rmSync(cover);
+		await assert.rejects(layer.sync(), { name: 'ImageNotFound', message: /cover\.jpg/ });
+	});
+
+	it('reports the source line of the first invalid Markdown frontmatter field', async (t) => {
+		const project = createTempDir();
+		t.after(() => rmSync(project, { recursive: true, force: true }));
+		const file = new URL('post.md', project);
+		writeFileSync(file, '\n---\ntitle: Hello\nauthors:\n  - "display.name": 42\n---\n');
+		const posts = defineCollection({
+			loader: glob({ pattern: '*.md' }),
+			schema: {
+				'~standard': {
+					version: 1,
+					vendor: 'test',
+					validate: () => ({
+						issues: [{ message: 'Expected a name', path: ['authors', 0, { key: 'display.name' }] }],
+					}),
+				},
+			},
+		});
+		const layer = new ContentLayer({
+			settings: createMinimalSettings(project, { contentEntryTypes: [markdownContentEntryType] }),
+			store: new MutableDataStore(),
+			logger: defaultLogger,
+			contentConfigObserver: createTestConfigObserver({ posts }),
+		});
+		await assert.rejects(layer.sync(), {
+			name: 'InvalidContentEntryDataError',
+			loc: { file: fileURLToPath(file), line: 5, column: 0 },
+		});
+	});
 
 	it('loads markdown files with glob pattern', async () => {
 		const store = new MutableDataStore();
@@ -884,9 +943,9 @@ describe('Glob Loader watcher', () => {
 		);
 
 		writeFileSync(postPath, '---\ntitle: Post\n---\nUpdated');
-		watcher.emit('change', postPath);
-		watcher.emit('change', hiddenPath);
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		const [onChange] = watcher.listeners('change');
+		await onChange(postPath);
+		await onChange(hiddenPath);
 
 		const entries = store.values('blog');
 		assert.deepEqual(
@@ -938,9 +997,9 @@ describe('Glob Loader watcher', () => {
 			['blog/post'],
 		);
 
-		watcher.emit('change', docPath);
-		watcher.emit('change', nestedDocPath);
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		const [onChange] = watcher.listeners('change');
+		await onChange(docPath);
+		await onChange(nestedDocPath);
 
 		assert.deepEqual(
 			store.values('docs').map((e) => e.id),

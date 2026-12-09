@@ -18,7 +18,12 @@ function createObserver() {
 }
 
 function configSource(version: number) {
-	return `export const collections = { theme: { type: 'data', schema: { version: ${version} } } };\n`;
+	return `
+		const schema = {
+			'~standard': { version: 1, vendor: 'test', validate: () => ({ value: ${version} }) }
+		};
+		export const collections = { theme: { type: 'data', schema } };
+	`;
 }
 
 describe('reloadContentConfigObserver', () => {
@@ -62,11 +67,11 @@ describe('reloadContentConfigObserver', () => {
 		};
 
 		const first = await load();
-		assert.deepEqual(first.collections.theme.schema, { version: 1 });
+		assert.deepEqual(first.collections.theme.schema['~standard'].validate({}), { value: 1 });
 
 		nodeFs.writeFileSync(configUrl, configSource(2));
 		const second = await load();
 		assert.notEqual(second.digest, first.digest);
-		assert.deepEqual(second.collections.theme.schema, { version: 2 });
+		assert.deepEqual(second.collections.theme.schema['~standard'].validate({}), { value: 2 });
 	});
 });
