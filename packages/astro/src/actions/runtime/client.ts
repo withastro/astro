@@ -70,6 +70,16 @@ export class ActionError<_T extends ErrorInferenceObject = ErrorInferenceObject>
 
 	constructor(params: { message?: string; code: ActionErrorCode; stack?: string }) {
 		super(params.message);
+		// `Error` defines `message` as non-enumerable, so `JSON.stringify()` (used for React
+		// `useActionState()` form state) and `serializeProps()` (used for island props) drop it.
+		// Making it enumerable preserves `message` across serialization while leaving `stack` hidden.
+		// See https://github.com/withastro/astro/issues/18999
+		Object.defineProperty(this, 'message', {
+			value: this.message,
+			enumerable: true,
+			writable: true,
+			configurable: true,
+		});
 		this.code = params.code;
 		this.status = ActionError.codeToStatus(params.code);
 		if (params.stack) {

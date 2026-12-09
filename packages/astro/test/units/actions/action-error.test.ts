@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { serializeProps } from '@astrojs/runtime/_internal/server/serialize.js';
 import {
 	ActionError,
 	ActionInputError,
@@ -37,6 +38,33 @@ describe('ActionError', () => {
 	it('is an instance of Error', () => {
 		const error = new ActionError({ code: 'BAD_REQUEST' });
 		assert.ok(error instanceof Error);
+	});
+
+	it('includes message and omits stack in JSON and island props', () => {
+		const error = new ActionError({
+			code: 'BAD_REQUEST',
+			message: 'Username is already taken',
+			stack: 'secret stack',
+		});
+		const parsed = JSON.parse(JSON.stringify({ data: undefined, error })).error;
+		assert.equal(parsed.message, 'Username is already taken');
+		assert.equal(parsed.code, 'BAD_REQUEST');
+		assert.equal(parsed.status, 400);
+		assert.equal(parsed.type, 'AstroActionError');
+		assert.equal('stack' in parsed, false);
+
+		const serializedProps = JSON.parse(serializeProps({ error }));
+		assert.deepEqual(serializedProps.error[1].message, [0, 'Username is already taken']);
+		assert.equal('stack' in serializedProps.error[1], false);
+	});
+
+	it('serializes empty message when omitted', () => {
+		const error = new ActionError({ code: 'BAD_REQUEST' });
+		const parsed = JSON.parse(JSON.stringify(error));
+		assert.equal(parsed.message, '');
+
+		const serializedProps = JSON.parse(serializeProps({ error }));
+		assert.deepEqual(serializedProps.error[1].message, [0, '']);
 	});
 });
 
@@ -116,6 +144,20 @@ describe('ActionInputError', () => {
 		] as unknown as ConstructorParameters<typeof ActionInputError>[0];
 		const error = new ActionInputError(issues);
 		assert.deepEqual(error.fields, {});
+	});
+
+	it('includes message and omits stack in JSON and island props', () => {
+		const issues = [
+			{ code: 'invalid_type', message: 'Required', path: ['email'] },
+		] as unknown as ConstructorParameters<typeof ActionInputError>[0];
+		const error = new ActionInputError(issues);
+		const parsed = JSON.parse(JSON.stringify(error));
+		assert.equal(parsed.message, error.message);
+		assert.equal('stack' in parsed, false);
+
+		const serializedProps = JSON.parse(serializeProps({ error }));
+		assert.deepEqual(serializedProps.error[1].message, [0, error.message]);
+		assert.equal('stack' in serializedProps.error[1], false);
 	});
 });
 
