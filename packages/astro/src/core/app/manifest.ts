@@ -1,7 +1,8 @@
 import type { SerializedRouteData } from '../../types/astro.js';
 import type { AstroConfig, RouteData } from '../../types/public/index.js';
 import type { RoutesList } from '../../types/astro.js';
-import { decodeKey } from '../encryption.js';
+import { decodeKey } from '@astrojs/runtime/_internal/core/encryption.js';
+import { resolvePortableKey } from '@astrojs/runtime/_internal/core/portable-key.js';
 import { NOOP_MIDDLEWARE_FN } from '../middleware/noop-middleware.js';
 import type {
 	RouteInfo,
@@ -11,41 +12,7 @@ import type {
 } from './types.js';
 
 export type { SerializedRouteData } from '../../types/astro.js';
-
-/**
- * Resolves a specifier that carries a build-machine absolute path prefix to the manifest key it
- * refers to.
- *
- * Integration releases published before the portable manifest key format embed absolute
- * component paths, while the manifest stores keys relative to the project root, so an exact
- * lookup misses. This trims leading path segments from the specifier until a key matches.
- *
- * TODO(v8): remove this compatibility helper once integrations that emit `moduleId` and island
- * component paths all emit root-relative paths. See withastro/astro#18323.
- */
-export function resolvePortableKey(
-	has: (key: string) => boolean,
-	specifier: string,
-): string | undefined {
-	const normalized = specifier.replaceAll('\\', '/');
-	// Strip a Windows drive prefix such as `C:` so the walk starts at the path root.
-	const start = /^[A-Za-z]:/.test(normalized) ? 2 : 0;
-	if (normalized[start] !== '/') {
-		return undefined;
-	}
-	let candidate = normalized.slice(start);
-	while (candidate.length > 1) {
-		const slash = candidate.indexOf('/', 1);
-		if (slash === -1) {
-			return undefined;
-		}
-		candidate = candidate.slice(slash);
-		if (has(candidate)) {
-			return candidate;
-		}
-	}
-	return undefined;
-}
+export { resolvePortableKey };
 
 /**
  * Wraps `entryModules` so a lookup by an absolute specifier from an older integration falls back

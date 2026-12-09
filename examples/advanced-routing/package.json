@@ -13,8 +13,8 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.10",
-    "astro": "^7.4.6",
-    "hono": "^4.13.16"
+    "@astrojs/node": "^11.1.15",
+    "astro": "^7.4.14",
+    "hono": "^4.13.23"
   }
 }

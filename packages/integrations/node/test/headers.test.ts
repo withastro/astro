@@ -1,7 +1,14 @@
 import * as assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { before, describe, it } from 'node:test';
 import nodejs from '../dist/index.js';
-import { createRequestAndResponse, type Fixture, loadFixture } from './test-utils.ts';
+import {
+	createRequestAndResponse,
+	type Fixture,
+	loadFixture,
+	waitServerListen,
+} from './test-utils.ts';
 
 let fixture: Fixture;
 
@@ -128,8 +135,7 @@ describe('Node Adapter Headers', () => {
 			});
 		});
 
-		// TODO: needs e2e tests to check real headers
-		it('sends several chunks', async () => {
+		it('sends several chunks', async (t) => {
 			const handler = await fixture.loadNodeAdapterHandler();
 
 			const { req, res, done } = createRequestAndResponse({
@@ -143,6 +149,9 @@ describe('Node Adapter Headers', () => {
 
 			const chunks = await done;
 			assert.equal(chunks.length, 3);
+			const response = await fetchComponent(t);
+			assert.equal(response.headers.get('transfer-encoding'), 'chunked');
+			assert.equal(response.headers.get('content-length'), null);
 		});
 	});
 
@@ -156,8 +165,7 @@ describe('Node Adapter Headers', () => {
 			await fixture.build();
 		});
 
-		// TODO: needs e2e tests to check real headers
-		it('sends a single chunk', async () => {
+		it('sends a single chunk', async (t) => {
 			const handler = await fixture.loadNodeAdapterHandler();
 
 			const { req, res, done } = createRequestAndResponse({
@@ -171,9 +179,25 @@ describe('Node Adapter Headers', () => {
 
 			const chunks = await done;
 			assert.equal(chunks.length, 1);
+			const response = await fetchComponent(t);
+			assert.equal(response.headers.get('transfer-encoding'), null);
+			assert.equal(response.headers.get('content-length'), String(chunks[0].byteLength));
 		});
 	});
 });
+
+async function fetchComponent(t: import('node:test').TestContext) {
+	const handler = await fixture.loadNodeAdapterHandler();
+	const server = createServer(handler);
+	server.listen(0, '127.0.0.1');
+	await waitServerListen(server);
+	t.after(() => server[Symbol.asyncDispose]());
+	const { port } = server.address() as AddressInfo;
+	const response = await fetch(`http://127.0.0.1:${port}/astro/component-simple`);
+	assert.equal(response.status, 200);
+	assert.match(await response.text(), /<p>hello world<\/p>/);
+	return response;
+}
 
 async function runTest(url: string, expectedHeaders: Record<string, string | string[]>) {
 	const handler = await fixture.loadNodeAdapterHandler();

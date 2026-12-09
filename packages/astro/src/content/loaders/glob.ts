@@ -6,8 +6,8 @@ import colors from 'piccolore';
 import picomatch from 'picomatch';
 import { glob as tinyglobby } from 'tinyglobby';
 import type { ContentEntryRenderFunction, ContentEntryType } from '../../types/public/content.js';
-import * as AstroErrorData from '../../core/errors/errors-data.js';
-import { AstroError } from '../../core/errors/index.js';
+import * as AstroErrorData from '@astrojs/runtime/_internal/core/errors/errors-data.js';
+import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { RenderedContent } from '../data-store.js';
 import { getContentEntryIdAndSlug, posixRelative } from '../utils.js';
 import type { Loader } from './types.js';
@@ -167,10 +167,15 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 
 				const existingEntry = store.get(id);
 
-				const digest = generateDigest(contents);
 				const filePath = fileURLToPath(fileUrl);
+				const relativePath = posixRelative(fileURLToPath(config.root), filePath);
+				const digest = generateDigest(contents);
 
-				if (existingEntry && existingEntry.digest === digest && existingEntry.filePath) {
+				if (
+					existingEntry &&
+					existingEntry.digest === digest &&
+					existingEntry.filePath === relativePath
+				) {
 					if (existingEntry.deferredRender) {
 						store.addModuleImport(existingEntry.filePath);
 					}
@@ -183,8 +188,6 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 					fileToIdMap.set(filePath, id);
 					return;
 				}
-
-				const relativePath = posixRelative(fileURLToPath(config.root), filePath);
 
 				const parsedData = await parseData({
 					id,

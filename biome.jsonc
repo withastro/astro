@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.3/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "includes": [
       "**",
@@ -11,7 +11,8 @@
       "!!**/dist",
       "packages/language-tools/vscode/syntaxes/*.json",
       "!!**/.vscode-test",
-      "!!benchmark/static-projects"
+      "!!benchmark/static-projects",
+      "!!**/CHANGELOG*.md"
     ]
   },
   "vcs": {
@@ -35,7 +36,6 @@
   },
   "linter": {
     "enabled": true,
-
     "domains": {
       "test": "recommended"
     },
@@ -110,6 +110,14 @@
       "trailingCommas": "none"
     }
   },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    },
+    "formatter": {
+      "formatEmbeds": false
+    }
+  },
   "overrides": [
     {
       // Workaround to format files like npm does
@@ -180,7 +188,7 @@
       }
     },
     {
-      "includes": ["**/packages/integrations/**/*.ts"],
+      "includes": ["**/packages/integrations/**/*.ts", "**/packages/renderers/**/*.ts"],
       "linter": {
         "rules": {
           "suspicious": {

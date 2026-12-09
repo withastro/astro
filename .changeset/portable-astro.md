@@ -1,5 +1,7 @@
 ---
 'astro': minor
+'@astrojs/runtime': patch
+'@astrojs/vite-plugin-astro': patch
 ---
 
 Adds support for moving server build output to another directory or machine without rebuilding.

@@ -8,7 +8,7 @@ import {
 	AstroUserError,
 	CompilerError,
 	type ErrorWithMetadata,
-} from '../errors/index.js';
+} from '@astrojs/runtime/_internal/core/errors/index.js';
 import { padMultilineString } from '../util-runtime.js';
 import type { AstroVersionProvider, TextStyler } from '../../cli/definitions.js';
 import type { AstroConfig } from '../../types/public/index.js';
@@ -247,8 +247,8 @@ export function formatConfigErrorMessage(err: $ZodError) {
 }
 
 // a regex to match the first line of a stack trace
-const STACK_LINE_REGEXP = /^\s+at /g;
-const IRRELEVANT_STACK_REGEXP = /node_modules|astro[/\\]dist/g;
+const STACK_LINE_REGEXP = /^\s+at /;
+const IRRELEVANT_STACK_REGEXP = /node_modules|astro[/\\]dist/;
 
 function formatErrorStackTrace(
 	err: Error | ErrorWithMetadata,
