@@ -45,6 +45,62 @@ declare module 'astro:content' {
 		filter?: (entry: CollectionEntry<C>) => unknown,
 	): Promise<CollectionEntry<C>[]>;
 
+	type InferDescriptors<T> = T extends { descriptors?: infer D extends object } ? D : {};
+	// The config's descriptors override the loader's with the same key. The index signature lets
+	// code read a key on every collection, including those that don't set it.
+	type MergeDescriptors<TLoader, TConfig> = Omit<
+		InferDescriptors<TLoader>,
+		keyof InferDescriptors<TConfig>
+	> &
+		InferDescriptors<TConfig> & { [key: string]: import('astro').JSONValue | undefined };
+	type BuildTimeCollectionName = Extract<keyof DataEntryMap, string>;
+	type LiveCollectionName = Extract<keyof LiveContentConfig['collections'], string>;
+	// `Extract` keeps the collection config with a loader, out of the configs `defineCollection()` may return
+	type BuildTimeCollectionConfig<C extends BuildTimeCollectionName> = Extract<
+		ContentConfig['collections'][C],
+		{ loader: unknown }
+	>;
+	type BuildTimeCollectionMetadata = {
+		[C in BuildTimeCollectionName]: {
+			name: C;
+			type: 'build-time';
+			loader: { name: string };
+			descriptors: MergeDescriptors<
+				ExtractLoaderConfig<BuildTimeCollectionConfig<C>>,
+				BuildTimeCollectionConfig<C>
+			>;
+		};
+	}[BuildTimeCollectionName];
+	type LiveCollectionMetadata = {
+		[C in LiveCollectionName]: {
+			name: C;
+			type: 'live';
+			loader: { name: string };
+			descriptors: MergeDescriptors<
+				LiveContentConfig['collections'][C]['loader'],
+				LiveContentConfig['collections'][C]
+			>;
+		};
+	}[LiveCollectionName];
+	/**
+	 * Facts about a collection of the project, never its entries, with one variant for each
+	 * collection, and its exact `name` and `descriptors`. Pass `name` to `getCollection()` or
+	 * `getLiveCollection()`, depending on `type`. Code that runs outside the project, like
+	 * integrations and Markdown plugins, uses `AnyCollectionMetadata` from `astro` instead.
+	 */
+	export type CollectionMetadata = BuildTimeCollectionMetadata | LiveCollectionMetadata;
+	/**
+	 * The metadata of the collections that have the descriptors `D`, and optionally the type `T`.
+	 * Use it in a type guard, to narrow the result of `getCollectionsMetadata()` with `filter()`.
+	 */
+	export type CollectionMetadataWith<
+		D extends import('astro').CollectionDescriptors,
+		T extends CollectionMetadata['type'] = CollectionMetadata['type'],
+	> = import('astro').ExtractCollectionMetadata<CollectionMetadata, D, T>;
+
+	/** Returns the metadata of every collection of the project, build-time then live, without loading entries. Requires `experimental.collectionMetadata`. */
+	export function getCollectionsMetadata(): Promise<CollectionMetadata[]>;
+
 	export function getLiveCollection<C extends keyof LiveContentConfig['collections']>(
 		collection: C,
 		filter?: LiveLoaderCollectionFilterType<C>,
