@@ -56,19 +56,45 @@ export function createCollectImagesPlugin(
 ): MdastPluginDefinition {
 	const domains = image?.domains ?? [];
 	const remotePatterns = image?.remotePatterns ?? [];
+	const definitionUrls = new Map<string, string>();
+	const referencedIdentifiers = new Set<string>();
+
+	function collect(rawUrl: string | undefined, astro: SatteriAstroData | undefined) {
+		const url = rawUrl ? decodeURI(rawUrl) : undefined;
+		if (!url) return;
+
+		if (URL.canParse(url)) {
+			if (isRemoteAllowed(url, { domains, remotePatterns })) {
+				astro?.remoteImagePaths.add(url);
+			}
+		} else if (!url.startsWith('/')) {
+			astro?.localImagePaths.add(url);
+		}
+	}
+
 	return {
 		name: 'collect-images',
+		before() {
+			definitionUrls.clear();
+			referencedIdentifiers.clear();
+		},
 		image(node, ctx) {
-			const url = node.url ? decodeURI(node.url) : undefined;
-			if (!url) return;
-
-			const astro = ctx.data.astro;
-			if (URL.canParse(url)) {
-				if (isRemoteAllowed(url, { domains, remotePatterns })) {
-					astro?.remoteImagePaths.add(url);
-				}
-			} else if (!url.startsWith('/')) {
-				astro?.localImagePaths.add(url);
+			collect(node.url, ctx.data.astro);
+		},
+		imageReference(node) {
+			referencedIdentifiers.add(node.identifier);
+		},
+		definition(node) {
+			// CommonMark gives the first definition of a label precedence.
+			if (!definitionUrls.has(node.identifier)) {
+				definitionUrls.set(node.identifier, node.url);
+			}
+		},
+		// Definitions can appear after the references that use them, so
+		// reference-style images are resolved once the whole document is visited.
+		after(_root, ctx) {
+			for (const identifier of referencedIdentifiers) {
+				collect(definitionUrls.get(identifier), ctx.data.astro);
 			}
 		},
 	};
