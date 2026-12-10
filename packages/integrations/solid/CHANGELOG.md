@@ -1,5 +1,13 @@
 # @astrojs/solid-js
 
+## 8.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/solid-js-renderer@0.2.1
+  - @astrojs/internal-helpers@0.14.0
+
 ## 8.0.0
 
 ### Major Changes
