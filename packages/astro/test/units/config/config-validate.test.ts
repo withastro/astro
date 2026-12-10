@@ -21,6 +21,24 @@ describe('Config Validation', () => {
 		await assert.doesNotReject(validateConfig({}));
 	});
 
+	it('defaults the server island route prefix', async () => {
+		const config = await validateConfig({ serverIslands: {} });
+		assert.equal(config.serverIslands.routePrefix, '/_server-islands/');
+	});
+
+	it('rejects invalid server island route prefixes', async () => {
+		for (const routePrefix of [
+			'/',
+			'/islands',
+			'islands/',
+			'/app//islands/',
+			'/app/../',
+			'/app?query/',
+		]) {
+			await assert.rejects(validateConfig({ serverIslands: { routePrefix } }), z.ZodError);
+		}
+	});
+
 	it('Zod errors are returned when invalid config is used', async () => {
 		const configError = await validateConfig({ site: 42 }).catch((err) => err);
 		assert.equal(configError instanceof z.ZodError, true);
@@ -737,6 +755,14 @@ describe('Config Validation', () => {
 
 				assert.equal(configError instanceof z.ZodError, true);
 			}
+		});
+	});
+
+	describe('experimental.collectionStorageDrivers', () => {
+		it('is disabled by default', async () => {
+			const result = await validateConfig({});
+
+			assert.equal(result.experimental.collectionStorageDrivers, false);
 		});
 	});
 });
