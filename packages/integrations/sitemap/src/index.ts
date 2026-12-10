@@ -95,7 +95,7 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 				config = cfg;
 			},
 
-			'astro:build:done': async ({ dir, pages, logger }) => {
+			'astro:build:done': async ({ dir, pages, assets, logger }) => {
 				try {
 					if (!config.site) {
 						logger.warn(
@@ -158,21 +158,29 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 
 					/**
 					 * Adds the URLs of a dynamic i18n fallback route by reusing the params of
-					 * every built page of its source route.
+					 * every page built by its source route.
 					 */
 					const addDynamicFallbackUrls = (
 						urls: string[],
 						sourceRoute: IntegrationResolvedRoute,
 						fallbackRoute: IntegrationResolvedRoute,
 					): void => {
-						for (const page of pages) {
-							const match = sourceRoute.patternRegex.exec(`/${page.pathname}`);
+						// `assets` attributes output files to the route that built them. Matching
+						// all built pages instead would pick up pages of other routes that happen
+						// to match the source pattern (e.g. `/fr/` for `/[slug]`).
+						for (const file of assets.get(sourceRoute.pattern) ?? []) {
+							const pathname = decodeURI(
+								file.href.replace(dir.href, '').replace(/(?:\/?index\.html|\.html)$/, ''),
+							);
+							const match = sourceRoute.patternRegex.exec(`/${pathname}`);
 							if (!match) continue;
 							const params: Record<string, string | undefined> = {};
 							sourceRoute.params.forEach((key, i) => {
 								params[key.startsWith('...') ? key.slice(3) : key] = match[i + 1];
 							});
-							addGeneratedPath(urls, fallbackRoute.generate(params));
+							const generatedPath = fallbackRoute.generate(params);
+							if (shouldIgnoreStatus(generatedPath)) continue;
+							addGeneratedPath(urls, generatedPath);
 						}
 					};
 

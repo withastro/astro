@@ -30,4 +30,10 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/fr/blog/one/'), true);
 		assert.equal(urls.includes('http://example.com/fr/blog/two/'), true);
 	});
+
+	it('excludes fallback URLs derived from pages built by other routes', async () => {
+		assert.equal(urls.includes('http://example.com/fr/contact/'), true);
+		assert.equal(urls.includes('http://example.com/fr/fr/'), false);
+		assert.equal(urls.includes('http://example.com/fr/blog/'), false);
+	});
 });
