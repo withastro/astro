@@ -2,4 +2,4 @@
 'astro-vscode': patch
 ---
 
-Publishes the latest changes to the VS Code Marketplace and Open VSX
+Re-publishes the extension using Trusted Publishing
