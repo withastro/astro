@@ -4,6 +4,7 @@ import { writeFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import type { Rolldown } from 'vite';
 import { emitImageMetadata } from '../../../dist/assets/utils/node.js';
 
 const APNG_FIXTURE = fileURLToPath(
@@ -46,6 +47,30 @@ describe('emitImageMetadata', () => {
 			assert.equal(result.width, 1);
 			assert.equal(result.height, 1);
 			assert.equal(result.format, 'jpg');
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('passes the source path as originalFileName when emitting images', async () => {
+		const dir = join(tmpdir(), `astro-test-${Date.now()}`);
+		const jpg = join(dir, 'test.jpg');
+		const svg = join(dir, 'icon.svg');
+		await mkdir(dir, { recursive: true });
+		try {
+			await writeFile(jpg, TINY_JPEG);
+			await writeFile(
+				svg,
+				`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" data-test="${Date.now()}"></svg>`,
+			);
+			const originalFileNames: Array<string | undefined> = [];
+			const fileEmitter = (opts: Rolldown.EmittedFile) => {
+				originalFileNames.push(opts.type === 'asset' ? opts.originalFileName : undefined);
+				return `handle-${originalFileNames.length}`;
+			};
+			await emitImageMetadata(jpg, fileEmitter);
+			await emitImageMetadata(svg, fileEmitter);
+			assert.deepEqual(originalFileNames, [jpg, svg]);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

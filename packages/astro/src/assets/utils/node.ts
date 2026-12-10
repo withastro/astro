@@ -35,6 +35,7 @@ function keyFor(hash: string): SvgCacheKey {
 async function handleSvgDeduplication(
 	fileData: Buffer,
 	filename: string,
+	originalFileName: string,
 	fileEmitter: FileEmitter,
 ): Promise<string> {
 	const contentHash = await generateContentHash(fileData.buffer as ArrayBuffer);
@@ -46,6 +47,7 @@ async function handleSvgDeduplication(
 		// This ensures Rolldown knows about this handle while maintaining deduplication on disk
 		const handle = fileEmitter({
 			name: existing.filename,
+			originalFileName,
 			source: fileData,
 			type: 'asset',
 		});
@@ -54,6 +56,7 @@ async function handleSvgDeduplication(
 		// First time seeing this SVG content - emit it
 		const handle = fileEmitter({
 			name: filename,
+			originalFileName,
 			source: fileData,
 			type: 'asset',
 		});
@@ -152,17 +155,19 @@ export async function emitImageMetadata(
 	if (isBuild) {
 		const pathname = decodeURI(url.pathname);
 		const filename = path.basename(pathname, path.extname(pathname) + `.${fileMetadata.format}`);
+		const originalFileName = fileURLToPath(url);
 
 		try {
 			let handle: string;
 
 			if (fileMetadata.format === 'svg') {
 				// check if this content already exists
-				handle = await handleSvgDeduplication(fileData, filename, fileEmitter!);
+				handle = await handleSvgDeduplication(fileData, filename, originalFileName, fileEmitter!);
 			} else {
 				// Non-SVG assets: emit normally
 				handle = fileEmitter!({
 					name: filename,
+					originalFileName,
 					source: fileData,
 					type: 'asset',
 				});
