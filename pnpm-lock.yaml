@@ -7275,8 +7275,8 @@ importers:
         specifier: ^12.0.3
         version: 12.0.3
       ovsx:
-        specifier: ^1.4.0
-        version: 1.4.0(@types/node@22.20.7)(supports-color@10.2.2)
+        specifier: ^1.5.0
+        version: 1.5.0(@types/node@22.20.7)(supports-color@10.2.2)
       rolldown:
         specifier: ~1.4.0
         version: 1.4.0
@@ -15306,8 +15306,8 @@ packages:
     resolution: {integrity: sha512-wrAwOeXp1RRMFfQY8Sy7VaGVmPocaLwSFOYCGKSyo8qmJ+/yaafCl5BCA1IQZWqFSRBrKDYFeR9d/VyQzfH/jg==}
     engines: {node: '>= 6.0'}
 
-  ovsx@1.4.0:
-    resolution: {integrity: sha512-QrbKEXh9EEaDfZ8kojxtsRkJTXXdhX4zH3gweANSbonDlMF69vDjLm0cYQFQOExlVAQ+0A0F5CATawTG/iN4iw==}
+  ovsx@1.5.0:
+    resolution: {integrity: sha512-ohEnUIrsZEGpbGs3yCIKo8ltMDOLZNy+P8SOV+g4IZzpBFojm1xA3X/TMnNb/sYULOLXFraYSTY2nflat0fgmQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -25622,7 +25622,7 @@ snapshots:
 
   os-paths@4.4.0: {}
 
-  ovsx@1.4.0(@types/node@22.20.7)(supports-color@10.2.2):
+  ovsx@1.5.0(@types/node@22.20.7)(supports-color@10.2.2):
     dependencies:
       '@inquirer/prompts': 7.10.1(@types/node@22.20.7)
       '@vscode/vsce': 4.1.1(supports-color@10.2.2)

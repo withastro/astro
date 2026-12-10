@@ -159,7 +159,7 @@ jobs:
         if: steps.release.outputs.has_vscode == 'true'
         working-directory: ./packages/language-tools/vscode
         run: |
-          npx ovsx publish -p ${{ secrets.OVSX_TOKEN }} --skip-duplicate --packagePath astro-vscode.vsix
+          npx ovsx publish --trusted-publishing --skip-duplicate --packagePath astro-vscode.vsix
 
       - name: Restore root package.json and node_modules
         if: steps.release.outputs.has_vscode == 'true'
