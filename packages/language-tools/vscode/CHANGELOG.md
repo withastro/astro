@@ -1,5 +1,11 @@
 # astro-vscode
 
+## 2.17.7
+
+### Patch Changes
+
+- [#19005](https://github.com/withastro/astro/pull/19005) [`b2e06b6`](https://github.com/withastro/astro/commit/b2e06b6243cfe5c057f0d008df26ecff10b10477) Thanks [@Princesseuh](https://github.com/Princesseuh)! - Re-publishes the extension using Trusted Publishing
+
 ## 2.17.6
 
 ### Patch Changes
