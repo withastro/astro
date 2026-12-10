@@ -182,10 +182,10 @@ importers:
   examples/advanced-routing:
     dependencies:
       '@astrojs/node':
-        specifier: ^11.1.15
+        specifier: ^11.2.0
         version: link:../../packages/integrations/node
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       hono:
         specifier: ^4.13.23
@@ -194,13 +194,13 @@ importers:
   examples/basics:
     dependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/blog:
     dependencies:
       '@astrojs/mdx':
-        specifier: ^8.1.6
+        specifier: ^8.2.0
         version: link:../../packages/integrations/mdx
       '@astrojs/rss':
         specifier: ^4.0.20
@@ -209,7 +209,7 @@ importers:
         specifier: ^3.7.7
         version: link:../../packages/integrations/sitemap
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       sharp:
         specifier: ^0.35.0
@@ -218,16 +218,16 @@ importers:
   examples/component:
     devDependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/container-with-vitest:
     dependencies:
       '@astrojs/react':
-        specifier: ^7.1.9
+        specifier: ^7.1.10
         version: link:../../packages/integrations/react
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       react:
         specifier: ^19.3.1
@@ -258,25 +258,25 @@ importers:
         specifier: ^3.17.6
         version: 3.17.6
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/framework-multiple:
     dependencies:
       '@astrojs/preact':
-        specifier: ^6.1.6
+        specifier: ^6.1.7
         version: link:../../packages/integrations/preact
       '@astrojs/react':
-        specifier: ^7.1.9
+        specifier: ^7.1.10
         version: link:../../packages/integrations/react
       '@astrojs/solid-js':
-        specifier: ^8.0.0
+        specifier: ^8.0.1
         version: link:../../packages/integrations/solid
       '@astrojs/svelte':
-        specifier: ^9.1.6
+        specifier: ^9.1.7
         version: link:../../packages/integrations/svelte
       '@astrojs/vue':
-        specifier: ^7.1.6
+        specifier: ^7.1.7
         version: link:../../packages/integrations/vue
       '@solidjs/web':
         specifier: ^2.0.4
@@ -288,7 +288,7 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       preact:
         specifier: ^11.2.0
@@ -312,13 +312,13 @@ importers:
   examples/framework-preact:
     dependencies:
       '@astrojs/preact':
-        specifier: ^6.1.6
+        specifier: ^6.1.7
         version: link:../../packages/integrations/preact
       '@preact/signals':
         specifier: ^2.11.4
         version: 2.11.4(preact@11.2.0)
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       preact:
         specifier: ^11.2.0
@@ -327,7 +327,7 @@ importers:
   examples/framework-react:
     dependencies:
       '@astrojs/react':
-        specifier: ^7.1.9
+        specifier: ^7.1.10
         version: link:../../packages/integrations/react
       '@types/react':
         specifier: ^19.3.3
@@ -336,7 +336,7 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       react:
         specifier: ^19.3.1
@@ -348,13 +348,13 @@ importers:
   examples/framework-solid:
     dependencies:
       '@astrojs/solid-js':
-        specifier: ^8.0.0
+        specifier: ^8.0.1
         version: link:../../packages/integrations/solid
       '@solidjs/web':
         specifier: ^2.0.4
         version: 2.0.4(solid-js@2.0.4)
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       solid-js:
         specifier: ^2.0.4
@@ -363,10 +363,10 @@ importers:
   examples/framework-svelte:
     dependencies:
       '@astrojs/svelte':
-        specifier: ^9.1.6
+        specifier: ^9.1.7
         version: link:../../packages/integrations/svelte
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       svelte:
         specifier: ^5.60.2
@@ -375,10 +375,10 @@ importers:
   examples/framework-vue:
     dependencies:
       '@astrojs/vue':
-        specifier: ^7.1.6
+        specifier: ^7.1.7
         version: link:../../packages/integrations/vue
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       vue:
         specifier: ^3.5.47
@@ -387,40 +387,40 @@ importers:
   examples/hackernews:
     dependencies:
       '@astrojs/node':
-        specifier: ^11.1.15
+        specifier: ^11.2.0
         version: link:../../packages/integrations/node
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/integration:
     devDependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/minimal:
     dependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/portfolio:
     dependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/ssr:
     dependencies:
       '@astrojs/node':
-        specifier: ^11.1.15
+        specifier: ^11.2.0
         version: link:../../packages/integrations/node
       '@astrojs/svelte':
-        specifier: ^9.1.6
+        specifier: ^9.1.7
         version: link:../../packages/integrations/svelte
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       svelte:
         specifier: ^5.60.2
@@ -429,7 +429,7 @@ importers:
   examples/starlog:
     dependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       sass:
         specifier: ^1.108.2
@@ -444,19 +444,19 @@ importers:
         specifier: ^22.19.0
         version: 22.20.7
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/vite-plugin-astro-hono:
     dependencies:
       '@astrojs/react-renderer':
-        specifier: ^0.1.4
+        specifier: ^0.1.5
         version: link:../../packages/renderers/react
       '@astrojs/runtime':
-        specifier: ^0.1.3
+        specifier: ^0.1.4
         version: link:../../packages/runtime
       '@astrojs/vite-plugin-astro':
-        specifier: ^0.1.4
+        specifier: ^0.1.5
         version: link:../../packages/vite-plugin-astro
       '@hono/node-server':
         specifier: ^2.1.11
@@ -480,22 +480,22 @@ importers:
   examples/with-markdoc:
     dependencies:
       '@astrojs/markdoc':
-        specifier: ^2.1.6
+        specifier: ^2.1.7
         version: link:../../packages/integrations/markdoc
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
 
   examples/with-mdx:
     dependencies:
       '@astrojs/mdx':
-        specifier: ^8.1.6
+        specifier: ^8.2.0
         version: link:../../packages/integrations/mdx
       '@astrojs/preact':
-        specifier: ^6.1.6
+        specifier: ^6.1.7
         version: link:../../packages/integrations/preact
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       preact:
         specifier: ^11.2.0
@@ -504,13 +504,13 @@ importers:
   examples/with-nanostores:
     dependencies:
       '@astrojs/preact':
-        specifier: ^6.1.6
+        specifier: ^6.1.7
         version: link:../../packages/integrations/preact
       '@nanostores/preact':
         specifier: ^1.1.1
         version: 1.1.1(nanostores@1.5.5)(preact@11.2.0)
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       nanostores:
         specifier: ^1.5.5
@@ -522,7 +522,7 @@ importers:
   examples/with-tailwindcss:
     dependencies:
       '@astrojs/mdx':
-        specifier: ^8.1.6
+        specifier: ^8.2.0
         version: link:../../packages/integrations/mdx
       '@tailwindcss/vite':
         specifier: ^4.3.5
@@ -531,7 +531,7 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       canvas-confetti:
         specifier: ^1.9.4
@@ -546,7 +546,7 @@ importers:
   examples/with-vitest:
     dependencies:
       astro:
-        specifier: ^7.4.14
+        specifier: ^7.5.0
         version: link:../../packages/astro
       vitest:
         specifier: ^5.1.2
@@ -7326,10 +7326,10 @@ importers:
         version: 1.1.2(prettier@3.10.2)
     devDependencies:
       '@astrojs/language-server':
-        specifier: ^2.17.3
+        specifier: ^2.17.4
         version: link:../language-server
       '@astrojs/ts-plugin':
-        specifier: ^1.11.0
+        specifier: ^1.11.1
         version: link:../ts-plugin
       '@types/mocha':
         specifier: ^10.0.10
@@ -14047,6 +14047,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.6:
     resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}

@@ -1,5 +1,13 @@
 # @astrojs/preact
 
+## 6.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+  - @astrojs/preact-renderer@0.1.5
+
 ## 6.1.6
 
 ### Patch Changes
