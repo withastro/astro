@@ -153,7 +153,8 @@ jobs:
         if: steps.release.outputs.has_vscode == 'true'
         working-directory: ./packages/language-tools/vscode
         run: |
-          npx vsce publish -p ${{ secrets.VSCE_TOKEN }} --skip-duplicate --packagePath astro-vscode.vsix
+          # Authenticates via Marketplace Trusted Publishing (GitHub OIDC, requires `id-token: write`).
+          npx vsce publish --oidc --skip-duplicate --packagePath astro-vscode.vsix
 
       - name: Publish to OpenVSX
         if: steps.release.outputs.has_vscode == 'true'
