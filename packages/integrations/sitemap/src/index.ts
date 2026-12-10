@@ -172,7 +172,9 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 							const pathname = decodeURI(
 								file.href.replace(dir.href, '').replace(/(?:\/?index\.html|\.html)$/, ''),
 							);
-							const match = sourceRoute.patternRegex.exec(`/${pathname}`);
+							// `patternRegex` requires a trailing slash on non-root paths under `trailingSlash: 'always'`.
+							const trailing = pathname && config.trailingSlash === 'always' ? '/' : '';
+							const match = sourceRoute.patternRegex.exec(`/${pathname}${trailing}`);
 							if (!match) continue;
 							const params: Record<string, string | undefined> = {};
 							sourceRoute.params.forEach((key, i) => {

@@ -37,3 +37,23 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/fr/blog/'), false);
 	});
 });
+
+describe('i18n fallback with trailingSlash: always', () => {
+	let urls: string[];
+
+	before(async () => {
+		const fixture = await loadFixture({
+			root: './fixtures/i18n-fallback/',
+			outDir: './dist/trailing-slash-always/',
+			trailingSlash: 'always',
+		});
+		await fixture.build();
+		const data = await readXML(fixture.readFile('/sitemap-0.xml'));
+		urls = data.urlset.url.map((url: { loc: string[] }) => url.loc[0]);
+	});
+
+	it('includes fallback locale pages of dynamic routes', async () => {
+		assert.equal(urls.includes('http://example.com/fr/blog/one/'), true);
+		assert.equal(urls.includes('http://example.com/fr/blog/two/'), true);
+	});
+});
