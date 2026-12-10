@@ -1,11 +1,12 @@
 import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { fileURLToPath } from 'node:url';
 
 const storage = {
 	entrypoint: new URL('../json-driver.mjs', import.meta.url),
 	config: {
-		dir: new URL('../.astro/json-driver/', import.meta.url).pathname,
+		dir: fileURLToPath(new URL('../.astro/json-driver/', import.meta.url)),
 		secretEnv: 'JSON_DRIVER_SECRET',
 		expectedSecret: 'json-driver-secret',
 	},

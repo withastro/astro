@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/collection-storage-sqlite",
   "description": "Keep Astro content collections in a SQLite or libSQL database",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "author": "withastro",
   "license": "MIT",

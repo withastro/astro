@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/image-napi",
   "description": "An Astro image service powered by @napi-rs/image",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
