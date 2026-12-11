@@ -243,9 +243,19 @@ async function renderToStaticMarkup(
 	// `astro()` from @astrojs/vite-plugin-astro) renders without a request.
 	const request = (this.result as { request?: Request } | undefined)?.request;
 	if (request && !ctx.event) {
-		const astroGlobal = this.result.createAstro({}, null) as { locals?: Record<string, unknown> };
+		const astroGlobal = this.result.createAstro({}, null) as {
+			locals?: Record<string, unknown>;
+			isPrerendered?: boolean;
+		};
 		const locals = astroGlobal.locals;
-		ctx.event = { request, locals: locals ?? {} };
+		// A prerendered page's request warns on every `headers` read, and
+		// Solid's trace context reads them on each render. Its headers are
+		// always empty, so a bare copy is equivalent without the warning.
+		// See https://github.com/withastro/astro/issues/18996
+		const eventRequest = astroGlobal.isPrerendered
+			? new Request(request.url, { method: request.method })
+			: request;
+		ctx.event = { request: eventRequest, locals: locals ?? {} };
 	}
 	const componentHtml = await (ctx.event ? provideRequestEvent(ctx.event, doRender) : doRender());
 	if (errored) throw renderError;
