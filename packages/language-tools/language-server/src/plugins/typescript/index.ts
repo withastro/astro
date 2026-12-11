@@ -33,7 +33,7 @@ export const create = (
 							}>('astro');
 
 							// Check for `false` explicitly, as the default value is `true`, but it might not be set explicitly depending on the editor
-							if (astroConfig?.updateImportsOnFileMove.enabled === false) {
+							if (astroConfig?.updateImportsOnFileMove?.enabled === false) {
 								return null;
 							}
 
