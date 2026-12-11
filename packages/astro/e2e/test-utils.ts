@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Locator, type Page, expect, test as testBase, type Browser } from '@playwright/test';
-import type { AstroLogger } from '../dist/core/logger/core.js';
+import { AstroLogger } from '../dist/core/logger/core.js';
 import {
 	type AstroInlineConfig,
 	type DevServer,
@@ -118,52 +118,22 @@ type LoggerSpyOptions = {
 	info?: LogEntry[];
 	warn?: LogEntry[];
 	error?: LogEntry[];
-	debug?: LogEntry[];
 };
 
 /**
  * Create a spy logger that captures log messages into provided arrays
  */
 export function createLoggerSpy(options: LoggerSpyOptions = {}): AstroLogger {
-	const infoLogs = options.info || [];
-	const warnLogs = options.warn || [];
-	const errorLogs = options.error || [];
-	const debugLogs = options.debug || [];
-
-	const logger = {
-		info(label: string, message: unknown) {
-			infoLogs.push({ label, message });
+	return new AstroLogger({
+		level: 'info',
+		destination: {
+			write({ level, label, message }) {
+				if (level === 'info' || level === 'warn' || level === 'error') {
+					options[level]?.push({ label: label ?? '', message });
+				}
+			},
 		},
-		warn(label: string, message: unknown) {
-			warnLogs.push({ label, message });
-		},
-		error(label: string, message: unknown) {
-			errorLogs.push({ label, message });
-		},
-		debug(label: string, ...messages: unknown[]) {
-			debugLogs.push(...messages.map((message) => ({ label, message })));
-		},
-		options: {
-			destination: { write: () => true },
-			level: 'info',
-		},
-		level: () => 'info',
-		forkIntegrationLogger(label: string) {
-			const forked = {
-				info: (message: unknown) => infoLogs.push({ label, message }),
-				warn: (message: unknown) => warnLogs.push({ label, message }),
-				error: (message: unknown) => errorLogs.push({ label, message }),
-				debug: (message: unknown) => debugLogs.push({ label, message }),
-				fork: (_newLabel: string) => {
-					return forked;
-				},
-			};
-			return forked;
-		},
-	};
-
-	// @ts-expect-error: TODO: use a real AstroLogger instance instead of this mock
-	return logger as AstroLogger;
+	});
 }
 
 /**

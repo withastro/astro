@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/preact-renderer",
   "description": "The Preact renderer of Astro components, for `astro()` from `@astrojs/vite-plugin-astro`",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -17,7 +17,7 @@
     "preact"
   ],
   "bugs": "https://github.com/withastro/astro/issues",
-  "homepage": "https://astro.build",
+  "homepage": "https://www.npmjs.com/package/@astrojs/preact-renderer",
   "exports": {
     ".": "./dist/index.js",
     "./container-renderer": "./dist/container-renderer.js",
@@ -49,7 +49,7 @@
     "@preact/preset-vite": "^2.10.6",
     "astro-scripts": "workspace:*",
     "preact": "^11.2.0",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   },
   "publishConfig": {
     "provenance": true

@@ -37,6 +37,7 @@ import { createDefaultPrerenderer } from './default-prerenderer.js';
 import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { IncrementalBuildCache } from './incremental.js';
+import { foldBundleOutputs } from './plugins/plugin-incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
 import { type BuildInternals, hasPrerenderedPages } from './internal.js';
@@ -125,6 +126,13 @@ async function generatePagesInBuildScope(
 	// Incremental build support
 	let cache: IncrementalBuildCache | null = null;
 	if (options.settings.config.experimental.incrementalBuild) {
+		foldBundleOutputs(
+			internals,
+			options.settings.config.root,
+			options.settings.renderers.flatMap((r) =>
+				typeof r.clientEntrypoint === 'string' ? [r.clientEntrypoint] : [],
+			),
+		);
 		const [configHash, lockfileHash, keyDigest] = await Promise.all([
 			computeConfigHash(options.settings.config),
 			computeLockfileHash(fileURLToPath(options.settings.config.root)),
@@ -339,6 +347,7 @@ async function generatePagesInBuildScope(
 				.map((x) => x.transforms.size)
 				.reduce((a, b) => a + b, 0);
 			const cpuCount = os.availableParallelism();
+			images.addSharedReferences(internals.sharedImageFiles);
 			const assetsCreationPipeline = await prepareAssetsGenerationEnv(options, totalCount, {
 				loadImageService: () => loadBuildImageService(builder, options.settings),
 				referencedImages: images.referencedImages,

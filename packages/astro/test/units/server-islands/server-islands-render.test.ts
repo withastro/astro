@@ -19,76 +19,19 @@ import {
 	renderTemplate,
 } from '../../../dist/runtime/server/index.js';
 import { renderComponentToString } from '@astrojs/runtime/_internal/server/render/component.js';
+import { createMockResult } from '../mocks.ts';
 
 // #region Helpers
 
-/**
- * Minimal SSRResult stub sufficient for ServerIslandComponent.
- *
- * TODO: Replace with a shared `createMockResult()` helper once
- * the unit test suite is fully migrated to TypeScript.
- */
-async function createStubResult(overrides: Partial<SSRResult> = {}): Promise<SSRResult> {
-	const key = await createKey();
-	return {
-		cancelled: false,
-		base: '/',
-		userAssetsBase: undefined,
-		styles: new Set(),
-		scripts: new Set(),
-		links: new Set(),
-		componentMetadata: new Map(),
-		inlinedScripts: new Map(),
-		createAstro() {
-			throw new Error('createAstro() not available in unit tests');
-		},
-		params: {},
-		resolve: async (s: string) => s,
-		response: { status: 200, statusText: 'OK', headers: new Headers() },
-		request: new Request('http://localhost/'),
-		renderers: [],
-		clientDirectives: new Map(),
-		compressHTML: false,
-		partial: false,
-		pathname: '/',
-		cookies: undefined,
+function createStubResult(overrides: Partial<SSRResult> = {}) {
+	return createMockResult({
 		getServerIslandNameMap: async () =>
 			new Map([
 				['src/components/Island.astro', 'Island'],
 				['src/components/BigIsland.astro', 'BigIsland'],
 			]),
-		trailingSlash: 'never',
-		key: Promise.resolve(key),
-		_metadata: {
-			hasHydrationScript: false,
-			rendererSpecificHydrationScripts: new Set<string>(),
-			hasRenderedHead: false,
-			renderedScripts: new Set<string>(),
-			hasDirectives: new Set<string>(),
-			hasRenderedServerIslandRuntime: false,
-			headInTree: false,
-			extraHead: [],
-			extraStyleHashes: [],
-			extraScriptHashes: [],
-			propagators: new Set(),
-			routeHasPropagation: false,
-			pendingSlotEvaluations: [],
-			templateDepth: 0,
-		},
-		shouldInjectCspMetaTags: false,
-		cspDestination: 'header',
-		cspAlgorithm: 'SHA-256',
-		directives: [],
-		scriptHashes: [],
-		scriptResources: [],
-		styleHashes: [],
-		styleResources: [],
-		isStrictDynamic: false,
-		scriptDirective: { resources: [], hashes: [], strictDynamic: false },
-		styleDirective: { resources: [], hashes: [] },
-		internalFetchHeaders: {},
 		...overrides,
-	};
+	});
 }
 
 /** Collect all chunks written to a destination into a single string. */
@@ -193,7 +136,7 @@ describe('ServerIslandComponent', () => {
 	// #region getIslandContent()
 	describe('getIslandContent()', () => {
 		it('omits props from the URL when no user props are provided', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			// Matches `p=` with nothing after it before the next param or quote,
@@ -204,7 +147,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('includes encrypted props in the URL when user props are provided', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const props = islandProps({ message: 'hello' });
 			const component = new ServerIslandComponent(result, props, {}, 'Island');
 			const content = await component.getIslandContent();
@@ -213,7 +156,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('produces different ciphertexts on each call (IV randomness)', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const propsA = islandProps({ value: 'test' });
 			const propsB = islandProps({ value: 'test' });
 			const compA = new ServerIslandComponent(result, propsA, {}, 'Island');
@@ -227,7 +170,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('uses a GET request for small payloads (under 2048 chars)', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			// A small payload should use a plain fetch() GET call (no method: 'POST')
@@ -236,7 +179,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('uses a POST request for large payloads (over 2048 chars)', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			// Create a large prop value to push past the 2048 character URL limit
 			const largeValue = 'x'.repeat(2048);
 			const props = islandProps({ data: largeValue });
@@ -250,7 +193,7 @@ describe('ServerIslandComponent', () => {
 			['POST', islandProps({ data: 'x'.repeat(2048) })],
 		] as const) {
 			it(`does not throw when the ${label} island fetch rejects`, async () => {
-				const result = await createStubResult();
+				const result = createStubResult();
 				const component = new ServerIslandComponent(result, props, {}, 'Island');
 				const content = await component.getIslandContent();
 				let fetchCalls = 0;
@@ -263,7 +206,7 @@ describe('ServerIslandComponent', () => {
 		}
 
 		it('builds the island URL from base + componentId', async () => {
-			const result = await createStubResult({ base: '/app' });
+			const result = createStubResult({ base: '/app' });
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			assert.ok(
@@ -273,7 +216,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('escapes the island URL for script and attribute contexts', async () => {
-			const result = await createStubResult({ base: '/"</script><script>test</script>' });
+			const result = createStubResult({ base: '/"</script><script>test</script>' });
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			const preload = String(result._metadata.extraHead[0]);
@@ -285,7 +228,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('appends a trailing slash when trailingSlash is "always"', async () => {
-			const result = await createStubResult({ trailingSlash: 'always' });
+			const result = createStubResult({ trailingSlash: 'always' });
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			assert.ok(
@@ -295,7 +238,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('does not append a trailing slash when trailingSlash is "never"', async () => {
-			const result = await createStubResult({ trailingSlash: 'never' });
+			const result = createStubResult({ trailingSlash: 'never' });
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const content = await component.getIslandContent();
 			assert.ok(
@@ -306,7 +249,7 @@ describe('ServerIslandComponent', () => {
 
 		it('the encrypted componentExport round-trips correctly', async () => {
 			const key = await createKey();
-			const result = await createStubResult({ key: Promise.resolve(key) });
+			const result = createStubResult({ key: Promise.resolve(key) });
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			await component.getIslandContent();
 			// Extract the encrypted export value embedded in the generated script
@@ -321,7 +264,7 @@ describe('ServerIslandComponent', () => {
 
 		it('removes internal server: props before encrypting user props', async () => {
 			const key = await createKey();
-			const result = await createStubResult({ key: Promise.resolve(key) });
+			const result = createStubResult({ key: Promise.resolve(key) });
 			const props = islandProps({ userProp: 'visible' });
 			const component = new ServerIslandComponent(result, props, {}, 'Island');
 			await component.getIslandContent();
@@ -341,8 +284,23 @@ describe('ServerIslandComponent', () => {
 			assert.ok('userProp' in component.props, 'user prop should still be present');
 		});
 
+		it('resolves the island name from a root-relative key for an absolute path', async () => {
+			const result = await createStubResult({
+				getServerIslandNameMap: async () => new Map([['/src/components/Island.astro', 'Island']]),
+			});
+			const props = islandProps({
+				'server:component-path': '/build/project/src/components/Island.astro',
+			});
+			const component = new ServerIslandComponent(result, props, {}, 'Island');
+			const content = await component.getIslandContent();
+			assert.ok(
+				content.includes('/_server-islands/Island'),
+				`island URL should use the resolved name, got: ${content}`,
+			);
+		});
+
 		it('throws when the component path is not in serverIslandNameMap', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const props = islandProps({ 'server:component-path': 'src/components/Unknown.astro' });
 			const component = new ServerIslandComponent(result, props, {}, 'Unknown');
 			await assert.rejects(
@@ -356,7 +314,7 @@ describe('ServerIslandComponent', () => {
 	// #region init()
 	describe('init()', () => {
 		it('records CSP script hashes once when called repeatedly', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			await component.init();
 			await component.init();
@@ -368,7 +326,7 @@ describe('ServerIslandComponent', () => {
 	// #region render()
 	describe('render()', () => {
 		it('emits the server-island-start HTML comment marker', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const dest = createDestination();
 			await component.render(dest.destination);
@@ -380,7 +338,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('emits a <script data-island-id> tag', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const dest = createDestination();
 			await component.render(dest.destination);
@@ -392,7 +350,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('renders fallback slot content inline', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			// The fallback slot is a function that returns a renderable value
 			const fallbackSlot: ComponentSlotValue = () => renderTemplate`Loading...`;
 			const component = new ServerIslandComponent(
@@ -411,7 +369,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('does not render non-fallback slot content inline', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			// A non-fallback slot called "content" — its HTML should NOT appear directly in render()
 			// output; instead it is encrypted and sent to the island endpoint.
 			const contentSlot: ComponentSlotValue = () =>
@@ -432,7 +390,7 @@ describe('ServerIslandComponent', () => {
 		});
 
 		it('places the server-island-start marker before the island script tag', async () => {
-			const result = await createStubResult();
+			const result = createStubResult();
 			const component = new ServerIslandComponent(result, islandProps(), {}, 'Island');
 			const dest = createDestination();
 			await component.render(dest.destination);
@@ -480,7 +438,7 @@ describe('renderComponentToString() with a server island', () => {
 		// Models an MDX island inside an Astro component slot on a propagation
 		// route (#18156): the enclosing slot pre-render is queued in
 		// `pendingSlotEvaluations` and is itself awaiting the island render.
-		const result = await createStubResult();
+		const result = createStubResult();
 		result._metadata.routeHasPropagation = true;
 		const enclosingSlot = Promise.resolve().then(() =>
 			renderComponentToString(result, 'Island', Island, islandProps()),
@@ -492,7 +450,7 @@ describe('renderComponentToString() with a server island', () => {
 	});
 
 	it('collects head content from propagating components inside the island slots', async () => {
-		const result = await createStubResult();
+		const result = createStubResult();
 		result._metadata.routeHasPropagation = true;
 		const slots = {
 			default: () => renderTemplate`${renderComponent(result, 'StyledContent', StyledContent, {})}`,
@@ -510,7 +468,7 @@ describe('renderComponentToString() with a server island', () => {
 	});
 
 	it('initializes each island once, producing one set of CSP script hashes per island', async () => {
-		const result = await createStubResult();
+		const result = createStubResult();
 		await renderComponentToString(result, 'Island', Island, islandProps());
 		assert.equal(result._metadata.extraScriptHashes.length, 2);
 

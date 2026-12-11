@@ -148,6 +148,16 @@ describe('validateForwardedHeaders', () => {
 			);
 		});
 
+		it('matches an uppercase forwarded protocol against an entry with a default port', () => {
+			const fallback = { protocol: 'http', host: 'app.example' };
+			const entry = { hostname: 'app.example', protocol: 'https' };
+			assert.deepEqual(validate([{ ...entry, port: '443' }], { protocol: 'HTTPS' }, fallback), {
+				protocol: 'https',
+			});
+			assert.deepEqual(validate([entry], { protocol: 'HTTPS' }, fallback), { protocol: 'https' });
+			assert.deepEqual(validate([{ ...entry, port: '8080' }], { protocol: 'HTTPS' }, fallback), {});
+		});
+
 		it('accepts any port in the host for an entry without a port', () => {
 			assert.deepEqual(
 				validate([{ hostname: 'a.com' }], { host: 'a.com:8080' }, { protocol: 'http' }),

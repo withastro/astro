@@ -1,4 +1,5 @@
 import { NonZeroExitError, x } from 'tinyexec';
+import { CommandExecutionError } from '../errors.js';
 import type { CommandExecutor, CommandExecutorOptions } from '../definitions.js';
 
 export class TinyexecCommandExecutor implements CommandExecutor {
@@ -26,10 +27,12 @@ export class TinyexecCommandExecutor implements CommandExecutor {
 						? `${command} ${args.map((a) => (a.includes(' ') ? `"${a}"` : a)).join(' ')}`
 						: command;
 					const message = `The command \`${fullCommand}\` exited with code ${e.exitCode}`;
-					const newError = new Error(message, e.cause ? { cause: e.cause } : undefined);
-					(newError as any).stderr = e.output?.stderr;
-					(newError as any).stdout = e.output?.stdout;
-					throw newError;
+					throw new CommandExecutionError(message, {
+						exitCode: e.exitCode,
+						cause: e.cause,
+						stderr: e.output?.stderr,
+						stdout: e.output?.stdout,
+					});
 				}
 				throw e;
 			},

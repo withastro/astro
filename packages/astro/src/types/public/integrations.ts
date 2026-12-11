@@ -1,3 +1,5 @@
+import type { DataEntry } from '../../content/data-store.js';
+import type { AnyCollectionMetadata } from '../../content/metadata.js';
 import type { AddressInfo } from 'node:net';
 import type { AstroRenderer, ClientDirectiveConfig } from '@astrojs/vite-plugin-astro';
 import type { ViteDevServer, InlineConfig } from 'vite';
@@ -9,6 +11,7 @@ import type { AdapterFeatureStability } from '../../integrations/features-valida
 import type { getToolbarServerCommunicationHelpers } from '../../integrations/hooks.js';
 import type { DeepPartial } from '../../type-utils.js';
 import type { AstroConfig } from './config.js';
+import type { CollectionStorageHandle } from '../../content/storage.js';
 import type { RefreshContentOptions } from './content.js';
 import type { InternalInjectedRoute, RouteData } from './internal.js';
 import type { DevToolbarAppEntry } from './toolbar.js';
@@ -397,6 +400,24 @@ export type HookParameters<
 	Fn = AstroIntegration['hooks'][Hook],
 > = Fn extends (...args: any) => any ? Parameters<Fn>[0] : never;
 
+/** The content collections of a build, passed to `astro:build:done`. */
+export interface BuildDoneCollections {
+	/** The metadata of the build-time collections. Requires `experimental.collectionMetadata`. */
+	metadata?: AnyCollectionMetadata[];
+	/**
+	 * Returns the entries of a build-time collection, as the build's sync wrote them: plain data,
+	 * with references and images unresolved. With `content: false`, entries are returned without
+	 * `body` and `rendered`. Each call reads the collection from the data store, and returns new
+	 * objects. Requires `experimental.collectionMetadata`.
+	 */
+	entries?(name: string, options?: { content?: boolean }): Promise<DataEntry[]>;
+	/**
+	 * A handle for each storage descriptor the build wrote a snapshot with, to delete the
+	 * snapshots of earlier builds. Requires `experimental.collectionStorageDrivers`.
+	 */
+	storage?: CollectionStorageHandle[];
+}
+
 export interface BaseIntegrationHooks {
 	'astro:config:setup': (options: {
 		config: AstroConfig;
@@ -461,6 +482,8 @@ export interface BaseIntegrationHooks {
 		/** The resolved Vite client output directory for this build. */
 		dir: URL;
 		assets: Map<string, URL[]>;
+		/** The content collections of the build. Each field requires an experimental flag. */
+		collections: BuildDoneCollections;
 		logger: AstroIntegrationLogger;
 	}) => void | Promise<void>;
 	'astro:route:setup': (options: {
@@ -469,6 +492,20 @@ export interface BaseIntegrationHooks {
 	}) => void | Promise<void>;
 	'astro:routes:resolved': (options: {
 		routes: IntegrationResolvedRoute[];
+		logger: AstroIntegrationLogger;
+	}) => void | Promise<void>;
+	/**
+	 * Called with the metadata of the build-time collections during the content sync, after
+	 * `astro:config:done` and before any loader runs. Requires `experimental.collectionMetadata`.
+	 *
+	 * In `astro build`, it's called on every build, before `astro:build:start`: the build's Vite
+	 * pipeline hasn't loaded any module yet, except the modules `content.config.ts` imports, which
+	 * are loaded to read the content config. In `astro dev`, it's called after
+	 * `astro:server:setup` and before `astro:server:start`, and again when the content config
+	 * changes.
+	 */
+	'astro:collections:resolved': (options: {
+		collections: AnyCollectionMetadata[];
 		logger: AstroIntegrationLogger;
 	}) => void | Promise<void>;
 }

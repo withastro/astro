@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/vue-renderer",
   "description": "The Vue renderer of Astro components, for `astro()` from `@astrojs/vite-plugin-astro`",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -17,7 +17,7 @@
     "vue"
   ],
   "bugs": "https://github.com/withastro/astro/issues",
-  "homepage": "https://astro.build",
+  "homepage": "https://www.npmjs.com/package/@astrojs/vue-renderer",
   "exports": {
     ".": "./dist/index.js",
     "./container-renderer": "./dist/container-renderer.js",
@@ -42,10 +42,10 @@
   },
   "devDependencies": {
     "@astrojs/vite-plugin-astro": "workspace:*",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "astro-scripts": "workspace:*",
-    "vite": "^8.3.8",
-    "vue": "^3.5.45"
+    "vite": "^8.4.1",
+    "vue": "^3.5.47"
   },
   "publishConfig": {
     "provenance": true

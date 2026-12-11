@@ -38,9 +38,9 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.13.1
+          node-version: 26.14.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -153,20 +153,20 @@ jobs:
         if: steps.release.outputs.has_vscode == 'true'
         working-directory: ./packages/language-tools/vscode
         run: |
-          npx vsce publish -p ${{ secrets.VSCE_TOKEN }} --skip-duplicate --packagePath astro-vscode.vsix
+          npx vsce publish --oidc --skip-duplicate --packagePath astro-vscode.vsix
 
       - name: Publish to OpenVSX
         if: steps.release.outputs.has_vscode == 'true'
         working-directory: ./packages/language-tools/vscode
         run: |
-          npx ovsx publish -p ${{ secrets.OVSX_TOKEN }} --skip-duplicate --packagePath astro-vscode.vsix
-          
+          npx ovsx publish --trusted-publishing --skip-duplicate --packagePath astro-vscode.vsix
+
       - name: Restore root package.json and node_modules
         if: steps.release.outputs.has_vscode == 'true'
         run: |
           mv ./package.temp.json ./package.json
           pnpm install --frozen-lockfile
-          
+
       # Fail closed: an unverifiable marker read fails the run rather than risking a duplicate
       # announcement; a clean "no such ref" (ls-remote exit 2) is the expected case.
       - name: Check if this release was already announced

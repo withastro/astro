@@ -12,7 +12,11 @@ import { optimizeFallbacks } from '../../../../dist/assets/fonts/core/optimize-f
 import { resolveFamily } from '../../../../dist/assets/fonts/core/resolve-family.js';
 import { validateFamilyProperties } from '../../../../dist/assets/fonts/core/validate-family-properties.js';
 import { fontFileMiddleware } from '../../../../dist/assets/fonts/core/font-file-middleware.js';
-import type { SystemFallbacksProvider } from '../../../../dist/assets/fonts/definitions.js';
+import type { CollectedFontForMetrics } from '../../../../dist/assets/fonts/core/optimize-fallbacks.js';
+import type {
+	FontMetricsResolver,
+	SystemFallbacksProvider,
+} from '../../../../dist/assets/fonts/definitions.js';
 import type {
 	FontFamilyAssetsByUniqueKey,
 	ResolvedFontFamily,
@@ -1688,7 +1692,7 @@ describe('fonts core', () => {
 			);
 		});
 
-		it('skips if the last fallback does not have local fonts associated', async () => {
+		it('skips if the family is already a system font', async () => {
 			assert.equal(
 				await optimizeFallbacks({
 					family: {
@@ -1775,6 +1779,45 @@ describe('fonts core', () => {
 			]);
 		});
 
+		it('measures the latin, normal, closest-to-400 font regardless of collection order', async () => {
+			const measuredIds: Array<string> = [];
+			const recordingFontMetricsResolver: FontMetricsResolver = {
+				getMetrics: async (_name, font) => {
+					measuredIds.push(font.id);
+					return fontMetricsResolver.getMetrics();
+				},
+				generateFontFace: fontMetricsResolver.generateFontFace,
+			};
+			const collect = (
+				id: string,
+				data: CollectedFontForMetrics['data'],
+			): CollectedFontForMetrics => ({ url: '', id, data, init: undefined });
+
+			await optimizeFallbacks({
+				family,
+				fallbacks: ['sans-serif'],
+				collectedFonts: [
+					collect('cyrillic-italic', {
+						weight: 400,
+						style: 'italic',
+						meta: { subset: 'cyrillic' },
+					}),
+					collect('latin-italic', { weight: 400, style: 'italic', meta: { subset: 'latin' } }),
+					collect('cyrillic-normal', {
+						weight: 400,
+						style: 'normal',
+						meta: { subset: 'cyrillic' },
+					}),
+					collect('latin-bold', { weight: 700, style: 'normal', meta: { subset: 'latin' } }),
+					collect('latin-normal', { weight: 400, style: 'normal', meta: { subset: 'latin' } }),
+				],
+				systemFallbacksProvider,
+				fontMetricsResolver: recordingFontMetricsResolver,
+			});
+
+			assert.deepStrictEqual(measuredIds, ['latin-normal']);
+		});
+
 		describe('variant-aware fallbacks', () => {
 			const variantProvider: SystemFallbacksProvider = {
 				getLocalFonts: (_fallback, variant) => {
@@ -1794,7 +1837,8 @@ describe('fonts core', () => {
 					systemFallbacksProvider: variantProvider,
 					fontMetricsResolver,
 				});
-				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial Bold', 'sans-serif']);
+				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial', 'sans-serif']);
+				assert.equal(JSON.parse(`[${result?.css.slice(0, -1)}]`)[0].font, 'Arial Bold');
 			});
 
 			it('selects the bold list for string weight "bold"', async () => {
@@ -1807,7 +1851,8 @@ describe('fonts core', () => {
 					systemFallbacksProvider: variantProvider,
 					fontMetricsResolver,
 				});
-				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial Bold', 'sans-serif']);
+				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial', 'sans-serif']);
+				assert.equal(JSON.parse(`[${result?.css.slice(0, -1)}]`)[0].font, 'Arial Bold');
 			});
 
 			it('treats variable weight ranges as normal', async () => {
@@ -1823,7 +1868,32 @@ describe('fonts core', () => {
 				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial', 'sans-serif']);
 			});
 
-			it('unions per-variant local fonts in the prepended stack and dedupes across variants', async () => {
+			it('caps the weight of faces backed by regular local fonts so bold can be synthesized', async () => {
+				const result = await optimizeFallbacks({
+					family,
+					fallbacks: ['sans-serif'],
+					collectedFonts: [
+						{ url: '', id: '', data: { weight: '100 900', style: 'normal' }, init: undefined },
+						{ url: '', id: '', data: { weight: [200, 800], style: 'normal' }, init: undefined },
+						{ url: '', id: '', data: { weight: 600, style: 'normal' }, init: undefined },
+						{ url: '', id: '', data: { weight: '300', style: 'normal' }, init: undefined },
+					],
+					systemFallbacksProvider: variantProvider,
+					fontMetricsResolver,
+				});
+				const faces = JSON.parse(`[${result?.css.slice(0, -1)}]`);
+				assert.deepStrictEqual(
+					faces.map((face: any) => [face.font, face.properties['font-weight']]),
+					[
+						['Arial', '100 500'],
+						['Arial', '200 500'],
+						['Arial', '500'],
+						['Arial', '300'],
+					],
+				);
+			});
+
+			it('groups bold faces under the normal fallback family and skips italic faces', async () => {
 				const result = await optimizeFallbacks({
 					family,
 					fallbacks: ['sans-serif'],
@@ -1836,18 +1906,35 @@ describe('fonts core', () => {
 					systemFallbacksProvider: variantProvider,
 					fontMetricsResolver,
 				});
-				assert.deepStrictEqual(result?.fallbacks, [
-					'Test-xxx fallback: Arial',
-					'Test-xxx fallback: Arial Bold',
-					'sans-serif',
-				]);
+				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Arial', 'sans-serif']);
 				const faces = JSON.parse(`[${result?.css.slice(0, -1)}]`);
-				// One @font-face per collected font (each variant has one local font in this provider)
-				assert.equal(faces.length, 4);
-				assert.equal(faces[0].font, 'Arial');
-				assert.equal(faces[1].font, 'Arial');
-				assert.equal(faces[2].font, 'Arial Bold');
-				assert.equal(faces[3].font, 'Arial Bold');
+				assert.deepStrictEqual(
+					faces.map((face: any) => [face.name, face.font, face.properties['font-weight']]),
+					[
+						['Test-xxx fallback: Arial', 'Arial', '400'],
+						['Test-xxx fallback: Arial', 'Arial Bold', '700'],
+					],
+				);
+			});
+
+			it('skips bold faces when the bold variant only has regular local fonts', async () => {
+				const result = await optimizeFallbacks({
+					family,
+					fallbacks: ['monospace'],
+					collectedFonts: [
+						{ url: '', id: '', data: { weight: '400', style: 'normal' }, init: undefined },
+						{ url: '', id: '', data: { weight: 700, style: 'normal' }, init: undefined },
+					],
+					systemFallbacksProvider: {
+						getLocalFonts: () => ['Courier New'],
+						getMetricsForLocalFont: systemFallbacksProvider.getMetricsForLocalFont,
+					},
+					fontMetricsResolver,
+				});
+				assert.deepStrictEqual(result?.fallbacks, ['Test-xxx fallback: Courier New', 'monospace']);
+				const faces = JSON.parse(`[${result?.css.slice(0, -1)}]`);
+				assert.equal(faces.length, 1);
+				assert.equal(faces[0].properties['font-weight'], '400');
 			});
 
 			it('aborts when no variant yields any local font', async () => {
@@ -1869,7 +1956,7 @@ describe('fonts core', () => {
 					family: { name: 'Arial Bold', uniqueName: 'Arial-Bold-xxx' },
 					fallbacks: ['sans-serif'],
 					collectedFonts: [
-						{ url: '', id: '', data: { weight: '700', style: 'italic' }, init: undefined },
+						{ url: '', id: '', data: { weight: '700', style: 'normal' }, init: undefined },
 					],
 					systemFallbacksProvider: variantProvider,
 					fontMetricsResolver,
