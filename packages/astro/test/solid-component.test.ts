@@ -33,7 +33,7 @@ describe('Solid component build', () => {
 
 	it('does not warn about Astro.request.headers on prerendered pages', () => {
 		const headerWarnings = logs.filter((log) =>
-			/`Astro\.request\.headers` is not available on prerendered pages/.test(log.message),
+			log.message.includes('`Astro.request.headers` is not available on prerendered pages'),
 		);
 		assert.deepEqual(headerWarnings, []);
 	});
