@@ -4,7 +4,7 @@
   "commit": false,
   "linked": [],
   "access": "public",
-  "baseBranch": "origin/next",
+  "baseBranch": "origin/main",
   "updateInternalDependencies": "patch",
   "format": false,
   "ignore": [
