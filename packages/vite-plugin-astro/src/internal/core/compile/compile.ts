@@ -48,6 +48,13 @@ export interface CompileProps {
 	 * @default '@astrojs/vite-plugin-astro/components/viewtransitions.css'
 	 */
 	transitionsAnimationURL?: string;
+	/**
+	 * Whether builds emit the component filename relative to the project root, matching the
+	 * manifest keys of Astro 7.5 and later. When `false`, builds emit the absolute filename.
+	 *
+	 * @default true
+	 */
+	rootRelativeIds?: boolean;
 }
 
 export interface CompileResult extends Omit<TransformResult, 'css'> {
@@ -63,6 +70,7 @@ export async function compile({
 	inlineComponentAssets,
 	internalURL = '@astrojs/runtime/compiler-runtime',
 	transitionsAnimationURL = '@astrojs/vite-plugin-astro/components/viewtransitions.css',
+	rootRelativeIds = true,
 }: CompileProps): Promise<CompileResult> {
 	const cssPartialCompileResults: PartialCompileCssResult[] = [];
 	const cssTransformErrors: AstroError[] = [];
@@ -76,7 +84,8 @@ export async function compile({
 	// metadata stay absolute: the former is a public value, the latter keys runtime
 	// lookups against the build module graph.
 	const isBuild = viteConfig.command === 'build';
-	const emittedFilename = isBuild ? normalizeFilename(filename, astroConfig.root) : filename;
+	const emittedFilename =
+		isBuild && rootRelativeIds ? normalizeFilename(filename, astroConfig.root) : filename;
 
 	try {
 		const preprocessedStyles = await preprocessStyles(
