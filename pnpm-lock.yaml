@@ -5031,6 +5031,10 @@ importers:
       astro:
         specifier: workspace:*
         version: link:../../../../../astro
+    devDependencies:
+      cf:
+        specifier: ^1.0.0-rc.0
+        version: 1.0.0-rc.9(@types/node@22.20.7)
 
   packages/integrations/cloudflare/test/fixtures/prerender-durable-object:
     dependencies:
