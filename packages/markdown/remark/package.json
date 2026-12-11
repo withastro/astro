@@ -1,6 +1,6 @@
 {
   "name": "@astrojs/markdown-remark",
-  "version": "7.3.10",
+  "version": "7.4.0",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -52,7 +52,7 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "remark-smartypants": "^3.0.3",
+    "remark-smartypants": "^3.1.0",
     "source-map": "^0.8.0",
     "unified": "^11.0.5",
     "unist-util-remove-position": "^5.0.0",
@@ -69,8 +69,8 @@
     "mdast-util-mdx": "^3.0.0",
     "mdast-util-mdx-expression": "^2.0.1",
     "mdast-util-mdx-jsx": "^3.2.2",
-    "rolldown": "~1.3.4",
-    "shiki": "^4.6.0"
+    "rolldown": "~1.4.0",
+    "shiki": "^4.6.1"
   },
   "publishConfig": {
     "provenance": true

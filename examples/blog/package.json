@@ -13,10 +13,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/mdx": "^8.2.0",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
-    "astro": "^7.4.14",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.1",
     "sharp": "^0.35.0"
   }
 }

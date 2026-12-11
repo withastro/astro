@@ -331,6 +331,7 @@ export interface SSRResult extends SSRResultExtensions {
 	};
 	/** Server island component names keyed by component path; used to build island URLs. */
 	getServerIslandNameMap: () => Promise<Map<string, string>>;
+	serverIslandRoutePrefix?: string;
 	trailingSlash: 'always' | 'never' | 'ignore';
 	/** Encrypts server island props and slots. */
 	key: Promise<CryptoKey>;

@@ -1,5 +1,30 @@
 # @astrojs/vercel
 
+## 12.0.1
+
+### Patch Changes
+
+- [#18550](https://github.com/withastro/astro/pull/18550) [`cf2f22c`](https://github.com/withastro/astro/commit/cf2f22cb764aba6e9b0ee0156cb0c5ee84b4e20f) Thanks [@BiscuiTech](https://github.com/BiscuiTech)! - Adds a `serverIslands.routePrefix` config option to customize the path prefix of server island requests.
+  
+  By default, Astro serves server island to a URL starting with `/_server-islands/`. This means that multiple applications sharing the same domain all use this prefix. When your server or hosting platform routes requests to each application based on its path, it cannot determine which application a server island request belongs to.
+  
+  You can now define a unique prefix for each application to route its server island requests. The value must begin and end with `/`. When you configure a `base` path, Astro appends it before this prefix.
+  
+  The following example loads the server islands of an app from URLs starting with `/app1/_internal-islands/`:
+  
+  ```js
+  // astro.config.mjs
+  import { defineConfig } from 'astro/config';
+  
+  export default defineConfig({
+    serverIslands: {
+      routePrefix: '/app1/_internal-islands/',
+    },
+  });
+  ```
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
 ## 12.0.0
 
 ### Major Changes
@@ -59,6 +84,13 @@
 
 - [#18554](https://github.com/withastro/astro/pull/18554) [`3ef9fea`](https://github.com/withastro/astro/commit/3ef9fea973c3a21c65a320407fbb2cf4e947b495) Thanks [@florian-lefebvre](https://github.com/florian-lefebvre)! - Fixes NFT tracing so dynamic path segments no longer glob the whole workspace, which could include unrelated files in function bundles for monorepo projects
 
+## 11.0.18-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515)]:
+  - astro@7.4.4-beta.0
+
 ## 11.0.17
 
 ### Patch Changes
@@ -97,6 +129,13 @@
 - [#18254](https://github.com/withastro/astro/pull/18254) [`36f3a0c`](https://github.com/withastro/astro/commit/36f3a0cef5e92de5fc4581f998e039024caf7f7c) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes middleware rewrites returning 404 instead of 200 when the 404 page is server-rendered
 - Updated dependencies [[`6987261`](https://github.com/withastro/astro/commit/69872618b7b7c915b2bd51a4b41e3a3e3116f3bb), [`62b13ba`](https://github.com/withastro/astro/commit/62b13ba3e0068057a47fbfc2ab8842b263c68f0d)]:
   - @astrojs/internal-helpers@0.12.0
+
+## 11.0.12-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
+  - astro@7.4.0-beta.0
 
 ## 11.0.11
 

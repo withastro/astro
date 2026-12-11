@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { formatStopOutput } from '../../../dist/cli/dev/stop.js';
 import { formatStatusOutput } from '../../../dist/cli/dev/status.js';
@@ -205,12 +206,20 @@ describe('shared server utilities', () => {
 				'--config',
 				'astro.config.mjs',
 				'--root',
-				'.',
+				path.resolve('.'),
 				'--allowed-hosts',
 				'example.com',
 				'--json',
 			],
 		);
+	});
+
+	it('forwards a relative --root as an absolute path', () => {
+		assert.deepEqual(buildBackgroundArgs('dev', { _: [], root: 'app' }), [
+			'dev',
+			'--root',
+			path.resolve('app'),
+		]);
 	});
 
 	it('forwards --mode, --site, --base, --out-dir, --verbose, --silent, and --open', () => {

@@ -1,8 +1,6 @@
 import { before, describe, it } from 'node:test';
 import { type Fixture, loadFixture } from './test-utils.ts';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 describe('Server entry', () => {
 	let fixture: Fixture;
@@ -17,9 +15,7 @@ describe('Server entry', () => {
 	});
 
 	it('should load the custom entry when using legacy entrypoint', async () => {
-		const itExits = existsSync(fileURLToPath(new URL('server/custom.mjs', fixture.config.outDir)));
-
-		assert.ok(itExits);
+		assert.ok(fixture.pathExists('server/custom.mjs'));
 	});
 
 	it('prepends the process shim banner to the server entry', async () => {

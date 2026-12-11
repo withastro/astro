@@ -13,9 +13,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/solid-js": "^8.0.0",
-    "@solidjs/web": "^2.0.4",
-    "astro": "^7.4.14",
-    "solid-js": "^2.0.4"
+    "@astrojs/solid-js": "^8.0.1",
+    "@solidjs/web": "^2.0.5",
+    "astro": "^7.5.1",
+    "solid-js": "^2.0.5"
   }
 }

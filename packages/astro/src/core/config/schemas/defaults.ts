@@ -1,4 +1,5 @@
 import { markdownConfigDefaults } from '@astrojs/internal-helpers/markdown';
+import { DEFAULT_SERVER_ISLAND_ROUTE_PREFIX } from '@astrojs/runtime/_internal/server/render/server-islands-shared.js';
 import { ASTRO_PLUGIN_DEFAULTS } from '@astrojs/vite-plugin-astro/defaults';
 import type { AstroUserConfig } from '../../../types/public/config.js';
 
@@ -9,6 +10,7 @@ export const ASTRO_CONFIG_DEFAULTS = {
 	outDir: './dist',
 	cacheDir: './node_modules/.astro',
 	base: '/',
+	serverIslands: { routePrefix: DEFAULT_SERVER_ISLAND_ROUTE_PREFIX },
 	build: {
 		format: 'directory',
 		client: './client/',
@@ -62,6 +64,8 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		redirectPage: false,
 		parallelPrerender: false,
 		collectionStorage: 'single-file',
+		collectionMetadata: false,
+		collectionStorageDrivers: false,
 	},
 } satisfies AstroUserConfig & {
 	server: { open: boolean };

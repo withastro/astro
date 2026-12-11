@@ -2,6 +2,7 @@
 	"name": "@test/astro-cloudflare-vite-plugin",
 	"version": "0.0.0",
 	"private": true,
+	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build"
@@ -12,14 +13,17 @@
 		"@astrojs/react": "workspace:*",
     "@astrojs/vue": "workspace:*",
 		"@astrojs/svelte": "workspace:*",
-		"svelte":"^5.59.2",
-    "vue": "^3.5.46",
-    "@vitejs/plugin-vue": "^6.0.11",
+		"svelte":"^5.60.2",
+    "vue": "^3.5.47",
+    "@vitejs/plugin-vue": "^6.1.1",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"astro": "workspace:*",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"sharp": "^0.35.0"
+	},
+	"devDependencies": {
+		"cf": "^1.0.0-rc.0"
 	}
 }

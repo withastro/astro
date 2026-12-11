@@ -1,5 +1,23 @@
 # @astrojs/node
 
+## 11.2.0
+
+### Minor Changes
+
+- [#18323](https://github.com/withastro/astro/pull/18323) [`169c2fa`](https://github.com/withastro/astro/commit/169c2fad35545fa9b78b25cc2e4841c0a797b2fb) Thanks [@florian-lefebvre](https://github.com/florian-lefebvre)! - Adds support for running a Node adapter build from a different directory or machine. You can move
+  `dist/` and run the server with `node dist/server/entry.mjs` without rebuilding. This release
+  requires Astro 7.5.0 or later.
+
+### Patch Changes
+
+- [#18912](https://github.com/withastro/astro/pull/18912) [`fd92f5a`](https://github.com/withastro/astro/commit/fd92f5ab164d379a7f8d8f7918e69b7ee6fd6a38) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `staticHeaders` sending another page's `Content-Security-Policy` header to prerendered pages whose path is contained in another page's path (such as `/` or `/blog`), and sending no header for pages requested with a trailing slash
+
+- [#18921](https://github.com/withastro/astro/pull/18921) [`2cb2de9`](https://github.com/withastro/astro/commit/2cb2de91e69bf2906c711794c6834ccf40292ac6) Thanks [@tikipiya](https://github.com/tikipiya)! - Fixes the `trailingSlash: 'never'` redirect for request paths that begin with `//` or a backslash. The standalone static handler no longer echoes those paths back into the `Location` header of a `301` response, which browsers would resolve as a scheme-relative URL pointing to an external host. The `trailingSlash: 'always'` branch already had a guard against these paths; the `'never'` branch now has one too, scoped to scheme-relative paths only: directories under internal prefixes such as `/.well-known` keep their trailing-slash redirect.
+
+- [#18943](https://github.com/withastro/astro/pull/18943) [`8435a9f`](https://github.com/withastro/astro/commit/8435a9f444e1b51ef6ec05100548ebe638cb842f) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `staticHeaders` so a prerendered page requested by its `.html` output file (e.g. `/index.html` or `/docs/index.html`) receives the same headers, such as `Content-Security-Policy`, as its clean URL
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
 ## 11.1.15
 
 ### Patch Changes
@@ -44,6 +62,13 @@
 
 - [#18563](https://github.com/withastro/astro/pull/18563) [`8a92f7c`](https://github.com/withastro/astro/commit/8a92f7c7cc2df893a23ba0d75e40d2825741761d) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes on-demand routes receiving an empty request body on Node.js 26 when `staticHeaders` is enabled
 
+## 11.1.10-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515)]:
+  - astro@7.4.4-beta.0
+
 ## 11.1.9
 
 ### Patch Changes
@@ -65,6 +90,13 @@
 - [`1d9e910`](https://github.com/withastro/astro/commit/1d9e910a0308ef9699694a2871b3d71b6f5c3383) Thanks [@matthewp](https://github.com/matthewp)! - Validates the `Host` header against `security.allowedDomains` when using the Node adapter
 - Updated dependencies [[`6987261`](https://github.com/withastro/astro/commit/69872618b7b7c915b2bd51a4b41e3a3e3116f3bb), [`62b13ba`](https://github.com/withastro/astro/commit/62b13ba3e0068057a47fbfc2ab8842b263c68f0d)]:
   - @astrojs/internal-helpers@0.12.0
+
+## 11.1.7-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
+  - astro@7.4.0-beta.0
 
 ## 11.1.6
 

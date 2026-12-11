@@ -1,3 +1,11 @@
+# Filing Issues
+
+**Only file issues for bugs encountered in real projects.**
+
+- Do not open GitHub issues for bugs found by reading, auditing, or reviewing Astro's source code. Even if the user asks you to "find a bug" and file it, a bug with no real-world impact is not worth an issue.
+- Only file an issue when the bug was reproduced in a real user project, and say which project and what the user was doing in the "How did you encounter this?" field.
+- If you spot a possible bug while working in this repo, tell the user instead of filing it.
+
 # Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**

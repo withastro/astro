@@ -2,6 +2,7 @@
 	"name": "@test/astro-cloudflare",
 	"version": "0.0.0",
 	"private": true,
+	"type": "module",
 	"imports": {
 		"#components/*": "./src/components/*"
 	},
@@ -17,8 +18,8 @@
 		"@astrojs/vue": "workspace:*",
 		"preact": "^11.2.0",
 		"@test/e2e-my-lib": "workspace:*",
-		"vue": "^3.5.46",
-		"@vitejs/plugin-vue": "^6.0.11",
+		"vue": "^3.5.47",
+		"@vitejs/plugin-vue": "^6.1.1",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"astro": "workspace:*",
@@ -26,5 +27,8 @@
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"sharp": "^0.35.0"
+	},
+	"devDependencies": {
+		"cf": "^1.0.0-rc.0"
 	}
 }
