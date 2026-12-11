@@ -44,6 +44,8 @@ minimumReleaseAgeExclude:
   - '@img/sharp-*'
   # Required by @astrojs/compiler-binding-wasm32-wasi@0.6.0; remove after 2026-12-10
   - '@napi-rs/wasm-runtime@1.3.0'
+  # Required for Open VSX trusted publishing; remove after 2026-12-13
+  - 'ovsx@1.5.0'
   # 'fake-data-pkg' is a local package used for testing
   - 'fake-data-pkg@1.0.0'
   # TODO: remove once more stable
@@ -62,6 +64,14 @@ minimumReleaseAgeExclude:
   - '@bruits/*'
   # Renovate security update: undici@8.12.2
   - undici@8.12.2
+  # TODO: remove once the days have passed
+  - '@turbo/darwin-64@2.11.14'
+  - '@turbo/darwin-arm64@2.11.14'
+  - '@turbo/linux-64@2.11.14'
+  - '@turbo/linux-arm64@2.11.14'
+  - '@turbo/windows-64@2.11.14'
+  - '@turbo/windows-arm64@2.11.14'
+  - turbo@2.11.14
 peerDependencyRules:
   allowAny:
     - 'astro'

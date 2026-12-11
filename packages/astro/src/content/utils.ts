@@ -31,6 +31,7 @@ import {
 import { glob, secretLegacyFlag } from './loaders/glob.js';
 import type { LoaderContext } from './loaders/types.js';
 import { createImage } from './runtime-assets.js';
+import { validateCollectionStorage } from './storage.js';
 
 const entryTypeSchema = z
 	.object({
@@ -57,7 +58,11 @@ export const loaderReturnSchema = z.union([
 	),
 ]);
 
-function contentConfigParser(logger: AstroLogger) {
+function contentConfigParser(logger: AstroLogger, collectionMetadata: boolean) {
+	// Descriptors are ignored, so not checked, while `experimental.collectionMetadata` is disabled
+	const descriptors = collectionMetadata
+		? z.record(z.string(), z.unknown()).optional()
+		: z.unknown().optional();
 	return z.object({
 		collections: z.record(
 			z.string(),
@@ -75,10 +80,18 @@ function contentConfigParser(logger: AstroLogger) {
 				z.object({
 					type: z.literal(CONTENT_LAYER_TYPE),
 					schema: z.any().optional(),
+					descriptors,
+					storage: z
+						.object({
+							entrypoint: z.union([z.string(), z.instanceof(URL)]),
+							config: z.record(z.string(), z.unknown()).optional(),
+						})
+						.optional(),
 					loader: z.union([
 						z.function(),
 						z.object({
 							name: z.string(),
+							descriptors,
 							load: z.function({
 								input: [z.custom<LoaderContext>()],
 								output: z.custom<{
@@ -549,8 +562,15 @@ async function loadContentConfig({
 	invalidateConfigModule(environment, configPathname);
 	const unparsedConfig = await environment.runner.import(configPathname);
 
-	const config = contentConfigParser(logger).safeParse(unparsedConfig);
+	const config = contentConfigParser(
+		logger,
+		settings.config.experimental.collectionMetadata,
+	).safeParse(unparsedConfig);
 	if (config.success) {
+		validateCollectionStorage(
+			config.data.collections,
+			settings.config.experimental.collectionStorageDrivers,
+		);
 		// Generate a digest of the config file so we can invalidate the cache if it changes
 		const hasher = await xxhash();
 		const digest = hasher.h64ToString(configSource);

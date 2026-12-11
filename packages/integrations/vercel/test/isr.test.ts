@@ -8,6 +8,7 @@ describe('ISR', () => {
 	before(async () => {
 		fixture = await loadFixture({
 			root: './fixtures/isr/',
+			serverIslands: { routePrefix: '/app/islands.v1/' },
 		});
 		await fixture.build({});
 	});
@@ -61,7 +62,7 @@ describe('ISR', () => {
 				dest: '_render',
 			},
 			{
-				src: '^/_server-islands/([^/]+?)/?$',
+				src: '^/app/islands\\.v1/([^/]+?)/?$',
 				dest: '_render',
 			},
 			{
