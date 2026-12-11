@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -121,8 +121,9 @@ describe('The content option without collection storage drivers', () => {
 	});
 
 	it('is rejected by the types', () => {
+		const tsc = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
 		// Fails if an `@ts-expect-error` in src/type-checks.ts is unused
-		execSync('npx tsc --noEmit', { cwd: fileURLToPath(fixture.config.root), stdio: 'pipe' });
+		execFileSync(process.execPath, [tsc, '--noEmit'], { cwd: fixture.config.root, stdio: 'pipe' });
 	});
 });
 

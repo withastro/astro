@@ -16,6 +16,6 @@
     "@astrojs/preact": "^6.1.7",
     "@preact/signals": "^2.11.4",
     "astro": "^7.5.0",
-    "preact": "^11.3.0"
+    "preact": "^11.2.0"
   }
 }
