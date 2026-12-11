@@ -7,9 +7,9 @@
     "@astrojs/runtime": "workspace:*",
     "@astrojs/svelte-renderer": "workspace:*",
     "@astrojs/vite-plugin-astro": "workspace:*",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@test/svelte-renderer-lib": "workspace:*",
-    "svelte": "^5.57.3",
-    "vite": "^8.3.8"
+    "svelte": "^5.60.2",
+    "vite": "^8.4.1"
   }
 }

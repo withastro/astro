@@ -26,8 +26,7 @@ test.describe('Dev Toolbar - Audits', () => {
 		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
 		const auditHighlights = auditCanvas.locator('astro-dev-toolbar-highlight');
 
-		const count = await auditHighlights.count();
-		expect(count).toEqual(2);
+		await expect(auditHighlights).toHaveCount(2);
 
 		for (const auditHighlight of await auditHighlights.all()) {
 			await expect(auditHighlight).toBeVisible();

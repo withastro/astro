@@ -66,7 +66,15 @@ export function renderChild(destination: RenderDestination, child: any): void | 
 		return renderIterable(destination, child);
 	}
 
-	destination.write(child);
+	// A `Response` is a control chunk the destination intercepts, not content.
+	if (child instanceof Response) {
+		destination.write(child);
+		return;
+	}
+
+	// Numbers, booleans, and objects with a `toString()` (e.g. `Error`, which can carry
+	// user input) are text, so they are escaped like strings.
+	destination.write(markHTMLString(escapeHTML(String(child))));
 }
 
 function renderArray(destination: RenderDestination, children: any[]): void | Promise<void> {

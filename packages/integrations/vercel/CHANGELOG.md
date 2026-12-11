@@ -1,5 +1,56 @@
 # @astrojs/vercel
 
+## 12.0.1
+
+### Patch Changes
+
+- [#18550](https://github.com/withastro/astro/pull/18550) [`cf2f22c`](https://github.com/withastro/astro/commit/cf2f22cb764aba6e9b0ee0156cb0c5ee84b4e20f) Thanks [@BiscuiTech](https://github.com/BiscuiTech)! - Adds a `serverIslands.routePrefix` config option to customize the path prefix of server island requests.
+  
+  By default, Astro serves server island to a URL starting with `/_server-islands/`. This means that multiple applications sharing the same domain all use this prefix. When your server or hosting platform routes requests to each application based on its path, it cannot determine which application a server island request belongs to.
+  
+  You can now define a unique prefix for each application to route its server island requests. The value must begin and end with `/`. When you configure a `base` path, Astro appends it before this prefix.
+  
+  The following example loads the server islands of an app from URLs starting with `/app1/_internal-islands/`:
+  
+  ```js
+  // astro.config.mjs
+  import { defineConfig } from 'astro/config';
+  
+  export default defineConfig({
+    serverIslands: {
+      routePrefix: '/app1/_internal-islands/',
+    },
+  });
+  ```
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
+## 12.0.0
+
+### Major Changes
+
+- [#18555](https://github.com/withastro/astro/pull/18555) [`ebcaf69`](https://github.com/withastro/astro/commit/ebcaf69d3d7b9b2ac1879d08b45ffcdc70e4cfaf) Thanks [@ali-vercel](https://github.com/ali-vercel)! - Marks Node.js 20 as deprecated
+  
+  Vercel deprecated Node.js 20 for builds and functions on October 1, 2026. Building with Node.js 20 now logs a deprecation warning that suggests upgrading to Node.js 26. Functions built with Node.js 20 still target `nodejs20.x`.
+
+- [#18555](https://github.com/withastro/astro/pull/18555) [`ebcaf69`](https://github.com/withastro/astro/commit/ebcaf69d3d7b9b2ac1879d08b45ffcdc70e4cfaf) Thanks [@ali-vercel](https://github.com/ali-vercel)! - Makes Node.js 26 the default runtime for Vercel functions
+  
+  Building with Node.js 26 now deploys functions on `nodejs26.x`. Previously, the adapter warned that Node.js 26 is unsupported and deployed functions on `nodejs24.x`. This includes Vercel builds that run on Node.js 26 because of an open `engines.node` range, such as `>=22`.
+  
+  Building with a Node.js version the adapter does not list, such as 23, 25 or 27, now falls back to `nodejs26.x` instead of `nodejs24.x`.
+  
+  Builds on Node.js 22 and 24 are unchanged. To keep functions on Node.js 24, build with Node.js 24, for example by setting `"engines": { "node": "24.x" }` in your `package.json`.
+
+### Minor Changes
+
+- [#18846](https://github.com/withastro/astro/pull/18846) [`c40c446`](https://github.com/withastro/astro/commit/c40c4461632299091a23f3f3407fa3b32e708bd9) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Adds an `isr.exposeErrBody` option that writes `exposeErrBody` to the ISR prerender configuration, so Vercel serves error responses rendered by Astro (such as a custom `500` page) instead of replacing them with its own error page
+
+### Patch Changes
+
+- [#18829](https://github.com/withastro/astro/pull/18829) [`1e0f317`](https://github.com/withastro/astro/commit/1e0f31760161e80a33c696e1032d479e911db5c8) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes edge middleware (`middlewareMode: 'edge'`) following redirects returned by pages and endpoints instead of sending them to the client
+- Updated dependencies [[`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/internal-helpers@0.13.3
+
 ## 11.0.22
 
 ### Patch Changes

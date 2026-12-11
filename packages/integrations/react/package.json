@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/react",
   "description": "Use React components within Astro",
-  "version": "7.1.9",
+  "version": "7.1.10",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -41,13 +41,13 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/react-renderer": "workspace:^",
-    "@vitejs/plugin-react": "^6.3.0"
+    "@vitejs/plugin-react": "^6.3.1"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.2",
-    "@rolldown/plugin-babel": "^0.3.1",
+    "@babel/core": "^8.1.5",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@types/babel__core": "^7.20.5",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",

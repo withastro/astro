@@ -21,6 +21,24 @@ describe('Config Validation', () => {
 		await assert.doesNotReject(validateConfig({}));
 	});
 
+	it('defaults the server island route prefix', async () => {
+		const config = await validateConfig({ serverIslands: {} });
+		assert.equal(config.serverIslands.routePrefix, '/_server-islands/');
+	});
+
+	it('rejects invalid server island route prefixes', async () => {
+		for (const routePrefix of [
+			'/',
+			'/islands',
+			'islands/',
+			'/app//islands/',
+			'/app/../',
+			'/app?query/',
+		]) {
+			await assert.rejects(validateConfig({ serverIslands: { routePrefix } }), z.ZodError);
+		}
+	});
+
 	it('Zod errors are returned when invalid config is used', async () => {
 		const configError = await validateConfig({ site: 42 }).catch((err) => err);
 		assert.equal(configError instanceof z.ZodError, true);
@@ -208,10 +226,7 @@ describe('Config Validation', () => {
 			);
 		});
 
-		it('errors if `i18n.prefixDefaultLocale` is `false` and `i18n.redirectToDefaultLocale` is `true`', {
-			todo: 'Enable in Astro 6.0',
-			skip: 'Removed validation',
-		}, async () => {
+		it('errors if `i18n.prefixDefaultLocale` is `false` and `i18n.redirectToDefaultLocale` is `true`', async () => {
 			const configError = await validateConfig({
 				i18n: {
 					defaultLocale: 'en',
@@ -222,11 +237,9 @@ describe('Config Validation', () => {
 					},
 				},
 			}).catch((err) => err);
-			assert.equal(configError instanceof z.ZodError, true);
-			assert.equal(
-				configError.issues[0].message,
-				'The option `i18n.routing.redirectToDefaultLocale` can be used only when `i18n.routing.prefixDefaultLocale` is set to `true`; otherwise, redirects might cause infinite loops. Remove the option `i18n.routing.redirectToDefaultLocale`, or change its value to `false`.',
-			);
+			assert.ok(configError instanceof z.ZodError);
+			assert.deepEqual(configError.issues[0].path, ['i18n', 'routing', 'redirectToDefaultLocale']);
+			assert.match(configError.issues[0].message, /redirects might cause infinite loops/);
 		});
 
 		it('errors if a domains key does not exist', async () => {
@@ -742,6 +755,14 @@ describe('Config Validation', () => {
 
 				assert.equal(configError instanceof z.ZodError, true);
 			}
+		});
+	});
+
+	describe('experimental.collectionStorageDrivers', () => {
+		it('is disabled by default', async () => {
+			const result = await validateConfig({});
+
+			assert.equal(result.experimental.collectionStorageDrivers, false);
 		});
 	});
 });

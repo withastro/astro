@@ -1,5 +1,13 @@
 # @astrojs/svelte
 
+## 9.1.7
+
+### Patch Changes
+
+- [#18964](https://github.com/withastro/astro/pull/18964) [`95e0cf3`](https://github.com/withastro/astro/commit/95e0cf3bb76c3d4df52c7359bc543b6bfc179397) Thanks [@renovate](https://github.com/apps/renovate)! - Fixes `astro check` missing errors for invalid props and children passed to Svelte components in `.astro` files
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
 ## 9.1.6
 
 ### Patch Changes
