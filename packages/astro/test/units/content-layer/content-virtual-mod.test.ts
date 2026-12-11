@@ -7,6 +7,7 @@ import { getDataStoreFile } from '../../../dist/content/paths.js';
 import {
 	astroContentVirtualModPlugin,
 	attachDataStoreInvalidation,
+	stringifyLargeString,
 } from '../../../dist/content/vite-plugin-content-virtual-mod.js';
 import { createMinimalSettings, createTempDir } from './test-helpers.ts';
 
@@ -195,6 +196,41 @@ describe('astroContentVirtualModPlugin', () => {
 			'buildStart should not send full-reload to client during startup',
 		);
 	});
+
+	it('loads non-chunked data store with unicode and escaped characters', async () => {
+		const root = createTempDir('content-virtual-mod-data-store-test-');
+		const settings = createMinimalSettings(root, { config: { legacy: {} } });
+		const dataStoreFile = getDataStoreFile(settings, true);
+		await nodeFs.promises.mkdir(settings.dotAstroDir, { recursive: true });
+
+		const store = await MutableDataStore.fromFile(dataStoreFile);
+		store.set('posts', 'unicode', {
+			id: 'unicode',
+			data: { title: 'नमस्ते 😀 "quoted"\n\\slash' },
+		});
+		await store.waitUntilSaveComplete();
+
+		const plugin = astroContentVirtualModPlugin({ settings, fs: nodeFs });
+		// @ts-expect-error - mock args are sufficient for this test
+		plugin.config?.({}, { command: 'serve' });
+		assert.ok(plugin.resolveId && typeof plugin.resolveId === 'object');
+		assert.ok(plugin.load && typeof plugin.load === 'object');
+
+		const context = {
+			error(message: string) {
+				throw new Error(message);
+			},
+		};
+		// @ts-expect-error - mock context supplies the hook behavior this path uses
+		const resolvedId = await plugin.resolveId.handler.call(context, 'astro:data-layer-content');
+		assert.ok(typeof resolvedId === 'string');
+		// @ts-expect-error - mock context supplies the hook behavior this path uses
+		const mod = await plugin.load.handler.call(context, resolvedId);
+		assert.ok(mod && typeof mod === 'object' && 'code' in mod);
+		assert.ok(mod.code.startsWith('export default JSON.parse('));
+		const jsonArg = mod.code.slice('export default JSON.parse('.length, -1);
+		assert.equal(JSON.parse(jsonArg), await nodeFs.promises.readFile(dataStoreFile, 'utf-8'));
+	});
 });
 
 describe('attachDataStoreInvalidation', () => {
@@ -321,5 +357,51 @@ describe('attachDataStoreInvalidation', () => {
 			(msg) => msg.channel === 'ssr' && msg.type === 'astro:content-changed',
 		);
 		assert.equal(ssrChanged.length, 1, 'the SSR environment should also receive the signal');
+	});
+});
+
+describe('stringifyLargeString', () => {
+	it('handles empty and small strings identically to JSON.stringify', () => {
+		assert.equal(stringifyLargeString(''), JSON.stringify(''));
+		assert.equal(stringifyLargeString('', 1), JSON.stringify(''));
+		assert.equal(stringifyLargeString('hello'), JSON.stringify('hello'));
+	});
+
+	it('matches JSON.stringify across slice boundaries with escaping-sensitive content', () => {
+		const sample = 'line1\n"quoted"\\backslash\t\u0000\u001fअहम्😀中文';
+		const input = sample.repeat(5);
+		for (const sliceLength of [1, 2, 3, 7, 16, 64]) {
+			const actual = stringifyLargeString(input, sliceLength);
+			assert.equal(actual, JSON.stringify(input), `mismatch for sliceLength=${sliceLength}`);
+			assert.equal(JSON.parse(actual), input);
+		}
+	});
+
+	it('never splits UTF-16 surrogate pairs at slice boundaries', () => {
+		const input = 'a😀b😀c';
+		// Boundary at index 2 lands directly between the high and low surrogate of the first '😀'
+		assert.equal(stringifyLargeString(input, 2), JSON.stringify(input));
+		assert.equal(JSON.parse(stringifyLargeString(input, 2)), input);
+		// sliceLength=1 forces a boundary after every code unit unless surrogate pair is kept together
+		assert.equal(stringifyLargeString(input, 1), JSON.stringify(input));
+		assert.equal(JSON.parse(stringifyLargeString(input, 1)), input);
+	});
+
+	it('preserves lone surrogates identically to JSON.stringify', () => {
+		const input = 'x\ud800y\udc00z\ud800\ud800';
+		for (const sliceLength of [1, 2, 3]) {
+			assert.equal(stringifyLargeString(input, sliceLength), JSON.stringify(input));
+		}
+	});
+
+	it('serializes strings exceeding the default slice length', () => {
+		const input = 'अ'.repeat(2 ** 24 + 1024);
+		const actual = stringifyLargeString(input);
+		assert.equal(JSON.parse(actual), input);
+	});
+
+	it('throws RangeError for non-positive sliceLength', () => {
+		assert.throws(() => stringifyLargeString('abc', 0), RangeError);
+		assert.throws(() => stringifyLargeString('abc', -4), RangeError);
 	});
 });
