@@ -8,9 +8,9 @@
     "@astrojs/solid-js-renderer": "workspace:*",
     "@astrojs/vite-plugin-astro": "workspace:*",
     "@solidjs/vite-plugin": "^3.0.1",
-    "@solidjs/web": "^2.0.4",
+    "@solidjs/web": "^2.0.5",
     "@test/solid-renderer-lib": "workspace:*",
-    "solid-js": "^2.0.4",
-    "vite": "^8.4.1"
+    "solid-js": "^2.0.5",
+    "vite": "^8.4.2"
   }
 }

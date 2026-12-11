@@ -55,7 +55,7 @@
     "astro-scripts": "workspace:*",
     "devalue": "^6.0.4",
     "linkedom": "^0.18.15",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=22.23.4"

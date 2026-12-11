@@ -17,6 +17,6 @@
     "@nanostores/preact": "^1.1.1",
     "astro": "^7.5.0",
     "nanostores": "^1.5.5",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   }
 }
