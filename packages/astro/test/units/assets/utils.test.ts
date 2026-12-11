@@ -281,6 +281,23 @@ describe('propsToFilename', () => {
 		// so the raw base64 payload never appears in the output filename.
 		assert.equal(result, '/Elmwa_hash1234.png');
 	});
+
+	it('truncates long filenames so the name plus a .json suffix fits in 255 bytes', () => {
+		const src = `https://example.com/${'a'.repeat(241)}.png`;
+		const result = propsToFilename(src, { src, format: 'webp' }, 'ZA1w2O');
+		const name = result.slice(1);
+		assert.equal(Buffer.byteLength(`${name}.json`), 255);
+		assert.ok(name.endsWith('_ZA1w2O.webp'));
+		assert.ok(name.startsWith('aaaa'));
+	});
+
+	it('truncates long multibyte filenames without splitting characters', () => {
+		const src = `https://example.com/${encodeURIComponent('画'.repeat(100))}.png`;
+		const result = propsToFilename(src, { src, format: 'webp' }, 'hash1234');
+		const name = result.slice(1);
+		assert.ok(Buffer.byteLength(`${name}.json`) <= 255);
+		assert.match(name, /^画+_hash1234\.webp$/);
+	});
 });
 // #endregion
 

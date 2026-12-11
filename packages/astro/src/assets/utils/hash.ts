@@ -39,10 +39,32 @@ function extname(filePath: string): string {
 	return base.slice(dotIndex);
 }
 
+// Most filesystems limit a single path component to 255 bytes. The build also writes a
+// `<filename>.json` cache metadata file next to remote images, so that suffix must fit too.
+const MAX_FILENAME_BYTES = 255 - '.json'.length;
+const encoder = new TextEncoder();
+
+/** Truncates `str` to at most `maxBytes` UTF-8 bytes without splitting a character. */
+function truncateToBytes(str: string, maxBytes: number): string {
+	if (encoder.encode(str).length <= maxBytes) return str;
+	let result = '';
+	let bytes = 0;
+	for (const char of str) {
+		const charBytes = encoder.encode(char).length;
+		if (bytes + charBytes > maxBytes) break;
+		result += char;
+		bytes += charBytes;
+	}
+	return result;
+}
+
 /**
  * Converts a file path and transformation properties into a formatted filename.
  *
  * `<prefixDirname>/<baseFilename>_<hash><outputExtension>`
+ *
+ * `baseFilename` is truncated when needed so that the final path component, plus a `.json`
+ * suffix, fits within 255 UTF-8 bytes.
  */
 export function propsToFilename(filePath: string, transform: ImageTransform, hash: string): string {
 	let filename = decodeURIComponent(removeQueryString(filePath));
@@ -55,7 +77,9 @@ export function propsToFilename(filePath: string, transform: ImageTransform, has
 	const prefixDirname = isESMImportedImage(transform.src) ? dirname(filePath) : '';
 
 	let outputExt = transform.format ? `.${transform.format}` : ext;
-	return `${prefixDirname}/${filename}_${hash}${outputExt}`;
+	const suffix = `_${hash}${outputExt}`;
+	filename = truncateToBytes(filename, MAX_FILENAME_BYTES - encoder.encode(suffix).length);
+	return `${prefixDirname}/${filename}${suffix}`;
 }
 
 /** Hashes the subset of transform properties that affect the output image. */
