@@ -2,6 +2,7 @@ import type nodeFs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as vite from 'vite';
 import { globalContentLayer } from '../../content/instance.js';
+import { createViteDriverLoader } from '../../content/storage-sync.js';
 import { attachContentServerListeners } from '../../content/server-listeners.js';
 import { eventCliSession, telemetry } from '../../events/index.js';
 import { runHookConfigDone, runHookConfigSetup } from '../../integrations/hooks.js';
@@ -12,8 +13,8 @@ import type { AstroInlineConfig } from '../../types/public/config.js';
 import { createSettings, resolveConfig } from '../config/index.js';
 import { clearCrawlCache, createVite } from '../create-vite.js';
 import { collectErrorMetadata } from '../errors/dev/utils.js';
-import { isAstroConfigZodError } from '../errors/errors.js';
-import { createSafeError } from '../errors/index.js';
+import { isAstroConfigZodError } from '@astrojs/vite-plugin-astro/_internal/core/errors/errors.js';
+import { createSafeError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { loadOrCreateNodeLogger } from '../logger/load.js';
 import {
 	formatErrorMessage,
@@ -250,6 +251,8 @@ export async function createContainerWithAutomaticRestart({
 			logger,
 			watcher: restart.container.viteServer.watcher,
 			store: previousContentLayer.store,
+			loadStorageDriver: createViteDriverLoader(restart.container.viteServer),
+			dev: true,
 		});
 		contentLayer.watchContentConfig();
 		// A loader error must not reject the watcher callback that triggered the

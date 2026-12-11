@@ -16,7 +16,12 @@ import {
 	shouldTrackCspHashes,
 } from '../core/csp/common.js';
 import { partitionByKind } from '../core/csp/runtime.js';
-import { createKey, encodeKey, getEnvironmentKey, hasEnvironmentKey } from '../core/encryption.js';
+import {
+	createKey,
+	encodeKey,
+	getEnvironmentKey,
+	hasEnvironmentKey,
+} from '@astrojs/runtime/_internal/core/encryption.js';
 import { MIDDLEWARE_MODULE_ID } from '../core/middleware/vite-plugin.js';
 import { SERVER_ISLAND_MANIFEST } from '../core/server-islands/vite-plugin-server-islands.js';
 import { VIRTUAL_CACHE_PROVIDER_ID } from '../core/cache/vite-plugin.js';
@@ -24,7 +29,7 @@ import { VIRTUAL_SESSION_DRIVER_ID } from '../core/session/vite-plugin.js';
 import { VIRTUAL_LOGGER_ID } from '../core/logger/vite-plugin.js';
 import type { AstroSettings } from '../types/astro.js';
 import { VIRTUAL_PAGES_MODULE_ID } from '../vite-plugin-pages/index.js';
-import { ASTRO_RENDERERS_MODULE_ID } from '../vite-plugin-renderers/index.js';
+import { ASTRO_RENDERERS_MODULE_ID } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-renderers/index.js';
 import { ASTRO_ROUTES_MODULE_ID } from '../vite-plugin-routes/index.js';
 import { cacheConfigToManifest } from '../core/cache/utils.js';
 import { sessionConfigToManifest } from '../core/session/utils.js';
@@ -134,6 +139,8 @@ export function serializedManifestPlugin({
 					const serialized = await createSerializedManifest(settings, await getEncodedKey());
 					manifestData = JSON.stringify(serialized);
 				}
+				// Dev and sync manifests use absolute paths, so only built manifests need a base URL.
+				const deserializeArgs = command === 'build' && !sync ? ', undefined, import.meta.url' : '';
 				const hasCacheConfig = !!settings.config.cache?.provider;
 				const cacheProviderLine = hasCacheConfig
 					? `cacheProvider: () => import('${VIRTUAL_CACHE_PROVIDER_ID}'),`
@@ -152,7 +159,7 @@ export function serializedManifestPlugin({
 					import { routes } from '${ASTRO_ROUTES_MODULE_ID}';
 					import { pageMap } from '${VIRTUAL_PAGES_MODULE_ID}';
 
-					const _manifest = _deserializeManifest((${manifestData}));
+					const _manifest = _deserializeManifest((${manifestData})${deserializeArgs});
 
 				  // _manifest.routes contains enriched route info with scripts and styles,
 				  // TODO port this info over to virtual:astro:routes to prevent the need to
@@ -246,6 +253,7 @@ async function createSerializedManifest(
 		clientDirectives: Array.from(settings.clientDirectives.entries()),
 		renderers: [],
 		base: settings.config.base,
+		serverIslandRoutePrefix: settings.config.serverIslands.routePrefix,
 		userAssetsBase: settings.config?.vite?.base,
 		assetsPrefix: settings.config.build.assetsPrefix,
 		site: settings.config.site,

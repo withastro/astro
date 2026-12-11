@@ -86,18 +86,12 @@ describe('React Components', () => {
 			assert.equal($('.pragma-comment').length, 2);
 		});
 
-		// TODO: is this still a relevant test?
-		it.skip('Includes reactroot on hydrating components', async () => {
+		it('renders hydrating components inside an island', async () => {
 			const html = await fixture.readFile('/index.html');
 			const $ = cheerioLoad(html);
 
-			const div = $('#research');
-
-			// test 1: has the hydration attr
-			assert.ok(div.attr('data-reactroot'));
-
-			// test 2: renders correctly
-			assert.equal(div.html(), 'foo bar <!-- -->1');
+			assert.equal($('astro-island[client="idle"] #research').text(), 'foo bar 1');
+			assert.equal($('[data-reactroot]').length, 0);
 		});
 
 		it('Can load Suspense-using components', async () => {
@@ -132,6 +126,13 @@ describe('React Components', () => {
 			assert.equal($('#three .subtitle').length, 1);
 			assert.equal($('#three .title').text(), 'Hello');
 			assert.equal($('#three .subtitle').text(), 'World');
+		});
+
+		it('Children with escaped text and attributes are rendered once', async () => {
+			const html = await fixture.readFile('/children/index.html');
+			const $ = cheerioLoad(html);
+			assert.equal($('#four p').text(), "Don't panic & carry on");
+			assert.equal($('#four p').attr('title'), "Don't panic & carry on");
 		});
 
 		it('Does not render astro-slot for empty slots', async () => {
@@ -169,45 +170,10 @@ describe('React Components', () => {
 			}
 		});
 
-		// TODO: move this to separate dev test?
-		it.skip('Throws helpful error message on window SSR', async () => {
-			const response = await fixture.fetch('/window/index.html');
-			const html: string = await response.text();
-			assert.ok(
-				html.includes(
-					`[/window]
-			The window object is not available during server-side rendering (SSR).
-			Try using \`import.meta.env.SSR\` to write SSR-friendly code.
-			https://docs.astro.build/reference/api-reference/#importmeta`,
-				),
-			);
-		});
-
-		// In moving over to Vite, the jsx-runtime import is now obscured. TODO: update the method of finding this.
-		it.skip('uses the new JSX transform', async () => {
-			const response = await fixture.fetch('/index.html');
-			const html: string = await response.text();
-
-			// Grab the imports
-			const exp = /import\("(.+?)"\)/g;
-			let match, componentUrl: string | undefined;
-			while ((match = exp.exec(html))) {
-				if (match[1].includes('Research.js')) {
-					componentUrl = match[1];
-					break;
-				}
-			}
-			if (!componentUrl) {
-				throw new Error('Could not find component URL in HTML');
-			}
-
-			const component = await fixture.readFile(componentUrl);
-			// @ts-expect-error: error TS2339: Property 'imports' does not exist on type 'string'.
-			const imports = component.imports;
-			const jsxRuntime = imports.filter((i: any) => i.specifier.includes('jsx-runtime'));
-
-			// test 1: react/jsx-runtime is used for the component
-			assert.ok(jsxRuntime);
+		it('uses the React automatic JSX runtime', async () => {
+			const response = await fixture.fetch('/src/components/Research.jsx');
+			assert.equal(response.status, 200);
+			assert.match(await response.text(), /from ["'](?:[^"']*\/)?react[_/]jsx-(?:dev-)?runtime/);
 		});
 
 		it('When a nested component throws it does not crash the server', async () => {

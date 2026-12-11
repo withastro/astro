@@ -27,6 +27,23 @@ describe('remote-pattern', () => {
 			assert.equal(matchProtocol(url5, 'data'), true);
 		});
 
+		it('matches only http and https when no protocol is given', async () => {
+			assert.equal(matchProtocol(url2), true);
+			assert.equal(matchProtocol(url5), false);
+			assert.equal(matchProtocol(new URL('ftp://astro.build/')), false);
+		});
+
+		it('matches the default port when the URL has none', async () => {
+			assert.equal(matchPort(url1, '443'), true);
+			assert.equal(matchPort(new URL('http://astro.build/'), '80'), true);
+			assert.equal(matchPort(url1, '8080'), false);
+		});
+
+		it('matches the default port of a protocol in any case', async () => {
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '443'), true);
+			assert.equal(matchPort({ protocol: 'HTTPS:', port: '' }, '8080'), false);
+		});
+
 		it('matches port', async () => {
 			// undefined
 			assert.equal(matchPort(url1), true);
@@ -165,6 +182,33 @@ describe('remote-pattern', () => {
 			assert.equal(isRemoteAllowed(url3.href, patterns), false);
 			assert.equal(isRemoteAllowed(url4.href, patterns), false);
 			assert.equal(isRemoteAllowed(url5.href, patterns), false);
+		});
+
+		describe('data URLs with an authority', () => {
+			// `data` is not a special scheme, so the URL parser reads `cdn.example.com` as the hostname.
+			const dataWithHost = 'data://cdn.example.com/,<svg onload=alert(1)>';
+
+			it('are not allowed by image.domains', async () => {
+				const config = { domains: ['cdn.example.com'], remotePatterns: [] };
+				assert.equal(isRemoteAllowed(dataWithHost, config), false);
+				assert.equal(isRemoteAllowed('https://cdn.example.com/a.png', config), true);
+			});
+
+			it('are not allowed by remotePatterns without a protocol', async () => {
+				for (const pattern of [{ hostname: 'cdn.example.com' }, { hostname: '**.example.com' }]) {
+					const config = { domains: [], remotePatterns: [pattern] };
+					assert.equal(isRemoteAllowed(dataWithHost, config), false);
+					assert.equal(isRemoteAllowed('https://cdn.example.com/a.png', config), true);
+				}
+			});
+		});
+
+		it('allows data URLs only through a pattern with protocol data', async () => {
+			assert.equal(isRemoteAllowed(url5.href, { domains: [], remotePatterns: [{}] }), false);
+			assert.equal(
+				isRemoteAllowed(url5.href, { domains: [], remotePatterns: [{ protocol: 'data' }] }),
+				true,
+			);
 		});
 	});
 });

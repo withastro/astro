@@ -704,7 +704,8 @@ export interface AstroUserConfig<
 		 *
 		 * This prevents host header injection attacks where malicious actors can manipulate the `Astro.url` value by sending crafted `X-Forwarded-Host` headers.
 		 *
-		 * Each pattern can specify `protocol`, `hostname`, and `port`. All three are validated if provided.
+		 * Each pattern can specify `protocol`, `hostname`, and `port`. All three are validated together if provided. A pattern without a `protocol` allows `http` and `https`.
+		 * A pattern without a `port` allows any port in the host, but `X-Forwarded-Port` is only trusted when it matches a pattern's `port`.
 		 * The patterns support wildcards for flexible hostname matching:
 		 *
 		 * - `*.example.com` - matches exactly one subdomain level (e.g., `sub.example.com` but not `deep.sub.example.com`)
@@ -1291,6 +1292,8 @@ export interface AstroUserConfig<
 						 * ```
 						 *
 						 * This applies to `script-src`. When you also scope `script` resources or hashes to `script-src-elem` (using `kind: "element"`), `strict-dynamic` is inherited by `script-src-elem` so that dynamically injected `<script>` elements continue to work.
+						 *
+						 * Because browsers ignore `'self'` under `'strict-dynamic'`, Astro adds the hash of every script it bundles to `script-src` and renders a `<script type="importmap">` in the `<head>` that lists each script's [`integrity`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap#integrity_metadata_map). This lets bundled scripts, the modules they import, and hydrated islands load. It requires browsers that support import map integrity metadata (Chrome 127, Firefox 138, Safari 18).
 						 */
 						strictDynamic?: boolean;
 					};
@@ -1345,7 +1348,7 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name build.client
 		 * @type {string}
-		 * @default `'./client'`
+		 * @default `'./client/'`
 		 * @description
 		 * Controls the output directory of your client-side CSS and JavaScript when building a website with server-rendered pages.
 		 * `outDir` controls where the code is built to.
@@ -1369,7 +1372,7 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name build.server
 		 * @type {string}
-		 * @default `'./server'`
+		 * @default `'./server/'`
 		 * @description
 		 * Controls the output directory of server JavaScript when building to SSR.
 		 *
@@ -1681,6 +1684,44 @@ export interface AstroUserConfig<
 	 * @description
 	 * Set custom HTTP response headers to be sent in `astro dev` and `astro preview`.
 	 */
+
+	/**
+	 * @docs
+	 * @kind heading
+	 * @name Server Islands Options
+	 * @type {object}
+	 * @version 7.5.0
+	 * @description
+	 *
+	 * Configures how Astro serves [server islands](https://docs.astro.build/en/guides/server-islands/).
+	 */
+	serverIslands?: {
+		/**
+		 * @docs
+		 * @name serverIslands.routePrefix
+		 * @type {string}
+		 * @default `'/_server-islands/'`
+		 * @description
+		 *
+		 * The URL path prefix used for server island requests. It must start and end with `/` and contain at least one path segment.
+		 *
+		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`. Set a custom prefix when your server or hosting platform routes requests by path to several apps on the same domain. A prefix unique to each app allows server island requests to reach the app that rendered the page.
+		 *
+		 * The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   serverIslands: {
+		 *     routePrefix: '/app1/_internal-islands/',
+		 *   },
+		 * });
+		 * ```
+		 */
+		routePrefix?: string;
+	};
 
 	/**
 	 * @docs
@@ -2269,6 +2310,8 @@ export interface AstroUserConfig<
 		 *
 		 * This option requires an array of individual domain names as strings. Wildcards are not permitted. Instead, use [`image.remotePatterns`](https://docs.astro.build/en/reference/configuration-reference/#imageremotepatterns) to define a list of allowed source URL patterns.
 		 *
+		 * Each domain allows `http` and `https` URLs from that host.
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
@@ -2312,6 +2355,8 @@ export interface AstroUserConfig<
 		 *   },
 		 * });
 		 * ```
+		 *
+		 * A pattern without a `protocol` allows `http` and `https`. Any other protocol must be set explicitly: to allow data URIs, add a pattern with `protocol: 'data'`. A pattern without a `port` allows any port, and a `port` also matches URLs that use that protocol's default port (e.g. `port: '443'` matches `https://example.com`).
 		 *
 		 * You can use wildcards to define the permitted `hostname` and `pathname` values as described below. Otherwise, only the exact values provided will be configured.
 		 *
@@ -3587,6 +3632,83 @@ export interface AstroUserConfig<
 					/** Maximum UTF-8 byte size of each data store chunk. */
 					chunkSize: number;
 			  };
+
+		/**
+		 * @name experimental.collectionMetadata
+		 * @type {boolean}
+		 * @default `false`
+		 * @version 7.5
+		 * @description
+		 *
+		 * Enables `getCollectionsMetadata()` from `astro:content`, which lists every content collection of your project, build-time and live, with facts about each one: its name, its type, the name of its loader, and its descriptors.
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   experimental: {
+		 *     collectionMetadata: true,
+		 *   },
+		 * });
+		 * ```
+		 *
+		 * Descriptors are serializable values that a loader, or the `descriptors` option of `defineCollection()`, attaches to a collection, so that code can recognize a collection without knowing its name:
+		 *
+		 * ```ts
+		 * import { getCollection, getCollectionsMetadata } from 'astro:content';
+		 *
+		 * const docs = (await getCollectionsMetadata()).filter(
+		 *   (collection) => collection.descriptors.starlight === 'docs',
+		 * );
+		 * for (const { name } of docs) {
+		 *   const entries = await getCollection(name);
+		 * }
+		 * ```
+		 */
+		collectionMetadata?: boolean;
+
+		/**
+		 * @name experimental.collectionStorageDrivers
+		 * @type {boolean}
+		 * @default `false`
+		 * @version 7.5
+		 * @description
+		 *
+		 * Enables the `storage` option of build-time content collections.
+		 *
+		 * By default, Astro stores collection entries in a data store bundled with your site and
+		 * loaded into memory. A collection that defines `storage` keeps its entries in a storage
+		 * driver (e.g. a SQLite database) instead. Pages then read only the entries they use, one at a time.
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   experimental: {
+		 *     collectionStorageDrivers: true,
+		 *   },
+		 * });
+		 * ```
+		 *
+		 * Then, set `storage` on the collections to keep in a driver:
+		 *
+		 * ```ts
+		 * // src/content.config.ts
+		 * import { defineCollection } from 'astro:content';
+		 * import { glob } from 'astro/loaders';
+		 * import { sqlite } from '@astrojs/collection-storage-sqlite';
+		 *
+		 * const docs = defineCollection({
+		 *   loader: glob({ pattern: '**\/*.md', base: './src/docs' }),
+		 *   storage: sqlite({ url: 'file:collections.db' }),
+		 * });
+		 *
+		 * export const collections = { docs };
+		 * ```
+		 */
+		collectionStorageDrivers?: boolean;
 
 		/**
 		 * @name experimental.incrementalBuild

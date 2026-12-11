@@ -14,6 +14,41 @@
 - Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
   - astro@7.4.0-beta.0
 
+## 2.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
+## 2.1.6
+
+### Patch Changes
+
+- [#18780](https://github.com/withastro/astro/pull/18780) [`31a1ce1`](https://github.com/withastro/astro/commit/31a1ce145bd72aa57f5940e72ccc13df5fb385f2) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes imports that use TypeScript `paths` aliases (e.g. `~/markdoc/nodes.js`) in `markdoc.config.*` failing with "Cannot find package"
+- Updated dependencies [[`62e631d`](https://github.com/withastro/astro/commit/62e631d9413ba55ee292747e87e7ba2b1d0eb0fc)]:
+  - @astrojs/internal-helpers@0.13.3
+
+## 2.1.5
+
+### Patch Changes
+
+- [#18713](https://github.com/withastro/astro/pull/18713) [`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5) Thanks [@delucis](https://github.com/delucis)! - Unpins `@astrojs/*` dependencies to allow versions matching the `^` range to be installed
+
+## 2.1.4
+
+### Patch Changes
+
+- Updated dependencies [[`57137ed`](https://github.com/withastro/astro/commit/57137ed304b8f4220c8ae03606039bd521f1e005)]:
+  - @astrojs/internal-helpers@0.13.2
+
+## 2.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`7da442b`](https://github.com/withastro/astro/commit/7da442bb286e0c29e1c9e1add6727b7cbf434f1a)]:
+  - @astrojs/internal-helpers@0.13.1
+
 ## 2.1.2
 
 ### Patch Changes

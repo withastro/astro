@@ -1,10 +1,11 @@
 import { FORBIDDEN_PATH_KEYS } from '@astrojs/internal-helpers/object';
 import type { $ZodType } from 'zod/v4/core';
-import { ActionNotFoundError } from '../core/errors/errors-data.js';
-import { AstroError } from '../core/errors/index.js';
+import { ActionNotFoundError } from '@astrojs/runtime/_internal/core/errors/errors-data.js';
+import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { createAsyncManifestMemo } from '../core/manifest/memo.js';
 import type { SSRActions, SSRManifest } from '../types/public/internal.js';
 import { NOOP_ACTIONS_MOD } from './noop-actions.js';
+import { encodeActionPathKey } from './runtime/client.js';
 import type { ActionAccept, ActionClient } from './runtime/types.js';
 
 const actionsMemo = createAsyncManifestMemo(async (manifest) =>
@@ -24,12 +25,29 @@ export function clearActions(manifest: SSRManifest): void {
 	actionsMemo.invalidate(manifest);
 }
 
-/** Looks up a single action handler by its dot-separated path. */
+/**
+ * Looks up a single action handler by its dot-separated path.
+ *
+ * Each key of `path` must be encoded exactly as {@link encodeActionPathKey} encodes it.
+ *
+ * @throws {AstroError} `ActionNotFoundError` when no action exists at `path`, or when `path`
+ *   is not in that exact encoding.
+ * @throws {URIError} when a key is not valid percent-encoding.
+ */
 export async function getAction(
 	manifest: SSRManifest,
 	path: string,
 ): Promise<ActionClient<unknown, ActionAccept, $ZodType>> {
 	const pathKeys = path.split('.').map((key) => decodeURIComponent(key));
+	// Accepting only one spelling per action keeps `getActionContext().action.name`, which
+	// middleware may authorize on, naming the action that actually runs. Otherwise
+	// `%2561dmin` would be checked as `%61dmin` and run `admin` (GHSA-3285-4h5r-3q5x).
+	if (pathKeys.map(encodeActionPathKey).join('.') !== path) {
+		throw new AstroError({
+			...ActionNotFoundError,
+			message: ActionNotFoundError.message(path),
+		});
+	}
 	let { server } = await getActions(manifest);
 
 	if (!server || !(typeof server === 'object')) {

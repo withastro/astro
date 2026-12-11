@@ -1,6 +1,6 @@
 {
   "name": "@astrojs/ts-content-mapper",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "TypeScript content mapper that lets tsc type-check .astro files directly",
   "author": "withastro",
   "license": "MIT",
@@ -30,8 +30,8 @@
     "test": "astro-scripts test \"test/**/*.test.ts\" --tsx true"
   },
   "dependencies": {
-    "@astrojs/astro2tsx": "^0.1.2",
-    "vscode-jsonrpc": "^9.0.3"
+    "@astrojs/astro2tsx": "^0.1.6",
+    "vscode-jsonrpc": "^10.0.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.6",

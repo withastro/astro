@@ -13,19 +13,20 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/preact": "^6.1.1",
-    "@astrojs/react": "^7.1.2",
-    "@astrojs/solid-js": "^7.1.2",
+    "@astrojs/preact": "^6.1.7",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/solid-js": "^8.0.1",
     "@astrojs/svelte": "^9.1.3-beta.0",
     "@astrojs/vue": "^7.1.3-beta.0",
-    "@types/react": "^19.3.0",
+    "@solidjs/web": "^2.0.4",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.4-beta.0",
-    "preact": "^11.0.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "solid-js": "^1.9.17",
-    "svelte": "^5.57.2",
-    "vue": "^3.5.43"
+    "preact": "^11.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "solid-js": "^2.0.4",
+    "svelte": "^5.60.2",
+    "vue": "^3.5.47"
   }
 }

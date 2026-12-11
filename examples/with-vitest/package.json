@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "astro": "^7.4.4-beta.0",
-    "vitest": "^5.0.4"
+    "vitest": "^5.1.2"
   }
 }

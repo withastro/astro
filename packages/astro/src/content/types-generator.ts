@@ -10,8 +10,8 @@ import {
 	type ViteDevServer,
 } from 'vite';
 import * as z from 'zod/v4';
-import { AstroError } from '../core/errors/errors.js';
-import { AstroErrorData } from '../core/errors/index.js';
+import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
+import { AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import { isRelativePath } from '../core/path.js';
 import type { AstroSettings } from '../types/astro.js';
@@ -597,6 +597,10 @@ async function writeContentFiles({
 			liveConfigPathRelativeToCacheDir
 				? `typeof import(${liveConfigPathRelativeToCacheDir})`
 				: 'never',
+		)
+		.replace(
+			"'@@CONTENT_OPTION_ENABLED@@'",
+			String(settings.config.experimental.collectionStorageDrivers),
 		);
 
 	// If it's the first time, we inject types the usual way. sync() will handle creating files and references. If it's not the first time, we just override the dts content

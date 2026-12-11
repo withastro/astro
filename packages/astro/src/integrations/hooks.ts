@@ -1,3 +1,4 @@
+import type { AnyCollectionMetadata } from '../content/metadata.js';
 import fsMod from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,7 @@ import { globalContentLayer } from '../content/instance.js';
 import { globalContentConfigObserver } from '../content/utils.js';
 import type { SerializedSSRManifest } from '../core/app/types.js';
 import type { PageBuildData } from '../core/build/types.js';
-import { buildClientDirectiveEntrypoint } from '../core/client-directive/index.js';
+import { buildClientDirectiveEntrypoint } from '@astrojs/vite-plugin-astro/_internal/core/client-directive/index.js';
 import { mergeConfig } from '../core/config/merge.js';
 import { validateConfigRefined } from '../core/config/validate.js';
 import { validateSetAdapter } from '../core/dev/adapter-validation.js';
@@ -29,6 +30,7 @@ import type {
 	AstroIntegration,
 	AstroRenderer,
 	BaseIntegrationHooks,
+	BuildDoneCollections,
 	HookParameters,
 	IntegrationResolvedRoute,
 	RouteOptions,
@@ -620,10 +622,18 @@ type RunHookBuildDone = {
 	dir: URL;
 	pages: string[];
 	routes: RouteData[];
+	collections: BuildDoneCollections;
 	logger: AstroLogger;
 };
 
-export async function runHookBuildDone({ settings, dir, pages, routes, logger }: RunHookBuildDone) {
+export async function runHookBuildDone({
+	settings,
+	dir,
+	pages,
+	routes,
+	collections,
+	logger,
+}: RunHookBuildDone) {
 	await fsMod.promises.mkdir(dir, { recursive: true });
 
 	for (const integration of settings.config.integrations) {
@@ -637,6 +647,7 @@ export async function runHookBuildDone({ settings, dir, pages, routes, logger }:
 				assets: new Map(
 					routes.filter((r) => r.distURL !== undefined).map((r) => [r.route, r.distURL!]),
 				),
+				collections,
 			}),
 		});
 	}
@@ -694,6 +705,25 @@ export async function runHookRoutesResolved({
 					toIntegrationResolvedRoute(route, settings.config.trailingSlash),
 				),
 			}),
+		});
+	}
+}
+
+export async function runHookCollectionsResolved({
+	collections,
+	settings,
+	logger,
+}: {
+	collections: AnyCollectionMetadata[];
+	settings: AstroSettings;
+	logger: AstroLogger;
+}) {
+	for (const integration of settings.config.integrations) {
+		await runHookInternal({
+			integration,
+			hookName: 'astro:collections:resolved',
+			logger,
+			params: () => ({ collections }),
 		});
 	}
 }

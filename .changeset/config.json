@@ -6,6 +6,7 @@
   "access": "public",
   "baseBranch": "origin/next",
   "updateInternalDependencies": "patch",
+  "format": false,
   "ignore": [
     "@test/*",
     "@e2e/*",
