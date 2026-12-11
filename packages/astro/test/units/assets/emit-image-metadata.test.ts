@@ -51,6 +51,57 @@ describe('emitImageMetadata', () => {
 		}
 	});
 
+	it('passes originalFileName when emitting raster images', async () => {
+		const dir = join(tmpdir(), `astro-test-emit-${Date.now()}`);
+		const file = join(dir, 'test.jpg');
+		await mkdir(dir, { recursive: true });
+		try {
+			await writeFile(file, TINY_JPEG);
+			const emitted: Array<Record<string, unknown>> = [];
+			const result = await emitImageMetadata(file, (opts) => {
+				emitted.push(opts as Record<string, unknown>);
+				return 'handle-1';
+			});
+			assert.ok(result);
+			assert.equal(result.src, '__ASTRO_ASSET_IMAGE__handle-1__');
+			assert.equal(emitted.length, 1);
+			assert.equal(emitted[0].type, 'asset');
+			assert.equal(emitted[0].name, 'test.jpg');
+			assert.equal(emitted[0].originalFileName, result.fsPath);
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('passes originalFileName for both initial and deduplicated SVG emits', async () => {
+		const dir = join(tmpdir(), `astro-test-svg-emit-${Date.now()}`);
+		const svg1 = join(dir, 'first.svg');
+		const svg2 = join(dir, 'second.svg');
+		const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" data-id="${Date.now()}"></svg>`;
+		await mkdir(dir, { recursive: true });
+		try {
+			await writeFile(svg1, svgContent);
+			await writeFile(svg2, svgContent);
+			const emitted: Array<Record<string, unknown>> = [];
+			let counter = 0;
+			const fileEmitter = (opts: Record<string, unknown>) => {
+				emitted.push(opts);
+				return `svg-${++counter}`;
+			};
+
+			const first = await emitImageMetadata(svg1, fileEmitter);
+			const second = await emitImageMetadata(svg2, fileEmitter);
+			assert.ok(first && second);
+			assert.equal(emitted.length, 2);
+			assert.equal(emitted[0].name, 'first.svg');
+			assert.equal(emitted[0].originalFileName, first.fsPath);
+			assert.equal(emitted[1].name, 'first.svg');
+			assert.equal(emitted[1].originalFileName, second.fsPath);
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
 	it('returns APNG metadata with dimensions', async () => {
 		const result = await emitImageMetadata(APNG_FIXTURE);
 		assert.ok(result, 'expected metadata to be returned');
