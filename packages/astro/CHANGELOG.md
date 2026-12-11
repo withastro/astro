@@ -489,6 +489,12 @@
 
 - [#18344](https://github.com/withastro/astro/pull/18344) [`df838da`](https://github.com/withastro/astro/commit/df838da6c6d965504fae0d89e12d3e67bdd0f4c6) Thanks [@edmundhung](https://github.com/edmundhung)! - Allows `astro add` to configure tagged versions of official adapters
 
+## 7.4.4-beta.0
+
+### Patch Changes
+
+- [#18539](https://github.com/withastro/astro/pull/18539) [`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515) Thanks [@matthewp](https://github.com/matthewp)! - Allows `astro add` to configure tagged versions of official adapters
+
 ## 7.4.3
 
 ### Patch Changes
@@ -838,6 +844,37 @@
   - @astrojs/internal-helpers@0.13.0
   - @astrojs/markdown-satteri@0.4.4
   - @astrojs/telemetry@3.4.0
+
+## 7.4.0-beta.1
+
+### Minor Changes
+
+- [#18206](https://github.com/withastro/astro/pull/18206) [`db00242`](https://github.com/withastro/astro/commit/db002427d62b50be924ef23972645174a5e921ee) Thanks [@edmundhung](https://github.com/edmundhung)! - Updates `astro add @astrojs/cloudflare@beta` to install `cf`, scaffold `cloudflare.config.ts`, and generate types with `cf`
+
+## 7.4.0-beta.0
+
+### Minor Changes
+
+- [#18112](https://github.com/withastro/astro/pull/18112) [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da) Thanks [@jamesopstad](https://github.com/jamesopstad)! - Allows integrations to control where Astro writes client, server, and prerender build output.
+  
+  Custom prerenderers can access the final output locations through the new `outputDirectories` context:
+  
+  ```ts
+  setPrerenderer((defaultPrerenderer, { outputDirectories }) => {
+    const { client, server, prerender } = outputDirectories
+  
+    return createPrerenderer({
+      defaultPrerenderer,
+      client,
+      server,
+      prerender,
+    })
+  })
+  ```
+
+### Patch Changes
+
+- [#18112](https://github.com/withastro/astro/pull/18112) [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da) Thanks [@jamesopstad](https://github.com/jamesopstad)! - Fixes deployment integrations being unable to use Vite manifests when preparing build output
 
 ## 7.3.8
 

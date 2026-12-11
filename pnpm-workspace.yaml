@@ -39,6 +39,7 @@ overrides:
 # Wait until three days after release to install new versions of packages
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
+  - 'cf@1.0.0-rc.0'
   - '@biomejs/*'
   - 'sharp@0.35.4'
   - '@img/sharp-*'
