@@ -16,6 +16,7 @@ import type {
 	MdastPluginDefinition,
 	MdastPluginEntry,
 	MdastPluginList,
+	MdastVisitorContext,
 } from 'satteri';
 import { createShikiHighlighter } from '@astrojs/internal-helpers/shiki';
 import type { AnyCollectionMetadata } from '@astrojs/internal-helpers/collections';
@@ -51,24 +52,63 @@ async function loadSatteri(): Promise<typeof import('satteri')> {
 	return satteri;
 }
 
+interface CollectImagesState {
+	definitions: Map<string, string>;
+	images: Array<string | { identifier: string }>;
+}
+
 export function createCollectImagesPlugin(
 	image: AstroMarkdownOptions['image'] = {},
 ): MdastPluginDefinition {
 	const domains = image?.domains ?? [];
 	const remotePatterns = image?.remotePatterns ?? [];
+	const statesByData = new WeakMap<object, CollectImagesState>();
+
+	function collect(url: string | null | undefined, ctx: MdastVisitorContext) {
+		if (!url) return;
+		const decodedUrl = decodeURI(url);
+		const astro = ctx.data.astro;
+		if (URL.canParse(decodedUrl)) {
+			if (isRemoteAllowed(decodedUrl, { domains, remotePatterns })) {
+				astro?.remoteImagePaths.add(decodedUrl);
+			}
+		} else if (!decodedUrl.startsWith('/')) {
+			astro?.localImagePaths.add(decodedUrl);
+		}
+	}
+
+	function getState(ctx: MdastVisitorContext): CollectImagesState {
+		let state = statesByData.get(ctx.data);
+		if (!state) {
+			state = { definitions: new Map(), images: [] };
+			statesByData.set(ctx.data, state);
+		}
+		return state;
+	}
+
 	return {
 		name: 'collect-images',
+		definition(node, ctx) {
+			if (!node.url) return;
+			const definitions = getState(ctx).definitions;
+			// CommonMark resolves duplicate identifiers to their first definition.
+			if (!definitions.has(node.identifier)) {
+				definitions.set(node.identifier, node.url);
+			}
+		},
 		image(node, ctx) {
-			const url = node.url ? decodeURI(node.url) : undefined;
-			if (!url) return;
-
-			const astro = ctx.data.astro;
-			if (URL.canParse(url)) {
-				if (isRemoteAllowed(url, { domains, remotePatterns })) {
-					astro?.remoteImagePaths.add(url);
-				}
-			} else if (!url.startsWith('/')) {
-				astro?.localImagePaths.add(url);
+			getState(ctx).images.push(node.url);
+		},
+		imageReference(node, ctx) {
+			// Definitions can appear after the image that uses them, so resolve in `after`.
+			getState(ctx).images.push({ identifier: node.identifier });
+		},
+		after(_root, ctx) {
+			const state = statesByData.get(ctx.data);
+			if (!state) return;
+			statesByData.delete(ctx.data);
+			for (const entry of state.images) {
+				collect(typeof entry === 'string' ? entry : state.definitions.get(entry.identifier), ctx);
 			}
 		},
 	};
