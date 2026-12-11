@@ -5,7 +5,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "workspace:*",
     "astro": "workspace:*",
-    "hono": "^4.13.23",
-    "wrangler": "^4.171.0"
+    "hono": "^4.13.24",
+    "wrangler": "^4.171.1"
   }
 }
