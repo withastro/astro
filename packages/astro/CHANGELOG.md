@@ -1,5 +1,13 @@
 # astro
 
+## 7.5.1
+
+### Patch Changes
+
+- [#18969](https://github.com/withastro/astro/pull/18969) [`9a70050`](https://github.com/withastro/astro/commit/9a70050340f4190e355a1cc86fe86f4c1e34d963) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `astro dev --background` and `astro preview --background` failing to start when `--root` is a relative path
+
+- [#18206](https://github.com/withastro/astro/pull/18206) [`db00242`](https://github.com/withastro/astro/commit/db002427d62b50be924ef23972645174a5e921ee) Thanks [@edmundhung](https://github.com/edmundhung)! - Updates `astro add @astrojs/cloudflare@beta` to install `cf`, scaffold `cloudflare.config.ts`, and generate types with `cf`
+
 ## 7.5.0
 
 ### Minor Changes

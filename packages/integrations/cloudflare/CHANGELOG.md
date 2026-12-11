@@ -1,5 +1,35 @@
 # @astrojs/cloudflare
 
+## 15.0.0
+
+### Major Changes
+
+- [#18119](https://github.com/withastro/astro/pull/18119) [`b02f436`](https://github.com/withastro/astro/commit/b02f43602dd3b81ea4716aea484622c3dd26e17f) Thanks [@jamesopstad](https://github.com/jamesopstad)! - Updates the adapter to use v2 of `@cloudflare/vite-plugin` and support deployment with `cf`.
+  
+  Projects should replace Wrangler configuration with `cloudflare.config.ts`, importing configuration utilities from `cf/config`. `cf` should also be used in place of Wrangler for deployment.
+  
+  The adapter’s `configPath` option has been removed. Configuration is always loaded from a `cloudflare.config.ts` file in the project root.
+  
+  `wrangler` is no longer a peer dependency of `@astrojs/cloudflare`.
+
+### Patch Changes
+
+- [#19031](https://github.com/withastro/astro/pull/19031) [`69749d8`](https://github.com/withastro/astro/commit/69749d8c49a5da4fb093c988dc873565a873650c) Thanks [@ematipico](https://github.com/ematipico)! - Updates the integration to use the stable version of the `@cloudflare/vite-plugin`
+
+- [#18754](https://github.com/withastro/astro/pull/18754) [`d342812`](https://github.com/withastro/astro/commit/d3428125e210c21f43b9732316644622a14e7a9e) Thanks [@edmundhung](https://github.com/edmundhung)! - Updates `@cloudflare/vite-plugin` to `2.0.0-rc.0`. Build output is now written to `.cloudflare/output/v1/`. Rebuild existing projects before running `astro preview` or deploying with `cf`.
+
+- [#18450](https://github.com/withastro/astro/pull/18450) [`2938cdb`](https://github.com/withastro/astro/commit/2938cdb4efe52bc251f1ce1df4b9718e6b649a95) Thanks [@ematipico](https://github.com/ematipico)! - Updates the peer dependency of `astro` to `7.4.0`. You no longer need to install `7.4.0-beta` anymore.
+
+- [#18205](https://github.com/withastro/astro/pull/18205) [`7a519a7`](https://github.com/withastro/astro/commit/7a519a70d3a0518b35104dd4fb8268e284e1c73d) Thanks [@ematipico](https://github.com/ematipico)! - Upgrades the `@cloudflare/vite-plugin` to the latest.
+
+- [#18553](https://github.com/withastro/astro/pull/18553) [`bf39bf6`](https://github.com/withastro/astro/commit/bf39bf6a990c069a1ed5128bb425254722595556) Thanks [@petebacondarwin](https://github.com/petebacondarwin)! - Updates the Cloudflare adapter to use the Vite plugin's full configuration API while preserving user-defined Worker settings, bindings, and Containers
+
+- [#18450](https://github.com/withastro/astro/pull/18450) [`2938cdb`](https://github.com/withastro/astro/commit/2938cdb4efe52bc251f1ce1df4b9718e6b649a95) Thanks [@ematipico](https://github.com/ematipico)! - Updates `@cloduflare/vite-plugin` to `2.0.0-beta.v.1`.
+
+- [#18196](https://github.com/withastro/astro/pull/18196) [`e6a2e90`](https://github.com/withastro/astro/commit/e6a2e90254599f0e8cb3af429ac6f8828c858e51) Thanks [@swissky](https://github.com/swissky)! - Fails the build with a migration hint when a project has a `wrangler.json`, `wrangler.jsonc`, or `wrangler.toml` file but no `cloudflare.config.ts`. Previously the build succeeded and the Worker name, bindings, and entrypoint from the Wrangler file were silently ignored. Run `npx cf migrate --bundler vite` to generate `cloudflare.config.ts` from your existing Wrangler configuration.
+
+- [#18462](https://github.com/withastro/astro/pull/18462) [`f170236`](https://github.com/withastro/astro/commit/f170236974c5f225950485942e78d97d4d501bdf) Thanks [@ematipico](https://github.com/ematipico)! - Updates the `@cloudflare/vite-plugin` to the latest. The dependency isn't pinned anymore.
+
 ## 15.0.0-beta.6
 
 ### Patch Changes
