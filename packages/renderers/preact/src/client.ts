@@ -1,4 +1,5 @@
 import { h, hydrate, render } from 'preact';
+import { createIslandRoot } from './island-root.js';
 import StaticHtml from './static-html.js';
 import type { SignalLike } from './types.js';
 
@@ -16,16 +17,6 @@ function getIslandMaskId(element: HTMLElement): MaskId | null {
 	}
 
 	return element.getAttribute('uid');
-}
-
-function setVNodeMask(child: any, maskId: MaskId) {
-	// Keep hydration/client-only behavior aligned with SSR by seeding the same
-	// internal root mask that Preact's useId reads (`_mask`/`__m`).
-	// Without this, each island root can start from the same default and collide.
-	// Tracked upstream: https://github.com/preactjs/preact/issues/3781
-	const mask: [MaskId, number] = [maskId, 0];
-	child._mask = mask;
-	child.__m = mask;
 }
 
 export default (element: HTMLElement) =>
@@ -79,15 +70,13 @@ export default (element: HTMLElement) =>
 			children != null ? h(StaticHtml, { value: children }) : children,
 		);
 		const islandMaskId = getIslandMaskId(element);
-		if (islandMaskId !== null) {
-			setVNodeMask(child, islandMaskId);
-		}
+		const root = islandMaskId === null ? child : createIslandRoot(child, islandMaskId);
 
 		if (client === 'only') {
 			element.innerHTML = '';
-			render(child, element);
+			render(root, element);
 		} else {
-			hydrate(child, element);
+			hydrate(root, element);
 		}
 
 		// Preact has no "unmount" option, but you can use `render(null, element)`

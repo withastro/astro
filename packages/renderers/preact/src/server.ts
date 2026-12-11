@@ -2,6 +2,7 @@ import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astro
 import { Component as BaseComponent, h, type VNode } from 'preact';
 import { renderToStringAsync } from 'preact-render-to-string';
 import { getContext, incrementIslandId } from './context.js';
+import { createIslandRoot } from './island-root.js';
 import { restoreSignalsOnProps, serializeSignals } from './signals.js';
 import StaticHtml from './static-html.js';
 import type { AstroPreactAttrs, RendererContext, RendererOptions } from './types.js';
@@ -22,15 +23,6 @@ function getFilter(opts: RendererOptions | undefined) {
 		filters.set(opts, filter);
 	}
 	return filter;
-}
-
-function setVNodeMask(vNode: VNode<any>, mask: [number, number]) {
-	// Preact's useId derives IDs from an internal root vnode mask (`_mask`/`__m`).
-	// Astro renders each island as a separate root, so without seeding a unique
-	// mask per island, multiple islands can generate colliding IDs.
-	// Tracked upstream: https://github.com/preactjs/preact/issues/3781
-	(vNode as VNode<any> & { _mask?: [number, number]; __m?: [number, number] })._mask = mask;
-	(vNode as VNode<any> & { _mask?: [number, number]; __m?: [number, number] }).__m = mask;
 }
 
 async function check(
@@ -116,9 +108,7 @@ async function renderToStaticMarkup(
 				})
 			: children,
 	);
-	setVNodeMask(vNode, [islandId, 0]);
-
-	const html = await renderToStringAsync(vNode);
+	const html = await renderToStringAsync(createIslandRoot(vNode, islandId));
 	return { attrs, html };
 }
 
