@@ -4726,7 +4726,7 @@ importers:
         specifier: workspace:^
         version: link:../../underscore-redirects
       '@cloudflare/vite-plugin':
-        specifier: ^2.0.0-rc.0
+        specifier: ^2.0.3
         version: 2.0.3(@types/node@22.20.7)(vite@8.4.1)(workerd@1.20261208.1)
       piccolore:
         specifier: ^0.1.3
