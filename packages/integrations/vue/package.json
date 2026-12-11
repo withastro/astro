@@ -43,7 +43,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
     "@vue/compiler-sfc": "^3.5.47",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-vue-devtools": "^8.2.1"
   },
   "devDependencies": {

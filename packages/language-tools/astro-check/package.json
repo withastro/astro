@@ -34,7 +34,7 @@
     "@astrojs/language-server": "^2.17.3",
     "chokidar": "^6.0.0",
     "kleur": "^4.1.5",
-    "yargs": "^18.2.0"
+    "yargs": "^18.2.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.6",

@@ -70,7 +70,7 @@
     "mdast-util-mdx-expression": "^2.0.1",
     "mdast-util-mdx-jsx": "^3.2.2",
     "rolldown": "~1.4.0",
-    "shiki": "^4.6.0"
+    "shiki": "^4.6.1"
   },
   "publishConfig": {
     "provenance": true

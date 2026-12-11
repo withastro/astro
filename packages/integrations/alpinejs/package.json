@@ -40,7 +40,7 @@
     "@playwright/test": "1.65.2",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "publishConfig": {
     "provenance": true

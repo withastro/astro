@@ -29,8 +29,8 @@
   "dependencies": {
     "@astrojs/astro2tsx": "^0.1.6",
     "@astrojs/yaml2ts": "^0.2.4",
-    "@volar/language-core": "~2.4.31",
-    "@volar/typescript": "~2.4.31"
+    "@volar/language-core": "~2.4.33",
+    "@volar/typescript": "~2.4.33"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
