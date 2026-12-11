@@ -1,0 +1,13 @@
+{
+  "name": "@test/astro-cloudflare-head-metadata-invalidation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@astrojs/cloudflare": "workspace:*",
+    "astro": "workspace:*"
+  },
+  "devDependencies": {
+    "cf": "^1.0.0-rc.0"
+  }
+}

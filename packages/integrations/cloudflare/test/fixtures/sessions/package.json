@@ -1,0 +1,18 @@
+{
+  "name": "@test/astro-cloudflare-sessions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@astrojs/cloudflare": "workspace:*"
+  },
+  "devDependencies": {
+    "astro": "workspace:*",
+    "cf": "^1.0.0-rc.0"
+  },
+  "scripts": {
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "astro dev"
+  }
+}

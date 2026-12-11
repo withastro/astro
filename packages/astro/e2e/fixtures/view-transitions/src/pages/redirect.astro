@@ -1,0 +1,7 @@
+---
+const target = new URL('/two', Astro.url);
+target.hostname = Astro.url.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+return Astro.redirect(target.href);
+---
+
+<h1>Should not see this</h1>

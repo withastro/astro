@@ -1,0 +1,20 @@
+{
+  "name": "@test/postcss",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@astrojs/solid-js": "workspace:*",
+    "@astrojs/svelte": "workspace:*",
+    "@astrojs/vue": "workspace:*",
+    "@solidjs/web": "^2.0.5",
+    "astro": "workspace:*",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "solid-js": "^2.0.5",
+    "svelte": "^5.60.2",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "postcss-preset-env": "^11.6.3"
+  }
+}
