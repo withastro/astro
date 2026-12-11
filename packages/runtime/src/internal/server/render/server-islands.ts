@@ -1,11 +1,15 @@
 import { encryptString, generateCspDigest } from '../../core/encryption.js';
+import { resolvePortableKey } from '../../core/portable-key.js';
 import type { SSRResult } from '../../../types.js';
 import { markHTMLString, stringifyForScript } from '../escape.js';
 import { renderChild } from './any.js';
 import { createThinHead, type ThinHead } from './astro/head-and-content.js';
 import { chunkToString, type RenderDestination } from './common.js';
 import { createRenderInstruction } from './instruction.js';
-import { SERVER_ISLAND_START } from './server-islands-shared.js';
+import {
+	DEFAULT_SERVER_ISLAND_ROUTE_PREFIX,
+	SERVER_ISLAND_START,
+} from './server-islands-shared.js';
 import { type ComponentSlots, type SlotString, renderSlotToString } from './slot.js';
 import { toAttributeString } from './util.js';
 
@@ -142,6 +146,12 @@ export class ServerIslandComponent {
 		const serverIslandNameMap = await this.result.getServerIslandNameMap();
 		let componentId = serverIslandNameMap.get(componentPath);
 		if (!componentId) {
+			// Integrations released before the portable key format embed the build-machine
+			// absolute component path, while the map keys are root-relative.
+			const found = resolvePortableKey((key) => serverIslandNameMap.has(key), componentPath);
+			componentId = found === undefined ? undefined : serverIslandNameMap.get(found);
+		}
+		if (!componentId) {
 			throw new Error(`Could not find server component name ${componentPath}`);
 		}
 
@@ -200,8 +210,9 @@ export class ServerIslandComponent {
 				: await encryptString(key, JSON.stringify(renderedSlots), `slots:${componentId}`);
 
 		const hostId = await this.getHostId();
-		const slash = this.result.base.endsWith('/') ? '' : '/';
-		let serverIslandUrl = `${this.result.base}${slash}_server-islands/${componentId}${this.result.trailingSlash === 'always' ? '/' : ''}`;
+		const base = this.result.base.replace(/\/$/, '');
+		const routePrefix = this.result.serverIslandRoutePrefix ?? DEFAULT_SERVER_ISLAND_ROUTE_PREFIX;
+		let serverIslandUrl = `${base}${routePrefix}${componentId}${this.result.trailingSlash === 'always' ? '/' : ''}`;
 
 		// Determine if its safe to use a GET request
 		const potentialSearchParams = createSearchParams(

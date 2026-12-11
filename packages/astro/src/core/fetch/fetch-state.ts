@@ -492,6 +492,7 @@ export class FetchState implements AstroFetchState {
 		const state = this;
 		const result: SSRResult = {
 			base: manifest.base,
+			serverIslandRoutePrefix: manifest.serverIslandRoutePrefix,
 			userAssetsBase: manifest.userAssetsBase,
 			cancelled: false,
 			clientDirectives,
@@ -588,16 +589,12 @@ export class FetchState implements AstroFetchState {
 		}
 		this.#astroPagePartial ??= this.createAstroPagePartial(result, apiContext);
 		astroPagePartial = this.#astroPagePartial;
-		const Astro: AstroComponentPartial = Object.assign(Object.create(astroPagePartial), {
-			props,
-			self: null,
-		});
-		Object.defineProperty(Astro, slotValuesSymbol, {
-			value: slotValues,
-			writable: true,
-			configurable: true,
-			enumerable: false,
-		});
+		// Plain stores, always in the same order, give every Astro global one shared hidden class;
+		// `Object.defineProperty` would force a per-object shape change on this hot path.
+		const Astro: AstroComponentPartial = Object.create(astroPagePartial);
+		Astro.props = props;
+		(Astro as any).self = null;
+		Astro[slotValuesSymbol] = slotValues;
 
 		return Astro as AstroGlobal;
 	}

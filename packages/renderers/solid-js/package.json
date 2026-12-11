@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/solid-js-renderer",
   "description": "The Solid renderer of Astro components, for `astro()` from `@astrojs/vite-plugin-astro`",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -48,7 +48,7 @@
     "@solidjs/web": "^2.0.4",
     "astro-scripts": "workspace:*",
     "solid-js": "^2.0.4",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   },
   "publishConfig": {
     "provenance": true

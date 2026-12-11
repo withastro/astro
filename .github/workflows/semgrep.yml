@@ -5,7 +5,7 @@ permissions: {}
 on:
   pull_request: {}
   schedule:
-    - cron: '0 0 * * 6'
+    - cron: "0 0 * * 6"
 jobs:
   semgrep:
     name: semgrep-oss
@@ -15,5 +15,5 @@ jobs:
     container:
       image: semgrep/semgrep@sha256:25251de66c3b0fdea1c1c519bbc130170349f3da79edd517335b847f30d3c493 # v1.157.0
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: semgrep scan --config=auto

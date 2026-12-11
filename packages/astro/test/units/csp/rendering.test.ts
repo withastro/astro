@@ -38,6 +38,7 @@ type CspTestConfig = {
 	styleAttrResources?: string[];
 	styleAttrHashes?: string[];
 	streaming?: boolean;
+	shouldInjectCspMetaTags?: boolean;
 };
 
 function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): TestPipeline {
@@ -58,7 +59,7 @@ function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): Te
 		...(logger ? { logger } : {}),
 		...(config.streaming !== undefined ? { streaming: config.streaming } : {}),
 		manifest: {
-			shouldInjectCspMetaTags: true,
+			shouldInjectCspMetaTags: config.shouldInjectCspMetaTags ?? true,
 			csp: {
 				cspDestination: config.cspDestination,
 				algorithm: config.algorithm || 'SHA-256',
@@ -516,6 +517,37 @@ describe('CSP Rendering', () => {
 
 			const meta = $('meta[http-equiv="Content-Security-Policy"]');
 			assert.equal(meta.attr('content'), undefined, 'Should not have CSP meta tag');
+		});
+
+		it('should serve CSP via headers when the adapter handles static headers', async () => {
+			const pipeline = createCspPipeline({
+				cspDestination: 'adapter',
+				styleHashes: ['sha256-test123'],
+			});
+
+			const { response } = await renderPage(SimplePage, pipeline, true);
+
+			const header = response.headers.get('content-security-policy');
+			assert.ok(header, 'Should have CSP header');
+			assert.ok(header.includes('sha256-test123'), 'Header should include hash');
+		});
+
+		it('should not serve CSP headers when CSP injection is disabled, as in dev', async () => {
+			const pipeline = createCspPipeline({
+				cspDestination: 'adapter',
+				shouldInjectCspMetaTags: false,
+				styleHashes: ['sha256-test123'],
+			});
+
+			const { html, response } = await renderPage(SimplePage, pipeline, true);
+			const $ = cheerio.load(html);
+
+			assert.equal(
+				response.headers.get('content-security-policy'),
+				null,
+				'Should not have CSP header',
+			);
+			assert.equal($('meta[http-equiv="Content-Security-Policy"]').length, 0);
 		});
 	});
 

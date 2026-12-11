@@ -42,6 +42,10 @@ minimumReleaseAgeExclude:
   - '@biomejs/*'
   - 'sharp@0.35.4'
   - '@img/sharp-*'
+  # Required by @astrojs/compiler-binding-wasm32-wasi@0.6.0; remove after 2026-12-10
+  - '@napi-rs/wasm-runtime@1.3.0'
+  # Required for Open VSX trusted publishing; remove after 2026-12-13
+  - 'ovsx@1.5.0'
   # 'fake-data-pkg' is a local package used for testing
   - 'fake-data-pkg@1.0.0'
   # TODO: remove once more stable
@@ -60,6 +64,14 @@ minimumReleaseAgeExclude:
   - '@bruits/*'
   # Renovate security update: undici@8.12.2
   - undici@8.12.2
+  # TODO: remove once the days have passed
+  - '@turbo/darwin-64@2.11.14'
+  - '@turbo/darwin-arm64@2.11.14'
+  - '@turbo/linux-64@2.11.14'
+  - '@turbo/linux-arm64@2.11.14'
+  - '@turbo/windows-64@2.11.14'
+  - '@turbo/windows-arm64@2.11.14'
+  - turbo@2.11.14
 peerDependencyRules:
   allowAny:
     - 'astro'
@@ -75,11 +87,11 @@ trustPolicyExclude:
   - '@netlify/serverless-functions-api@2.24.0'
   # Vercel packages that do not have trusted publishing enabled on npm
   # TODO: Remove once trusted publishing is enabled.
-  - '@vercel/functions@3.11.4'
+  - '@vercel/functions@3.12.1'
   - '@vercel/routing-utils@6.6.1'
   # Transitive dependencies of '@vercel/functions'
-  - '@vercel/oidc@5.0.0'
-  - '@vercel/cli-exec@1.0.1'
+  - '@vercel/oidc@5.0.1'
+  - '@vercel/cli-exec@1.1.0'
   - '@vercel/cli-config@0.4.0'
   # Outdated dependencies of @vitejs/plugin-react@^5 and @vscode/vsce
   # TODO: Update the Vite plugin to ^6 in Astro v7 and remove this
