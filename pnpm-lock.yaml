@@ -10,10 +10,6 @@ overrides:
   '@volar/vscode>vscode-languageclient': ^11.0.1
   docs>@lunariajs/core: https://pkg.pr.new/lunariajs/lunaria/@lunariajs/core@502ada46073a7f0b003949d78870cefb9290a54f
 
-patchedDependencies:
-  '@volar/language-service@2.4.31': 2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9
-  '@volar/typescript@2.4.31': 8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7
-
 importers:
 
   .:
@@ -79,14 +75,14 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
       typescript-eslint:
-        specifier: ^8.74.0
-        version: 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: ^8.75.0
+        version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   benchmark:
     dependencies:
@@ -124,15 +120,15 @@ importers:
         specifier: ^0.35.0
         version: 0.35.5(@types/node@22.20.7)
       tinyexec:
-        specifier: ^1.4.0
-        version: 1.4.0
+        specifier: ^1.5.1
+        version: 1.5.1
     devDependencies:
       '@codspeed/vitest-plugin':
         specifier: ^6.1.1
-        version: 6.1.1(debug@4.4.3)(supports-color@10.2.2)(tinybench@6.2.5)(vite@8.4.1)(vitest@5.1.2)
+        version: 6.1.1(debug@4.4.3)(supports-color@10.2.2)(tinybench@6.2.5)(vite@8.4.2)(vitest@5.1.2)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   benchmark/packages/adapter:
     devDependencies:
@@ -188,8 +184,8 @@ importers:
         specifier: ^7.4.4-beta.0
         version: link:../../packages/astro
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^4.13.24
+        version: 4.13.24
 
   examples/basics:
     dependencies:
@@ -237,7 +233,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
     devDependencies:
       '@types/react':
         specifier: ^19.3.3
@@ -279,8 +275,8 @@ importers:
         specifier: ^7.1.3-beta.0
         version: link:../../packages/integrations/vue
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -300,11 +296,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -351,14 +347,14 @@ importers:
         specifier: ^8.0.1
         version: link:../../packages/integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: ^7.4.4-beta.0
         version: link:../../packages/astro
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   examples/framework-svelte:
     dependencies:
@@ -370,7 +366,7 @@ importers:
         version: link:../../packages/astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   examples/framework-vue:
     dependencies:
@@ -424,7 +420,7 @@ importers:
         version: link:../../packages/astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   examples/starlog:
     dependencies:
@@ -460,13 +456,13 @@ importers:
         version: link:../../packages/vite-plugin-astro
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@4.13.24)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^4.13.24
+        version: 4.13.24
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -474,8 +470,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   examples/with-markdoc:
     dependencies:
@@ -526,7 +522,7 @@ importers:
         version: link:../../packages/integrations/mdx
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       '@types/canvas-confetti':
         specifier: ^1.9.0
         version: 1.9.0
@@ -540,8 +536,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   examples/with-vitest:
     dependencies:
@@ -550,13 +546,13 @@ importers:
         version: link:../../packages/astro
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   packages/astro:
     dependencies:
       '@astrojs/compiler-rs':
         specifier: ^0.6.0
-        version: 0.6.0(@typescript-eslint/types@8.74.0)
+        version: 0.6.0(@typescript-eslint/types@8.75.0)
       '@astrojs/internal-helpers':
         specifier: workspace:^
         version: link:../internal-helpers
@@ -615,8 +611,8 @@ importers:
         specifier: ~0.4.1
         version: 0.4.1
       get-tsconfig:
-        specifier: 5.0.0-beta.6
-        version: 5.0.0-beta.6
+        specifier: 5.0.0-beta.7
+        version: 5.0.0-beta.7
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
@@ -666,8 +662,8 @@ importers:
         specifier: ~1.4.0
         version: 1.4.0
       shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -678,8 +674,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       tinyexec:
-        specifier: ^1.4.0
-        version: 1.4.0
+        specifier: ^1.5.1
+        version: 1.5.1
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -694,16 +690,16 @@ importers:
         version: 1.0.3
       unstorage:
         specifier: ^1.17.6
-        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.1)
+        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.2)
       verkit:
         specifier: ^0.5.0
         version: 0.5.0
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vitefu:
         specifier: ^1.1.4
-        version: 1.1.4(vite@8.4.1)
+        version: 1.1.4(vite@8.4.2)
       xxhash-wasm:
         specifier: ^1.1.0
         version: 1.1.0
@@ -754,8 +750,8 @@ importers:
         specifier: ^2.16.2
         version: 2.16.2
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^4.13.24
+        version: 4.13.24
       node-mocks-http:
         specifier: ^1.18.1
         version: 1.18.1(@types/express@5.0.6)(@types/node@22.20.7)
@@ -781,11 +777,11 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       undici:
-        specifier: 8.14.0
-        version: 8.14.0
+        specifier: 8.14.1
+        version: 8.14.1
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
     optionalDependencies:
       sharp:
         specifier: ^0.35.4
@@ -953,8 +949,8 @@ importers:
   packages/astro/e2e/fixtures/client-only:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -965,11 +961,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1021,7 +1017,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -1072,7 +1068,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/e2e/fixtures/csp-server-islands:
     dependencies:
@@ -1167,8 +1163,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/vue
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -1185,11 +1181,11 @@ importers:
         specifier: ^1.108.2
         version: 1.108.2
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1234,8 +1230,8 @@ importers:
   packages/astro/e2e/fixtures/multiple-frameworks:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1246,11 +1242,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1293,8 +1289,8 @@ importers:
   packages/astro/e2e/fixtures/nested-in-preact:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1305,11 +1301,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1336,8 +1332,8 @@ importers:
   packages/astro/e2e/fixtures/nested-in-react:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1348,11 +1344,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1379,8 +1375,8 @@ importers:
   packages/astro/e2e/fixtures/nested-in-solid:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1391,11 +1387,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1422,8 +1418,8 @@ importers:
   packages/astro/e2e/fixtures/nested-in-svelte:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1434,11 +1430,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1465,8 +1461,8 @@ importers:
   packages/astro/e2e/fixtures/nested-in-vue:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1477,11 +1473,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1508,8 +1504,8 @@ importers:
   packages/astro/e2e/fixtures/nested-recursive:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1520,11 +1516,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -1734,11 +1730,11 @@ importers:
         version: link:../../..
     devDependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/e2e/fixtures/solid-component:
     dependencies:
@@ -1749,14 +1745,14 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/e2e/fixtures/solid-recurse:
     dependencies:
@@ -1768,11 +1764,11 @@ importers:
         version: link:../../..
     devDependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/e2e/fixtures/solid-server-functions:
     dependencies:
@@ -1784,11 +1780,11 @@ importers:
         version: link:../../..
     devDependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/e2e/fixtures/svelte-component:
     dependencies:
@@ -1803,13 +1799,13 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/e2e/fixtures/tailwindcss:
     dependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -1850,8 +1846,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/vue
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -1862,11 +1858,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -2004,7 +2000,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -2025,7 +2021,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/alias-css-url:
     dependencies:
@@ -2058,7 +2054,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/alias-tsconfig-no-baseurl:
     dependencies:
@@ -2192,7 +2188,7 @@ importers:
         version: 11.2.0(preact-render-to-string@6.8.3)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -2219,7 +2215,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/astro-client-only/pkg: {}
 
@@ -2287,7 +2283,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/astro-env:
     dependencies:
@@ -2518,7 +2514,7 @@ importers:
     dependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -2544,8 +2540,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/vue
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -2559,11 +2555,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -2710,7 +2706,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/component-library-shared:
     dependencies:
@@ -3112,7 +3108,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/css-deduplication:
     dependencies:
@@ -3139,7 +3135,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/css-double-bundle:
     dependencies:
@@ -3364,7 +3360,7 @@ importers:
         version: 11.2.0(preact-render-to-string@6.8.3)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -3378,11 +3374,11 @@ importers:
   packages/astro/test/fixtures/fontsource-package:
     dependencies:
       '@fontsource/monofett':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/montserrat':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -3633,8 +3629,8 @@ importers:
   packages/astro/test/fixtures/jsx:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -3645,11 +3641,11 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -3691,14 +3687,14 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/test/fixtures/lazy-layout:
     dependencies:
@@ -3782,7 +3778,7 @@ importers:
     dependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -3908,8 +3904,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/vue
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -3920,11 +3916,11 @@ importers:
         specifier: ^8.5.34
         version: 8.5.34
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -4002,8 +3998,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -4014,8 +4010,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/test/fixtures/react-jsx-export:
     dependencies:
@@ -4109,7 +4105,7 @@ importers:
         version: link:../../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/server-islands/hybrid:
     dependencies:
@@ -4121,7 +4117,7 @@ importers:
         version: link:../../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/server-islands/late-discovery:
     dependencies:
@@ -4142,7 +4138,7 @@ importers:
         version: link:../../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/session-false:
     dependencies:
@@ -4204,14 +4200,14 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../..
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/test/fixtures/slots-svelte:
     dependencies:
@@ -4226,7 +4222,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/slots-vue:
     dependencies:
@@ -4249,8 +4245,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       '@test/solid-jsx-component':
         specifier: file:./deps/solid-jsx-component
         version: link:deps/solid-jsx-component
@@ -4258,17 +4254,17 @@ importers:
         specifier: workspace:*
         version: link:../../..
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/test/fixtures/solid-component/deps/solid-jsx-component:
     dependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/astro/test/fixtures/sourcemap:
     dependencies:
@@ -4474,7 +4470,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/astro/test/fixtures/svg-deduplication:
     dependencies:
@@ -4489,7 +4485,7 @@ importers:
         version: link:../../../../integrations/mdx
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       astro:
         specifier: workspace:*
         version: link:../../..
@@ -4552,7 +4548,7 @@ importers:
         version: link:../../..
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   packages/astro/test/fixtures/vue-component:
     dependencies:
@@ -4579,7 +4575,7 @@ importers:
         version: link:../../..
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -4629,8 +4625,8 @@ importers:
   packages/image-napi:
     dependencies:
       '@napi-rs/image':
-        specifier: ^1.15.0
-        version: 1.15.0
+        specifier: ^1.16.1
+        version: 1.16.1
       color:
         specifier: ^5.0.3
         version: 5.0.3
@@ -4669,8 +4665,8 @@ importers:
         specifier: workspace:*
         version: link:../../../scripts
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/integrations/alpinejs/test/fixtures/basics:
     dependencies:
@@ -4727,7 +4723,7 @@ importers:
         version: link:../../underscore-redirects
       '@cloudflare/vite-plugin':
         specifier: ^2.0.3
-        version: 2.0.3(@types/node@22.20.7)(vite@8.4.1)(workerd@1.20261208.1)
+        version: 2.0.3(@types/node@22.20.7)(vite@8.4.2)(workerd@1.20261208.1)
       piccolore:
         specifier: ^0.1.3
         version: 0.1.3
@@ -4735,12 +4731,12 @@ importers:
         specifier: ^1.30.0
         version: 1.30.0
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^5.20261202.1
-        version: 5.20261203.1
+        specifier: ^5.20261207.1
+        version: 5.20261209.1
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
@@ -4764,7 +4760,7 @@ importers:
         version: 0.2.17
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   packages/integrations/cloudflare/test/fixtures/allowed-hosts:
     dependencies:
@@ -4910,8 +4906,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../../astro
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^4.13.24
+        version: 4.13.24
     devDependencies:
       cf:
         specifier: ^1.0.0-rc.0
@@ -5065,7 +5061,7 @@ importers:
         version: file:packages/integrations/cloudflare/test/fixtures/prerender-node-env/fake-svelte-pkg(svelte@5.60.2)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/cloudflare/test/fixtures/prerender-node-env/fake-svelte-pkg: {}
 
@@ -5105,7 +5101,7 @@ importers:
         version: link:../../../../mdx
       '@tailwindcss/vite':
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1)
+        version: 4.3.5(vite@8.4.2)
       astro:
         specifier: workspace:*
         version: link:../../../../../astro
@@ -5189,14 +5185,14 @@ importers:
         specifier: workspace:*
         version: link:../../../../solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../../../../astro
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/integrations/cloudflare/test/fixtures/sessions:
     dependencies:
@@ -5254,7 +5250,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/cloudflare/test/fixtures/top-level-return:
     dependencies:
@@ -5304,7 +5300,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       astro:
         specifier: workspace:*
         version: link:../../../../../astro
@@ -5319,7 +5315,7 @@ importers:
         version: 0.35.5(@types/node@22.20.7)
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -5335,8 +5331,8 @@ importers:
         version: link:../../../../../astro
     devDependencies:
       '@cloudflare/vitest-plugin':
-        specifier: 1.10.3
-        version: 1.10.3(@types/node@22.20.7)(vitest@5.1.2)
+        specifier: 1.10.4
+        version: 1.10.4(@types/node@22.20.7)(vitest@5.1.2)
       '@vitest/runner':
         specifier: 4.1.11
         version: 4.1.11
@@ -5345,7 +5341,7 @@ importers:
         version: 5.1.2
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   packages/integrations/cloudflare/test/fixtures/with-base:
     dependencies:
@@ -5383,14 +5379,14 @@ importers:
         specifier: workspace:*
         version: link:../../../../solid
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../../../../astro
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/integrations/cloudflare/test/fixtures/with-svelte:
     dependencies:
@@ -5405,7 +5401,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/cloudflare/test/fixtures/with-vue:
     dependencies:
@@ -5459,8 +5455,8 @@ importers:
         specifier: ^0.18.15
         version: 0.18.15
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/integrations/markdoc/test/fixtures/content-collections:
     dependencies:
@@ -5679,11 +5675,11 @@ importers:
         specifier: workspace:*
         version: link:../../markdown/remark
       '@shikijs/rehype':
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       '@shikijs/twoslash':
-        specifier: ^4.6.0
-        version: 4.6.0(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: ^4.6.1
+        version: 4.6.1(supports-color@10.2.2)(typescript@6.0.3)
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
@@ -5707,7 +5703,7 @@ importers:
         version: 7.1.0
       rehype-pretty-code:
         specifier: ^0.14.6
-        version: 0.14.6(shiki@4.6.0)
+        version: 0.14.6(shiki@4.6.1)
       remark-math:
         specifier: ^6.0.0
         version: 6.0.0(supports-color@10.2.2)
@@ -5718,8 +5714,8 @@ importers:
         specifier: ^0.11.7
         version: 0.11.7
       shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -5727,8 +5723,8 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/integrations/mdx/test/fixtures/collection-metadata:
     dependencies:
@@ -5934,14 +5930,14 @@ importers:
         specifier: ^11.1.12
         version: 11.1.12(supports-color@10.2.2)
       '@netlify/functions':
-        specifier: ^6.1.2
-        version: 6.1.2
+        specifier: ^6.2.0
+        version: 6.2.0
       '@netlify/vite-plugin':
         specifier: ^3.1.0
-        version: 3.1.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.1)
+        version: 3.1.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)
       '@vercel/nft':
-        specifier: ^1.11.18
-        version: 1.11.18(supports-color@10.2.2)
+        specifier: ^1.11.22
+        version: 1.11.22(supports-color@10.2.2)
       rolldown:
         specifier: ~1.4.0
         version: 1.4.0
@@ -5949,8 +5945,8 @@ importers:
         specifier: ^0.2.17
         version: 0.2.17
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     devDependencies:
       '@types/node':
         specifier: ^22.19.0
@@ -6337,7 +6333,7 @@ importers:
         version: link:../../renderers/preact
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
     devDependencies:
       astro:
         specifier: workspace:*
@@ -6359,14 +6355,14 @@ importers:
         version: link:../../renderers/react
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
     devDependencies:
       '@babel/core':
         specifier: ^8.1.5
         version: 8.1.5
       '@rolldown/plugin-babel':
         specifier: ^0.3.2
-        version: 0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.1)
+        version: 0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.2)
       '@types/babel__core':
         specifier: ^7.20.5
         version: 7.20.5
@@ -6577,14 +6573,14 @@ importers:
         version: link:../../renderers/solid-js
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
-        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)
+        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     devDependencies:
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro:
         specifier: workspace:*
         version: link:../../astro
@@ -6592,8 +6588,8 @@ importers:
         specifier: workspace:*
         version: link:../../../scripts
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
 
   packages/integrations/svelte:
     dependencies:
@@ -6605,17 +6601,17 @@ importers:
         version: link:../../renderers/svelte
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2)(vite@8.4.1)
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.2)
       svelte2tsx:
         specifier: ^0.7.64
         version: 0.7.64(svelte@5.60.2)(typescript@6.0.3)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     devDependencies:
       '@testing-library/svelte':
         specifier: ^5.4.2
-        version: 5.4.2(svelte@5.60.2)(vite@8.4.1)(vitest@5.1.2)
+        version: 5.4.2(svelte@5.60.2)(vite@8.4.2)(vitest@5.1.2)
       astro:
         specifier: workspace:*
         version: link:../../astro
@@ -6627,7 +6623,7 @@ importers:
         version: 1.2.0
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/svelte/test/fixtures/async-rendering:
     dependencies:
@@ -6639,7 +6635,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/svelte/test/fixtures/conditional-rendering:
     dependencies:
@@ -6651,7 +6647,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/svelte/test/fixtures/empty-class:
     dependencies:
@@ -6663,7 +6659,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/svelte/test/fixtures/prop-types:
     dependencies:
@@ -6675,7 +6671,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/svelte/test/fixtures/slot-names:
     dependencies:
@@ -6687,7 +6683,7 @@ importers:
         version: link:../../../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
 
   packages/integrations/vercel:
     dependencies:
@@ -6698,11 +6694,11 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1(react@19.3.1)(svelte@5.60.2)(vue@3.5.47)
       '@vercel/functions':
-        specifier: ^3.12.1
-        version: 3.12.1(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
+        specifier: ^3.12.2
+        version: 3.12.2(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
       '@vercel/nft':
-        specifier: ^1.11.18
-        version: 1.11.18(supports-color@10.2.2)
+        specifier: ^1.11.22
+        version: 1.11.22(supports-color@10.2.2)
       '@vercel/routing-utils':
         specifier: ^6.6.1
         version: 6.6.1
@@ -6723,8 +6719,8 @@ importers:
         specifier: 1.2.0
         version: 1.2.0
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/integrations/vercel/test/fixtures/basic:
     dependencies:
@@ -6973,19 +6969,19 @@ importers:
         version: link:../../renderers/vue
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       '@vitejs/plugin-vue-jsx':
         specifier: ^5.1.7
-        version: 5.1.7(supports-color@10.2.2)(vite@8.4.1)(vue@3.5.47)
+        version: 5.1.7(supports-color@10.2.2)(vite@8.4.2)(vue@3.5.47)
       '@vue/compiler-sfc':
         specifier: ^3.5.47
         version: 3.5.47
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vite-plugin-vue-devtools:
         specifier: ^8.2.1
-        version: 8.2.1(supports-color@10.2.2)(vite@8.4.1)(vue@3.5.47)
+        version: 8.2.1(supports-color@10.2.2)(vite@8.4.2)(vue@3.5.47)
     devDependencies:
       astro:
         specifier: workspace:*
@@ -7129,8 +7125,8 @@ importers:
         specifier: ^6.2.0
         version: 6.2.0
       shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -7160,8 +7156,8 @@ importers:
         specifier: ^4.1.5
         version: 4.1.5
       yargs:
-        specifier: ^18.2.0
-        version: 18.2.0
+        specifier: ^18.2.1
+        version: 18.2.1
     devDependencies:
       '@types/node':
         specifier: ^22.19.0
@@ -7188,17 +7184,17 @@ importers:
         specifier: ^0.2.4
         version: link:../yaml2ts
       '@volar/kit':
-        specifier: ~2.4.31
-        version: 2.4.31(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       '@volar/language-core':
-        specifier: ~2.4.31
-        version: 2.4.31
+        specifier: ~2.4.33
+        version: 2.4.33
       '@volar/language-server':
-        specifier: ~2.4.31
-        version: 2.4.31(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       '@volar/language-service':
-        specifier: ~2.4.31
-        version: 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       muggle-string:
         specifier: ^1.0.6
         version: 1.0.6
@@ -7206,26 +7202,26 @@ importers:
         specifier: ^0.2.17
         version: 0.2.17
       volar-service-css:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)
       volar-service-emmet:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)
       volar-service-html:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)
       volar-service-prettier:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)(prettier@3.10.2)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)(prettier@3.10.2)
       volar-service-typescript:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)(typescript@6.0.3)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)(typescript@6.0.3)
       volar-service-typescript-twoslash-queries:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)(typescript@6.0.3)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)(typescript@6.0.3)
       volar-service-yaml:
-        specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.31)
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33)
       vscode-html-languageservice:
         specifier: ^5.6.2
         version: 5.6.2
@@ -7237,11 +7233,11 @@ importers:
         specifier: ^22.19.0
         version: 22.20.7
       '@volar/test-utils':
-        specifier: ~2.4.31
-        version: 2.4.31(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       '@volar/typescript':
-        specifier: ~2.4.31
-        version: 2.4.31(patch_hash=8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7)(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
@@ -7271,7 +7267,7 @@ importers:
         version: link:../../../astro
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
     devDependencies:
       tinyglobby:
         specifier: ^0.2.17
@@ -7314,11 +7310,11 @@ importers:
         specifier: ^0.2.4
         version: link:../yaml2ts
       '@volar/language-core':
-        specifier: ~2.4.31
-        version: 2.4.31
+        specifier: ~2.4.33
+        version: 2.4.33
       '@volar/typescript':
-        specifier: ~2.4.31
-        version: 2.4.31(patch_hash=8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7)(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
     devDependencies:
       '@types/mocha':
         specifier: ^10.0.10
@@ -7376,11 +7372,11 @@ importers:
         specifier: ^1.101.0
         version: 1.146.0
       '@volar/language-server':
-        specifier: ~2.4.31
-        version: 2.4.31(typescript@6.0.3)
+        specifier: ~2.4.33
+        version: 2.4.33(typescript@6.0.3)
       '@volar/vscode':
-        specifier: ~2.4.31
-        version: 2.4.31
+        specifier: ~2.4.33
+        version: 2.4.33
       '@vscode/test-cli':
         specifier: ^0.0.15
         version: 0.0.15
@@ -7422,8 +7418,8 @@ importers:
         version: 2.9.1
     devDependencies:
       '@volar/language-core':
-        specifier: ~2.4.31
-        version: 2.4.31
+        specifier: ~2.4.33
+        version: 2.4.33
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -7525,8 +7521,8 @@ importers:
         specifier: ~1.4.0
         version: 1.4.0
       shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
 
   packages/markdown/satteri:
     dependencies:
@@ -7573,7 +7569,7 @@ importers:
         version: link:../../vite-plugin-astro
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
@@ -7581,8 +7577,8 @@ importers:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/preact/test/fixtures/renderer:
     dependencies:
@@ -7597,13 +7593,13 @@ importers:
         version: link:../../../../../vite-plugin-astro
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/react:
     dependencies:
@@ -7615,7 +7611,7 @@ importers:
         version: link:../../runtime
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       entities:
         specifier: ^9.0.0
         version: 9.0.0
@@ -7645,8 +7641,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/react/test/fixtures/renderer:
     dependencies:
@@ -7661,7 +7657,7 @@ importers:
         version: link:../../../../../vite-plugin-astro
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -7669,8 +7665,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/solid-js:
     dependencies:
@@ -7679,26 +7675,26 @@ importers:
         version: link:../../runtime
       vitefu:
         specifier: ^1.1.4
-        version: 1.1.4(vite@8.4.1)
+        version: 1.1.4(vite@8.4.2)
     devDependencies:
       '@astrojs/vite-plugin-astro':
         specifier: workspace:*
         version: link:../../vite-plugin-astro
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
-        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)
+        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/solid-js/test/fixtures/renderer:
     dependencies:
@@ -7713,19 +7709,19 @@ importers:
         version: link:../../../../../vite-plugin-astro
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
-        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)
+        version: 3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       '@test/solid-renderer-lib':
         specifier: workspace:*
         version: link:../renderer-lib
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/solid-js/test/fixtures/renderer-lib: {}
 
@@ -7736,23 +7732,23 @@ importers:
         version: link:../../runtime
       vitefu:
         specifier: ^1.1.4
-        version: 1.1.4(vite@8.4.1)
+        version: 1.1.4(vite@8.4.2)
     devDependencies:
       '@astrojs/vite-plugin-astro':
         specifier: workspace:*
         version: link:../../vite-plugin-astro
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2)(vite@8.4.1)
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.2)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/svelte/test/fixtures/renderer:
     dependencies:
@@ -7767,16 +7763,16 @@ importers:
         version: link:../../../../../vite-plugin-astro
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2)(vite@8.4.1)
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.2)
       '@test/svelte-renderer-lib':
         specifier: workspace:*
         version: link:../renderer-lib
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/renderers/svelte/test/fixtures/renderer-lib: {}
 
@@ -7791,13 +7787,13 @@ importers:
         version: link:../../vite-plugin-astro
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -7815,10 +7811,10 @@ importers:
         version: link:../../..
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -7834,7 +7830,7 @@ importers:
     devDependencies:
       '@astrojs/compiler-rs':
         specifier: ^0.6.0
-        version: 0.6.0(@typescript-eslint/types@8.74.0)
+        version: 0.6.0(@typescript-eslint/types@8.75.0)
       astro-scripts:
         specifier: workspace:*
         version: link:../../scripts
@@ -7896,7 +7892,7 @@ importers:
     dependencies:
       '@astrojs/compiler-rs':
         specifier: ^0.6.0
-        version: 0.6.0(@typescript-eslint/types@8.74.0)
+        version: 0.6.0(@typescript-eslint/types@8.75.0)
       '@astrojs/internal-helpers':
         specifier: workspace:^
         version: link:../internal-helpers
@@ -7926,8 +7922,8 @@ importers:
         specifier: workspace:*
         version: link:../../scripts
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/vite-plugin-astro/test/fixtures/frameworks:
     dependencies:
@@ -7954,22 +7950,22 @@ importers:
         version: link:../../../../renderers/vue
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
-        version: 3.0.1(@babel/core@7.29.17)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)
+        version: 3.0.1(@babel/core@7.29.17)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)
       '@solidjs/web':
-        specifier: ^2.0.4
-        version: 2.0.4(solid-js@2.0.4)
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2)(vite@8.4.1)
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.2)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.1)(vue@3.5.47)
+        version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       preact:
         specifier: ^11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -7980,14 +7976,14 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       solid-js:
-        specifier: ^2.0.4
-        version: 2.0.4
+        specifier: ^2.0.5
+        version: 2.0.5
       svelte:
         specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -8005,7 +8001,7 @@ importers:
         version: link:../../..
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -8013,8 +8009,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   scripts:
     dependencies:
@@ -8865,16 +8861,10 @@ packages:
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
 
-  '@cloudflare/vitest-plugin@1.10.3':
-    resolution: {integrity: sha512-gvqSbgFPJqlZVTqp2GhND4x6jkFh0arXqoJj0EZkDC6mWug2h2oKwV/P/Y6FlJy6qKIuGPFlsFL0E8jIYuHi/w==}
+  '@cloudflare/vitest-plugin@1.10.4':
+    resolution: {integrity: sha512-BlJKhlMl7JjL3Cs/RL9TwBwN/EocS4nISJkqo7vncGfDaGfQzac3S6T4pxzqw1W9zd9R/yuw6P1Ibgv3YWgsFQ==}
     peerDependencies:
       vitest: ^4.1.0 || ^5.0.0
-
-  '@cloudflare/workerd-darwin-64@1.20261201.1':
-    resolution: {integrity: sha512-3zYOvrvOa2sPrNygPEsrODlvGwq20znmw2pWndOSKPWg2cepdBZfmty90/GhWJJXxmZk6ZSNORFsUEqGTjIBjQ==}
-    engines: {node: '>=16'}
-    cpu: [x64]
-    os: [darwin]
 
   '@cloudflare/workerd-darwin-64@1.20261203.1':
     resolution: {integrity: sha512-Fnzz5tu3EecxZbbiK5gEmHHBB7P2elVu52J8CiJcErHjXC3Dcw1ttsT/KOcaab0Ahu67wCmspr9+SeKSZVU5jA==}
@@ -8886,12 +8876,6 @@ packages:
     resolution: {integrity: sha512-lUJd9RX0Br8dO7ck9eq7U0LJarHAau54RX70HZRhTTjrYesfD0uFbaJojgEm5LcPY5swkj90qKiGmg38wFe4Aw==}
     engines: {node: '>=16'}
     cpu: [x64]
-    os: [darwin]
-
-  '@cloudflare/workerd-darwin-arm64@1.20261201.1':
-    resolution: {integrity: sha512-oc6uK56CE/VktpEU+cCIKg/o25GwWXPgJjzab7kKUss23Gu3Xqw1y5XKoXnozx40rDmceF4dPXslFGH4dTEtRw==}
-    engines: {node: '>=16'}
-    cpu: [arm64]
     os: [darwin]
 
   '@cloudflare/workerd-darwin-arm64@1.20261203.1':
@@ -8906,12 +8890,6 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@cloudflare/workerd-linux-64@1.20261201.1':
-    resolution: {integrity: sha512-Y+ON1Pd7EFHZXu82kSHC+8/+tcBuSxGPEW0jGU6YC0xk4iY3iieHcDYe9vQDD/NulBZDNqN4eOKJHj8SVR5plQ==}
-    engines: {node: '>=16'}
-    cpu: [x64]
-    os: [linux]
-
   '@cloudflare/workerd-linux-64@1.20261203.1':
     resolution: {integrity: sha512-HrQXjSuLzo3pC5N3ACkpXUcwwlq9BAmhr3dO4GVkKdn+IvQzQ7s6WWzTjt8Wv4ONdHAarxEijShs9L0uPOZ0TA==}
     engines: {node: '>=16'}
@@ -8922,12 +8900,6 @@ packages:
     resolution: {integrity: sha512-246CgC7hfymTXA5gOnQoVo0Nxq7SFyDK9qcWdbecCHCdnfmqCcKk5zn/Maj6q6Fjlm8k7UxWkQcCoT7F/FTuuA==}
     engines: {node: '>=16'}
     cpu: [x64]
-    os: [linux]
-
-  '@cloudflare/workerd-linux-arm64@1.20261201.1':
-    resolution: {integrity: sha512-9uTVy8ArDk4hvSUlNv03tZP5la9pXPJUw50STbT2UOT40OmDEN8m/ZGAqyOB0Kki7bJwrJGBzZnTyL0x5gGFRQ==}
-    engines: {node: '>=16'}
-    cpu: [arm64]
     os: [linux]
 
   '@cloudflare/workerd-linux-arm64@1.20261203.1':
@@ -8942,12 +8914,6 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@cloudflare/workerd-windows-64@1.20261201.1':
-    resolution: {integrity: sha512-Vbvb6HttqEwIoB2SNhDfySyubnD+R8aTGv9lqEfg/AFhyqzm6llmRFUuqlCCPp3pNgRGSI1DUhqUVked0A6Pag==}
-    engines: {node: '>=16'}
-    cpu: [x64]
-    os: [win32]
-
   '@cloudflare/workerd-windows-64@1.20261203.1':
     resolution: {integrity: sha512-CAWQIeInbesMRimI8mMdu7vMQF3/qSawVH0TWXX86yPb8z1hX/EY260GmtaD1FPKC/n6b06qmrSAPQCaFaL+lw==}
     engines: {node: '>=16'}
@@ -8960,11 +8926,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-types@5.20261203.1':
-    resolution: {integrity: sha512-eGUKXCBOnUGtTbDp+9KgyGOjVsJzxA3tRVUOy9NPgrBc7r/uI8PVXwigRgO9jVXFlY2lp9UWpyIQKj0pT7wkmQ==}
-
   '@cloudflare/workers-types@5.20261208.1':
     resolution: {integrity: sha512-ydbxtJZ76JPAYAOsziih9KRqm3V+e7/qdKwPu7hl3yaEbINqwM+QzdzT9Y1o5hhEgUEZANtF2BjCYrFJCZt38w==}
+
+  '@cloudflare/workers-types@5.20261209.1':
+    resolution: {integrity: sha512-lyB8jCoYY+hnnM3XbPmey85OtcSvzPdsakwi5ry5BYhoFUKAijYEncYPtzLYaRj1wYFrMzzozr6DzcGDsN0KAA==}
 
   '@codspeed/core@6.1.1':
     resolution: {integrity: sha512-Lz9xqyeoHI2T7QoLjcJGFrKzyOJKzJM8/2kNRiCcMsqeLzntFpMXHj1No4efraWmdAG+6+7DZmKodrjh+9H6ng==}
@@ -9421,6 +9387,9 @@ packages:
   '@emnapi/core@2.0.0-beta.3':
     resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
 
+  '@emnapi/core@2.0.0-beta.5':
+    resolution: {integrity: sha512-j/U3gt61ObgCsoGDK9A6BhfgSjQJXXliyUrwha3IS79Sx3RmH4f2vUR88L/YlPc9GoIr8CAL3hZUFEHCaNrt4w==}
+
   '@emnapi/runtime@1.11.1':
     resolution: {integrity: sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw==}
 
@@ -9433,6 +9402,9 @@ packages:
   '@emnapi/runtime@2.0.0-beta.3':
     resolution: {integrity: sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ==}
 
+  '@emnapi/runtime@2.0.0-beta.5':
+    resolution: {integrity: sha512-XqbnvERLB4xoVhldgwBW/PE6e0xJ0Kao4ZyauYBl11hTli0oefMnM+pb4nlo0XaEbSyMVcFhYDynTDunQVobnQ==}
+
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
@@ -9441,6 +9413,9 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@emnapi/wasi-threads@2.3.0':
+    resolution: {integrity: sha512-fROxOJj+d7zgWn3oX53EV7ivZoHXQh6JxmtKKp5WmbiymusFC9aZSEujS1LjHHgxxCwxLhGn2Mtb+KknBq1ICw==}
 
   '@envelop/instrumentation@1.0.1':
     resolution: {integrity: sha512-FuexE2qd3Yc1Kh1DjTliwGxb9kyyv4ySBNnfJOxnQasVmGdcqX6AkkO5sIMxLWFRftp8PErOcIn2dQW/1RwytQ==}
@@ -9828,11 +9803,11 @@ packages:
     resolution: {integrity: sha512-1E1LE7HZJ7ZYbBzSz1jvAPNnBIEfz7iMP44t2wBgg/TJg3Jy+fkdpxEKY4aMh43nXYzdJWTDV66oeDXP5KNQMw==}
     engines: {node: '>=22.19.0'}
 
-  '@fontsource/monofett@5.3.0':
-    resolution: {integrity: sha512-r2eE6pab38GzPmIUNA7kZ6jqWQLrMZYXHIMS0dQFA8l8T/vPybo6lIe03j37AbKFok7mweyN8Fb4EkBrzQbANA==}
+  '@fontsource/monofett@5.3.1':
+    resolution: {integrity: sha512-Tt0wc59iHU9Be9t9q5tnk3MAc7ASW3UfQiwjr1s1M3R/y8+YDgyrvKpKdHq6gmP3lN5lW1QjmxRmskHdN2RhsA==}
 
-  '@fontsource/montserrat@5.3.0':
-    resolution: {integrity: sha512-iQPDtZOnmM5ih4JBGaMSXisRap0ixb9bAUw2hDtY7EjVfaqiiNlKtVuJl9XclxUwtwMMHNcWXfQR6zI9x05+Tg==}
+  '@fontsource/montserrat@5.3.1':
+    resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
 
   '@google/genai@2.21.0':
     resolution: {integrity: sha512-+PDtco2/Z0ONdzCGekCoCT+O1VJS9xJQNN4XzQpXG/t3El/SWWMkCWlFRO1KmivOHPa4Q0VjUYu1HBKCZ/v33Q==}
@@ -10331,84 +10306,89 @@ packages:
       nanostores: ^1.2.0
       preact: '>=10.0.0'
 
-  '@napi-rs/image-android-arm64@1.15.0':
-    resolution: {integrity: sha512-BhW7Zyk0Y17FNWcrc+7bwK8Yo9gdt/OsB5AsK3yvu+z3pCvVtztjuANNfdwcC2KHolJkJWeu42ZfC0qwBYB57A==}
+  '@napi-rs/image-android-arm64@1.16.1':
+    resolution: {integrity: sha512-KVZaofe1OrfpudxMFkclWfPThu+8bj7cp+4ZCzKZkelzqmQxwZTOBbxc1g6qx5ndj8vwb4kPbBpGRaU2om+rDQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [android]
 
-  '@napi-rs/image-darwin-arm64@1.15.0':
-    resolution: {integrity: sha512-HHUDoMil1WONvbFs97FBtO2G0C6Xjzo7G4Ioywn/wmEgFFgWdlNO0n1ARp3WsnssH4j89rDEVHfkpjrwNa96OQ==}
+  '@napi-rs/image-darwin-arm64@1.16.1':
+    resolution: {integrity: sha512-ScJaWVCROClt8j1qHqjSgFWiQKH0O06MPi0B5VOKMK3V59kbn15ptBb/DUz3BjlsAlhnIMfSiQct0MkEUDnApg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@napi-rs/image-darwin-x64@1.15.0':
-    resolution: {integrity: sha512-CIEDQYJEjk81TIM2tpWj1T6R9RkzZU7rVwBw/6+El/tcER+v9HF4oZIp+YLUMT3G5kVXqoNtda8mRcTs9CUwMw==}
+  '@napi-rs/image-darwin-x64@1.16.1':
+    resolution: {integrity: sha512-+1IdJQu55uTK08RiPt71Q9Bggh0mTfrkReFT494L1pq09G4R8DL3oLevyy6Z5spBfoQP0WQmA8u3B5f/3mt9rw==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@napi-rs/image-freebsd-x64@1.15.0':
-    resolution: {integrity: sha512-ztYxPGsPEpw8Odc2d9w6+gLkEe1Ocifjae938DFFKytYztRcFenFIq+6Ha6fsnr/4LtZHH70GnBwB0lhM8dwtQ==}
+  '@napi-rs/image-freebsd-x64@1.16.1':
+    resolution: {integrity: sha512-wdFarSjbJ6oL/wXZhc0CnQg8sI/Cod+bQZMv2t6pDTkObKHpfu0Ww9J3/ECN8+vrUBOOJGzL6VdMbSM+B+ALkQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [freebsd]
 
-  '@napi-rs/image-linux-arm-gnueabihf@1.15.0':
-    resolution: {integrity: sha512-Pgnt8ekNnYmDX/dB2n+o3WABojL2u9vrceoSa85VFa1zs5fMy+k6z1UCjDgDwpQOSmq2AotTABedvL8vqZKDJA==}
+  '@napi-rs/image-linux-arm-gnueabihf@1.16.1':
+    resolution: {integrity: sha512-nF087SC7EWikoAfiqXNAJYkd6+QvqNgwjVoeTBchf0CFWaA+J26fNN6MC7DDYOtpGAScLq64J/WXA/hw/Yrf1Q==}
     engines: {node: '>= 10'}
     cpu: [arm]
     os: [linux]
 
-  '@napi-rs/image-linux-arm64-gnu@1.15.0':
-    resolution: {integrity: sha512-/4XHp1GbXNfVmMQYmyUAErMBXaAxGF3JZnv+Q73P9jhEwfOvgl3CUTCZwZEivScIbVjdxrcQnlWw9xSzZXsx3w==}
+  '@napi-rs/image-linux-arm64-gnu@1.16.1':
+    resolution: {integrity: sha512-87KDgpP/HtxK6pq3LZtiprCdWXEylu7HAUJnRPRmbRIJt8JbNySi77xmJmNIGAQ/YHOH81Z28gL16paKzTRtrA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/image-linux-arm64-musl@1.15.0':
-    resolution: {integrity: sha512-jjqW0eg09OY2rYZl07tHNKKXqwwHNgeuwQyU2/1OX34qFoc1nfmITaud2WAuaAjmVnxbYpigs0JQiAHYTs0koA==}
+  '@napi-rs/image-linux-arm64-musl@1.16.1':
+    resolution: {integrity: sha512-/H3WTkO5I6pXxzPPSdODPrZviTZ57xlmzxM4jSYdmDb4ZvOjLGhIJg6G9HDyTE9txxtY0rGs5ELY2yxAVvheEg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/image-linux-x64-gnu@1.15.0':
-    resolution: {integrity: sha512-IiayUG47OTY89iPLiN/wtnIwqOqtHbO1W/h5aZdSzfQa7Ke0NlNuUsE4qkbLIkInYyd7gWSs1GiX8+VpewIhZw==}
+  '@napi-rs/image-linux-x64-gnu@1.16.1':
+    resolution: {integrity: sha512-RVauaD33j6IkyvVczbLoRksM/3HJW/vY2OI0T9mYj2IZnZkqLHFFDpUB+e9vzNTzcochpGrAQsvZBiTNvdWxYw==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/image-linux-x64-musl@1.15.0':
-    resolution: {integrity: sha512-EqHJBpf+LXB47Andl5IWaP2Tdavb3ehH3a9/cLkBAZ3mW07h1PTnhNHtWbxP/O2RkBCr87gi92OVA+1J2KSJKg==}
+  '@napi-rs/image-linux-x64-musl@1.16.1':
+    resolution: {integrity: sha512-xRRCS/pbDTOxiUxm4kLnQxcrRf6QYYPgFu2ocw5aMLcJsc/xhew7kSCxByazUqPcOVlV3Gc/kAsuZvrR45tI6A==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/image-win32-arm64-msvc@1.15.0':
-    resolution: {integrity: sha512-n34XcQjrMAQZ8/O2uK/E+rqVo+G0h4Y6eDMvJduZWVL7c9fpcfiSWaUDdaw+6lz3RugauJ97ectCDk5LTlXnjg==}
+  '@napi-rs/image-wasm32-wasi@1.16.1':
+    resolution: {integrity: sha512-WHV3Dqr0vhryMdKxKfQhrHTIc+eyF1IWNgrpohqfAu70FFnWTACHNQXkvWcW/KzrOE246P9nLEi2wSruRH53Hw==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
+    cpu: [wasm32]
+
+  '@napi-rs/image-win32-arm64-msvc@1.16.1':
+    resolution: {integrity: sha512-3NiOaXlmXSu2y+u7wCojInTJzXgQTm+kLhNszD/oPGxY52+9S84qBTVo5VrfSDdHjP9NNskiheEiKvAAk1v1+w==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@napi-rs/image-win32-ia32-msvc@1.15.0':
-    resolution: {integrity: sha512-SOs9Mc5/7cMMu3vXl97SwvlG2l4jcACcLTcPotl6N3u/Vi8N6Qc6rnxqol2L5KRzLkmULgs3nNx/OqFEvpPpsg==}
+  '@napi-rs/image-win32-ia32-msvc@1.16.1':
+    resolution: {integrity: sha512-i89PN8m4TPkkGcITDas2yfQai0QOWybU679E7ShF1DidYIHJEwT0ql/cd9XszyHVdEBqpxunYecIdh2Jr1wMbg==}
     engines: {node: '>= 10'}
     cpu: [ia32]
     os: [win32]
 
-  '@napi-rs/image-win32-x64-msvc@1.15.0':
-    resolution: {integrity: sha512-3S4O+oJnLZ3MmWYhGLPwqlNoNLu2GP2ZIXlJrTXDvCqxq9Qpb4lh4ymAUKvztxkQn6CsPLUa4j2XR5GydFBrwg==}
+  '@napi-rs/image-win32-x64-msvc@1.16.1':
+    resolution: {integrity: sha512-eNJ8FfJ+KRr476iT2sjbA5pRnukGBESe+Ze+Kokz+70azLEqNmvm1P5ZLwEmi0joXjhtYqBt+oMJDf87NSQqFQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  '@napi-rs/image@1.15.0':
-    resolution: {integrity: sha512-WtMwFCgKDPcWLKH3Ooy8pCTMmjwC3NNlBicb5Qaqx0PafOjbRQ/zx5ZEWlxnjTFfMWIW3ptskuX8wt4NXJvvVg==}
+  '@napi-rs/image@1.16.1':
+    resolution: {integrity: sha512-wByPIrz/IeenMP4WKZhw51CM1kBaFg4mKmDSuParaELXa1GjKqZ6WbN1JBH6yso0Qw0HRgCL1PYP1uLduF2xqA==}
     engines: {node: '>= 10'}
 
   '@napi-rs/keyring-darwin-arm64@1.3.0':
@@ -10649,6 +10629,10 @@ packages:
     resolution: {integrity: sha512-JTBCeefjypHueU+wlemiXSA69ZIaYw3dPOqOSDxLEZ7F0Pu3vZM+21GeIvJwjwbHMPKzzCpepmFSVK5YJ9AMDg==}
     engines: {node: '>=22.12.0'}
 
+  '@netlify/functions@6.2.0':
+    resolution: {integrity: sha512-aKbKyplGEHyXaemjXK/wFtomwduWfgXw5Ai4L0DL8muxMgFe0SP9McKO+cXSntoOosR6P7a7tnKG7piWYK9Cpg==}
+    engines: {node: '>=22.12.0'}
+
   '@netlify/headers-parser@10.1.1':
     resolution: {integrity: sha512-ooiSc/eN/ktuugZmY4GVPh6nBYz2um0zpemokDvTLLQPF12QyXil8N6fr82wdLi03WNowwiL98eultZkTyHlyw==}
     engines: {node: '>=22.12.0'}
@@ -10882,9 +10866,6 @@ packages:
 
   '@oslojs/encoding@1.1.0':
     resolution: {integrity: sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ==}
-
-  '@oxc-project/types@0.160.0':
-    resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
 
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
@@ -11301,22 +11282,10 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  '@rolldown/binding-android-arm-eabi@1.3.4':
-    resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm]
-    os: [android]
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
-    os: [android]
-
-  '@rolldown/binding-android-arm64@1.3.4':
-    resolution: {integrity: sha512-5lifIO+b/prcM9sx/bkPN4w6UEToEfQ3gjhx0+0neuL+dkYskI792CfAq03T51jc8JFcaYXs2hi3l8RjiH/VWQ==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
     os: [android]
 
   '@rolldown/binding-android-arm64@1.4.0':
@@ -11325,22 +11294,10 @@ packages:
     cpu: [arm64]
     os: [android]
 
-  '@rolldown/binding-darwin-arm64@1.3.4':
-    resolution: {integrity: sha512-RCgxTI4AJQxhVF//BI3ImQOsXTHrF4Eg+f99jBy8WoETA2kSEGFxpnrVmW0leQq/2aBR4R5AC6csmy3rc66e3Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [darwin]
-
   '@rolldown/binding-darwin-arm64@1.4.0':
     resolution: {integrity: sha512-vROGxLbehwpEJznzoVmAt6unArrRCBVTXAaBnldxHCASDhenMULoPjqZzkWwnQ3/20C/pERj/adTTr9PQynl6w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
-    os: [darwin]
-
-  '@rolldown/binding-darwin-x64@1.3.4':
-    resolution: {integrity: sha512-zNPJVVPUaDEj+L0lImoK3rFv2b+Z5gNijI6DWu/fcD3/1TfmRXKb9ZyxbSN+2AhlctqjbNzUvCsMa+EBhnEM4Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
     os: [darwin]
 
   '@rolldown/binding-darwin-x64@1.4.0':
@@ -11349,36 +11306,17 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@rolldown/binding-freebsd-x64@1.3.4':
-    resolution: {integrity: sha512-upP6g7ZIRy5by1RDQ/EphHIdJ5xK0eUD7sUgfZFWJ49s4XdbYsIvIlAPtrFpayR70Hhf9J22lb4Pm8/9FhrZmg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [freebsd]
-
   '@rolldown/binding-freebsd-x64@1.4.0':
     resolution: {integrity: sha512-JQEGbCIyh3JiOZwWd4R4AJUSo0g6f4jdsJIkgFizVqw/57rc8j4a3VAw8gJUehSXTH0ZDPSUJWTvuexqZj63lQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [freebsd]
 
-  '@rolldown/binding-linux-arm-gnueabihf@1.3.4':
-    resolution: {integrity: sha512-SAX5C5+poMLCxu8dkPF6h5yst40rkzs+9Y3cbPn2OFSydmHjAEprrGi64zGgnYyPIVZfdGUFqJ2fJbfbnHI+mA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm]
-    os: [linux]
-
   '@rolldown/binding-linux-arm-gnueabihf@1.4.0':
     resolution: {integrity: sha512-uIqIOaVL+fXepn9456vCfc6kd1Vej9juCiQHP55tifjtKOvl6k4zVTeEUNcJUHXCSSmDgcTuvMtQU8o9SaDQrQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
-
-  '@rolldown/binding-linux-arm64-gnu@1.3.4':
-    resolution: {integrity: sha512-nwHqdlRZS6GWBef3dG5/pMY6RNTBBUjj7s0Da+m6xsFpe7jx6IC46SLZcCu8f46JOfCovZmwnrz51EzGE+7Fyw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
 
   '@rolldown/binding-linux-arm64-gnu@1.4.0':
     resolution: {integrity: sha512-OLLIjbthXdV25tvt0t/Jg1lOQb3BIIBRd3FwBpIR8w5pLJW5RkWwEEU6izcmh8kTBFOz79MKukqNrt5BNuYLCw==}
@@ -11387,13 +11325,6 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-arm64-musl@1.3.4':
-    resolution: {integrity: sha512-Gr78X2ur/AgLCkmZgHffk/FerIX8S5zb/eII4bCcvJo0ANzeXhTShahdNbpnY6bpiszIAgIfiuKS9ziziWsamw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
   '@rolldown/binding-linux-arm64-musl@1.4.0':
     resolution: {integrity: sha512-m82cq/8eVjEwNHiqY50PWlMUH7H41PJVuj4B5i6oHjRLvst5uelqfE4ssd+pOcRW0bFn4cyzZ50gXimZghlwSg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -11401,24 +11332,10 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-linux-ppc64-gnu@1.3.4':
-    resolution: {integrity: sha512-o9Wcn8nWrsQasaBRYM4d//FwhlBsTJYWkPVlhlt6FwzpwEoovY4IopRZjk5Fq3+ntRuSDORJjF/nA8sFeF2q6w==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@rolldown/binding-linux-ppc64-gnu@1.4.0':
     resolution: {integrity: sha512-PE0c4F0YSFEu8Ce0QnCoI63gtFQqT2WrJM2PGN3lcR0iXL6CNLMx9h2NrGf4nOWurIvjKBUx8SJ0ol11jNvj+Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
-  '@rolldown/binding-linux-s390x-gnu@1.3.4':
-    resolution: {integrity: sha512-UDWu4jkVcx2kiBKm3Ec//4lVCbeTWj8gmJ9SyLWCdLWtTlyq7fQVeVV/14nXvRtSLErvJ2+yA/Ux5taS31Y17Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
@@ -11429,26 +11346,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-x64-gnu@1.3.4':
-    resolution: {integrity: sha512-W9mGtTa0w4fWh8RLMNPyaEhhcuqUfO07Q4I1bBc4PDMNg7gQSw0yPQNQ3D0qwbkXwxbyL4YrIzc8n6k1vuFExQ==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
   '@rolldown/binding-linux-x64-gnu@1.4.0':
     resolution: {integrity: sha512-ORhO42q6+vHmpu9jns2WB3WoBYGLJLJYqtFJLRow0J+WqdGls0W6WTfYIPS6U0/j4JRzkcdH/KEAi1Pa83mcjQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
-
-  '@rolldown/binding-linux-x64-musl@1.3.4':
-    resolution: {integrity: sha512-8B+ofyQZ7/aCmkqnyMonPr5zKLqMVNczhRGFNtdIuItiwNn8iQWJawMq2E58r7bxD1XEbtRRsULY/eCWwZQ01Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
 
   '@rolldown/binding-linux-x64-musl@1.4.0':
     resolution: {integrity: sha512-7vfFdVAExGFf2Kh9RDJKtID/M/p/BDohXjWXHonANmFu+cPgYqpTFjsm7KgBkKnBo1LYcz4yTn1QISl+W9GGzw==}
@@ -11457,44 +11360,21 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-openharmony-arm64@1.3.4':
-    resolution: {integrity: sha512-TlD0FSZaC7o2B4NCe9V5N11ugTnhzTM9ksj4sgRLvrKosDzjEkvlsTX3ehkw4ZlPv8AADimZZTvJGEa16pfXug==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [openharmony]
-
   '@rolldown/binding-openharmony-arm64@1.4.0':
     resolution: {integrity: sha512-xR9cPk5OrPYlvVfbnI9VdomeeGweeuVAlcZ+KepplkhRkmG3+ySWW7tAvdPCfH0qXprZUSYUrK5zeGH8/YsyEw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rolldown/binding-wasm32-wasi@1.3.4':
-    resolution: {integrity: sha512-jwO8P3o53ygo7b5061B7BeaJ1BGv3BKZ6jroFdw/01qWry7Z+qNBlDvulzbTle5s/A0Fc1FRgsTxrke9DvsSbA==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
-    cpu: [wasm32]
-
   '@rolldown/binding-wasm32-wasi@1.4.0':
     resolution: {integrity: sha512-Bi7qc/VJz4duyeXTJ1nI0HO/D+maonNcInrCFx3llXWWVJvZWRWpWUPNnGcdmf9X+cZtX0vJaFWC7dVUKFGpvw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [wasm32]
 
-  '@rolldown/binding-win32-arm64-msvc@1.3.4':
-    resolution: {integrity: sha512-8adGMrNtrdzi2WD1ozhYapER59gD8Q/DV6SCKJlyG2HqULPdeQUBvMa33lTsiEYwIqTZUaIU2MmvPp5f1wbtXA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [win32]
-
   '@rolldown/binding-win32-arm64-msvc@1.4.0':
     resolution: {integrity: sha512-/MMbq8Mi+juPmbS28EBuGF9ehP3iN2ExyxuZFae8msWHV0bOsxGD4/9GS/awOTy351CakTPUMBWRHFXdKYjFgw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
-    os: [win32]
-
-  '@rolldown/binding-win32-x64-msvc@1.3.4':
-    resolution: {integrity: sha512-rIMjtESdXJCIoOiUTroQ1Y1rjVDZkuUVRUxs3APX2vNv175D7TDWvzdELiIhzGq9cUNUFat+co+PTmPHPqSREg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
     os: [win32]
 
   '@rolldown/binding-win32-x64-msvc@1.4.0':
@@ -11560,42 +11440,42 @@ packages:
     resolution: {integrity: sha512-Nqc90v4lWCXyakD6xNyNACBJNJ0tNCwj2WNk/7ivyacYHxiITVgmLUFXTBOeCdy79iz6HtN9Y31uw/jbLrdOAg==}
     engines: {node: '>=20.0.0'}
 
-  '@shikijs/core@4.6.0':
-    resolution: {integrity: sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw==}
+  '@shikijs/core@4.6.1':
+    resolution: {integrity: sha512-uYEPnOiM5pR40dS6J1GpG3iL36M3VW884FTArGwI9rDqo9rYcEVyHhNHxiXVh/z0K3kcUC/m3cBVlQtzGCO/Ig==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-javascript@4.6.0':
-    resolution: {integrity: sha512-K0oqxFoL+kEMdz89mHLFO15Tsbv3kFZ6WR1cXZKMvLSc+oqaM00A6pyga1qSeXB22dP0tTiSApRcGBaKWsEccg==}
+  '@shikijs/engine-javascript@4.6.1':
+    resolution: {integrity: sha512-d7Vncc6tOchNie/VwtPpGZwQkG3JObZssJW0Hx9/0aPYYxmYCHznV5nwr8UkYOIDqBcPgAluLQyVlvPnJCSpaQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-oniguruma@4.6.0':
-    resolution: {integrity: sha512-aggd6Q7SuJOXNnsUbfG2XesxBJKBMAw/PDTUo9PyRjMaaJJ2dNrI+q0C+25ARXAK9yLHAlwxc9oRT2u68YKZ7w==}
+  '@shikijs/engine-oniguruma@4.6.1':
+    resolution: {integrity: sha512-wunjYWBE9BPCWoGzS/kKFBJ9u0sX1a9nnxngZVXqvkF4/VwYwNmeBGxGKh329jNW6Y1U1B5mNyySedWVMPIPbA==}
     engines: {node: '>=20'}
 
-  '@shikijs/langs@4.6.0':
-    resolution: {integrity: sha512-1yMEX3oCVV54LUq/ovfpRkDQoYDkcvjSWFFa/YLUDMiSoRzMi2uxLJYbv41ahT8Lu9lFMaa7hecd3Q39trqUyg==}
+  '@shikijs/langs@4.6.1':
+    resolution: {integrity: sha512-i03/MF+GCF4BlafJuojpJEcq6oDXNSRJ3BECJbts/C+s/EZG7m/T76RVxzOZloiKgxLyEt4pmfOvXgl2fJno7Q==}
     engines: {node: '>=20'}
 
-  '@shikijs/primitive@4.6.0':
-    resolution: {integrity: sha512-c54+TQEo9ToqgfL/AU8FpjnV09+GA9Oa7M5ROkkXteZfp5XzpAJGXjjvZQFQioJOwm/w/6Z3lIzQstAkl8coag==}
+  '@shikijs/primitive@4.6.1':
+    resolution: {integrity: sha512-iOKuil68JfiDNmdbPojpOCv0tuznlJVy2vQJv5RBrREw7mpQIedcvzMLjk+kWoHzIor80Xqq2BEv30QFnhc4fQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/rehype@4.6.0':
-    resolution: {integrity: sha512-qv3mGfYJuy+TW6UUyC2QrYSEmTxJNGXZ/NmCEsyH0NHfJIOYGvpWm0kNu6P2Ec14jmGwwTfVLMta/FZtY+MrJQ==}
+  '@shikijs/rehype@4.6.1':
+    resolution: {integrity: sha512-Y/SDdvOCNOic4LcpQ8segj+TlHIo9LYfT+ll2Q49Uq1Ggy8U7XudY4x53KeDZiumZADROPTstUe36So6pvH69A==}
     engines: {node: '>=20'}
 
-  '@shikijs/themes@4.6.0':
-    resolution: {integrity: sha512-qHAVAs80RiGD+IRuH9G+JPDOEc9A/kHsng4EzCUCwB9bLzW6Z0y9WETh2YyCcADJBmfrIaJ1Jp7KBNP6FHkgtQ==}
+  '@shikijs/themes@4.6.1':
+    resolution: {integrity: sha512-o2HwYlLvvxmVug8UGrCTrMhgRhNSya393fgH5gZR2KKthhAUCmTHmUdME/qIGtSKlmWCtyoi8CCTjtpFEdTJJA==}
     engines: {node: '>=20'}
 
-  '@shikijs/twoslash@4.6.0':
-    resolution: {integrity: sha512-bmHGZwJZWHCCEYpMc8bc4mizSGqjXYx2H5MVavQ78pDAZqqiRubiZzAWicJPemuLypKHSbQbPFMYMP/iWy/Sqw==}
+  '@shikijs/twoslash@4.6.1':
+    resolution: {integrity: sha512-eenETJslGxyMvJptUr8NstPeqXgYU59OgIvVdXrG33H5lqYKiFpaguFLvRSfIS+Uzxz1stLwBTeIx4w18jHFSQ==}
     engines: {node: '>=20'}
     peerDependencies:
       typescript: '>=5.5.0'
 
-  '@shikijs/types@4.6.0':
-    resolution: {integrity: sha512-+ENG1adsKt/X7cRYw1Nl7BEpBmPOjmQ7bR/eGmHuMlT8gtOFf3KEi5l31DJYyAWhW6Y6bjP1plU7FmaxWGENFw==}
+  '@shikijs/types@4.6.1':
+    resolution: {integrity: sha512-0YTw9HSOBrPd+z8JzPr/z5HUWd8MqDDnud3zPtovcjtn+qxdEr03eWNRIN63PFDPZHfWeDEsi1J8r15LuENaPA==}
     engines: {node: '>=20'}
 
   '@shikijs/vscode-textmate@10.1.0':
@@ -11670,8 +11550,8 @@ packages:
   '@solidjs/compiler@2.0.3':
     resolution: {integrity: sha512-05CTYXgogEf1Ww7AXFRKbIhmev5RrEyEumBjqyubTD0015l26f6DySW8/pbkEcWIaSRzTtbE4usuMIOOugig/Q==}
 
-  '@solidjs/signals@2.0.4':
-    resolution: {integrity: sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ==}
+  '@solidjs/signals@2.0.5':
+    resolution: {integrity: sha512-oiqlo1pQYs6YjXqmdHv7Iw8K8LPUeez0JHrLCViZg7JfPGyF+0yTjPLoI9tsW6GIla6dPwFuVX+1ChSWpuGugQ==}
     engines: {node: '>=22.12.0'}
 
   '@solidjs/vite-plugin@3.0.1':
@@ -11695,11 +11575,11 @@ packages:
       '@testing-library/jest-dom':
         optional: true
 
-  '@solidjs/web@2.0.4':
-    resolution: {integrity: sha512-E7bEnI/+z5Lj8fthibMbud8zXbdn5fc0/QJpC4kruxmVIwj/FyrkgiMVqfBmILjaYtKXD3QNEZCKyTV3agbH5A==}
+  '@solidjs/web@2.0.5':
+    resolution: {integrity: sha512-Ko6SGud0TeytNFpho1jw4O86cUjZkSUdOqY8OR150LSzqTu8e5CsA1fWZdcSwrH9hmqM3Ky9wRr/E+yG+LiDrg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      solid-js: ^2.0.4
+      solid-js: ^2.0.5
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
@@ -12056,50 +11936,50 @@ packages:
   '@types/yargs@17.0.35':
     resolution: {integrity: sha512-qUHkeCyQFxMXg79wQfTtfndEC+N9ZZg76HJftDJp+qH2tV7Gj4OJi7l+PiWwJ+pWtW8GwSmqsDj/oymhrTWXjg==}
 
-  '@typescript-eslint/eslint-plugin@8.74.0':
-    resolution: {integrity: sha512-z3KXk1+Vm+d82ZRplOoC89ho4Rf1da5ju6sx8//92GnN532U62DGPjECXkkVqtYzIv0zoJlpO39SX2Z9tk6LVw==}
+  '@typescript-eslint/eslint-plugin@8.75.0':
+    resolution: {integrity: sha512-v5P+L8ewNJEfnuJ7wxiSeBGsMc+iExY2nqAk5Yc57VPWBtZTh6PpNvnUlZ+KqqeWGPKjOe6S+aHkZVePCzrA/Q==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
-      '@typescript-eslint/parser': ^8.74.0
+      '@typescript-eslint/parser': ^8.75.0
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/parser@8.74.0':
-    resolution: {integrity: sha512-ecr8AYdig7avVkxaHdQvxHnIJ/mOyliO4Gv/uWF8q69vBew/z3sexqBwHUZX5Vql+Ns0w4sH6gBLkICGbOvJkA==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-    peerDependencies:
-      eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-      typescript: '>=4.8.4 <6.1.0'
-
-  '@typescript-eslint/project-service@8.74.0':
-    resolution: {integrity: sha512-z/mymuE+JlEeSFIv3Mo70EvgG1Zz74Hl0IDfExfXutARAP834bt+MppTD7mVAwmZO0GdxdOAi0jbTam749eH6g==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-    peerDependencies:
-      typescript: '>=4.8.4 <6.1.0'
-
-  '@typescript-eslint/scope-manager@8.74.0':
-    resolution: {integrity: sha512-kpOdpu4CpWN5U38ox3f727DwWRBtUAVhyUJtqTBYe5gf2wYoxac7PgKP14txrxN7ICVtcjlLdzjqfRgpSnDKvQ==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
-  '@typescript-eslint/tsconfig-utils@8.74.0':
-    resolution: {integrity: sha512-p07wAuaS6BjCYgOSXKJi4YhvTnAf7fiG37e9THcpnYaQEt2QiTTYZWKwUFNgeRiywiMudazhzgddAirZ0GgHtQ==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-    peerDependencies:
-      typescript: '>=4.8.4 <6.1.0'
-
-  '@typescript-eslint/type-utils@8.74.0':
-    resolution: {integrity: sha512-CV3Y3la8l3F9ANfxcfpgSSiQgJTe4IeLEoZV4O/gcW86Ugp8X6SKiQ0vm+QegXaRIbbDMokZZSF3A1CgiU/kPw==}
+  '@typescript-eslint/parser@8.75.0':
+    resolution: {integrity: sha512-mhMAw99nJSrdPR+UWSy7UDvBGpfMGE9hPujCEY1vmYKj4QHos5numYOkRn+5qRmHyKX5LVjBtHVNZZNU+rmHJQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/types@8.74.0':
-    resolution: {integrity: sha512-MpnMrJCVNpP1iVL8NiHkQZgQqIMBH5ewDGUPBh1pqQXwFtMFjsl1M03QcYPXmv6stCKEiF0PN7CGbU1ZbXFzEA==}
+  '@typescript-eslint/project-service@8.75.0':
+    resolution: {integrity: sha512-3D9zcinMobQCS9X/hdSJORXEgdzG57172peZak1I3bJiHQaZqBFyhDWdf+oUUcnOtytrL/vCZGUqGF40QsfEIQ==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    peerDependencies:
+      typescript: '>=4.8.4 <6.1.0'
+
+  '@typescript-eslint/scope-manager@8.75.0':
+    resolution: {integrity: sha512-c3F79eSLeoPUA1fHaazW9yaGGWms685tI776J97YYaQhcf+k5FggeOeQdc8TAkXixsSOMSbwFkCzCG21Dc/xeg==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@typescript-eslint/typescript-estree@8.74.0':
-    resolution: {integrity: sha512-wL348k6l92DNG+kPP5rVpKwNBoz7a3xRZy3TPKc1uymQttd7u7gcMv3eENmcuh4CjC4mO3FTM0DYstFXMyDLuw==}
+  '@typescript-eslint/tsconfig-utils@8.75.0':
+    resolution: {integrity: sha512-e5qNxB9FM2WS11K68FG6wG8IOqu7chP+UF8a9iRE3qqUCn3xyJfTYtwV9UGkkjeYnIfRRhEKgAKLUuEJw/Wb5A==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    peerDependencies:
+      typescript: '>=4.8.4 <6.1.0'
+
+  '@typescript-eslint/type-utils@8.75.0':
+    resolution: {integrity: sha512-Btuk2h4MGSPwgwssHV7NNwhZMobMD6X37SMsIazKc83g4jDqocXsAlCaR0HZP/ro/pxsleEqpIUujWu7qZRnyQ==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    peerDependencies:
+      eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+      typescript: '>=4.8.4 <6.1.0'
+
+  '@typescript-eslint/types@8.75.0':
+    resolution: {integrity: sha512-bDZr54iF5Mv8+sgb4bMmR/mnEDW2MC8Ge0ZtCTWyHNOtNgYWrV4QzJsw6/pTXmpduX6TSKKExuX/ylh4rFIePg==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@typescript-eslint/typescript-estree@8.75.0':
+    resolution: {integrity: sha512-/YV664D7yeU8cQDrEFZTBJQYJVHcCBS1KF5SvpxBdrLlSxC1Y/UYFZ63sg5EvsKa4ttmyVtWJ6esDn0oiShwiw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       '@typescript/native': npm:typescript@>=7.1.0-dev.20261009.1 || >=7.1.0-beta <7.1.0-dev
@@ -12108,15 +11988,15 @@ packages:
       '@typescript/native':
         optional: true
 
-  '@typescript-eslint/utils@8.74.0':
-    resolution: {integrity: sha512-IpWXPxXXomzxyTcvjhZJexgdvtTR1TooLAPpuxzaGqQ8BHll1lf4Ysp/BTE/l0U5TJ+x1j7B4bEM8pLRrvY+XA==}
+  '@typescript-eslint/utils@8.75.0':
+    resolution: {integrity: sha512-VEYPv7w9qaqhXWmrueSMdKvlMUyPKYzXuIaJNQsns/l/fcS/2mZ3RmL1RyW9fnO3Q+odgu7SF/Qv1idQigaAlQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/visitor-keys@8.74.0':
-    resolution: {integrity: sha512-XSZmOtMUbWCBIM+2BK134FyMFxmll1mW2mPLk/PSwYQYzGIPMgJAqL929U4qXVizLv7Xq5b7r41/o7Ombuwk0g==}
+  '@typescript-eslint/visitor-keys@8.75.0':
+    resolution: {integrity: sha512-uuz/zMKujKQzgU4k5ehS/H85l1tWgRq6W4Lk2YsQqPeNwM4YuiP1ri/jlhow3UZvGOdbVuphzKLojMml5YTEJQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
   '@typescript/vfs@1.6.6':
@@ -12165,15 +12045,15 @@ packages:
       vue-router:
         optional: true
 
-  '@vercel/cli-config@0.4.0':
-    resolution: {integrity: sha512-7+DnWjfcHA/u2FjiPMknhlqZFmJZZq1qS5ziIxNH+3zNBo2U4NQjkJABKDGMZlLBlBLK94RXuA2dceC4SCFumA==}
+  '@vercel/cli-config@0.5.0':
+    resolution: {integrity: sha512-ERn+yBAmw/SpMRZnA1CAIUxG2RfA+KbQqLtN41AltXxZSyTDVHfXoZprmXrCVIEQmYdWOQ7grmfyESTAS+K7yA==}
 
   '@vercel/cli-exec@1.1.0':
     resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
     engines: {node: '>= 18'}
 
-  '@vercel/functions@3.12.1':
-    resolution: {integrity: sha512-SuKIj/2jfPFoIOBQVv0EWyVa8gZH2hkzypncDwT7hK9p7LoazDmMSVPtN2Kd5TUPBIT7L7Bz3KwfN0+B2ISJMg==}
+  '@vercel/functions@3.12.2':
+    resolution: {integrity: sha512-EW6Q6aHVwrZt5bdxAuuGObNnOzU6x+4bJ1rMcTnXVZgbnkqYpKOjXCA4AR2yyz3T0t0HBCVf0nCUnBdRX2kuWw==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
@@ -12184,8 +12064,8 @@ packages:
       ws:
         optional: true
 
-  '@vercel/nft@1.11.18':
-    resolution: {integrity: sha512-JsdMFaGZeRKH5yuX5UnrAUimE875BrzZyn/uzlpn+ovDE/eAUXxcXsIP3ZXu13dTxyQaY3gYq29DyoNjduXWzA==}
+  '@vercel/nft@1.11.22':
+    resolution: {integrity: sha512-dq1LzcwXr7W9r8JRRf+3lbsmo4MIH7BbHZd0iI89kqrYaDxiwLtPy/zeu14KPxOgCM6NY4BASle1vQ0IvSLlxg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -12194,8 +12074,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@vercel/oidc@5.0.1':
-    resolution: {integrity: sha512-AaJchX1vXUOJy8WsBFRqJ0nANcCzyPebYE5tu4Ld6WC0O4/bMQM9C5EmZrI0lrFXdcGcy2QyVmTma8GcncmTTw==}
+  '@vercel/oidc@5.0.2':
+    resolution: {integrity: sha512-ZCwJ923DzaGq+j5B0LB1cTacQ+kCp9q6QbHkEeRvaDmrYKSBHouzHTEzwjEajpfB/+hw9qKSAD4cQUBTBzSbaw==}
     engines: {node: '>= 20'}
 
   '@vercel/routing-utils@6.6.1':
@@ -12263,46 +12143,46 @@ packages:
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
 
-  '@volar/kit@2.4.31':
-    resolution: {integrity: sha512-pQgvegC28dfdNcs/iDNZVHkMs+dG7rpD9Aj+sNU2hildv1QuH7/MIoff/cSJW/IR25AGOeHWbJXWWFKDXXWtVw==}
+  '@volar/kit@2.4.33':
+    resolution: {integrity: sha512-EN05iepWNNjOiLNh5S0qLowYFKLlKGcWaV3VgVW0+IcpvOcXWtwU23WHVckO2gsjAkDOF04Ld/hSuCiQ5knd1Q==}
     peerDependencies:
       typescript: <7
 
-  '@volar/language-core@2.4.31':
-    resolution: {integrity: sha512-OM+OZfynHa1/4WlC8klqvwTQVmhYUZuwpAKdfl/rlvK8jaIozMD5qwXsOkxcRJA2tC+TEFsG1K81lNP4s/IAzQ==}
+  '@volar/language-core@2.4.33':
+    resolution: {integrity: sha512-L9ca3VBXO/2kmch+W9DZScEPbtRgHMG1bI+ok9an6bRrV3faaLZMO6pv+H65VHkO2DGWXeRMu+06kl6TYrm7DA==}
 
-  '@volar/language-server@2.4.31':
-    resolution: {integrity: sha512-PI/3CLcoHzb3RUNuh3ecWEf3d3doGnJ7/dYTvvE+8Y9dnV2SjVXp6BP7G2S5mdq9L1yFYP5yhoEHXc1OIfmX0A==}
-    peerDependencies:
-      typescript: <7
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  '@volar/language-service@2.4.31':
-    resolution: {integrity: sha512-LM9HFsBVhHZ7RbFUZK9P23FvamK8XCDcN0kNgOTts02wVgnygo3ReLbmBmUZ3GuYnrYn6HHoQvqk/eHIzzTnrg==}
+  '@volar/language-server@2.4.33':
+    resolution: {integrity: sha512-36E1T3mi8BfTnUu/tZqz+cPzaqWKaeZ9miMJwgf3i8aBNGB+iY70AFrMLgJx0mddDHx1uW0429TYkeB/04Mw0w==}
     peerDependencies:
       typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@volar/source-map@2.4.31':
-    resolution: {integrity: sha512-odi31S3mKm57aO7Pd5P624FmGIB49U4lUPnYRUKvCDa8WZy5N5Yb+GMp2WJNaeIr4+q0ijNpuHsJLrfEiWvHtA==}
-
-  '@volar/test-utils@2.4.31':
-    resolution: {integrity: sha512-4uZBKevh4GMvPEupIDlmZDCIjFwxNgB96yBDN3NY0JOqPDs3buKilsXbcChTa9Dc7pL/1VqEp3uZc9Jdoe7+Ig==}
-
-  '@volar/typescript@2.4.31':
-    resolution: {integrity: sha512-OBHLLAi03AmaRWqzytdFhgtW2B3HM+2/vXFkvnZAlEKltalUTyu+No7g9aZx7e9efrDLOtHsd/3PgCHSfgVJ/Q==}
+  '@volar/language-service@2.4.33':
+    resolution: {integrity: sha512-efPlcF4VtcrPtj7XhhnNSF0eXfdowo2Kw/vLMD9Hn71dQzaWi/hNsLQ9vChZyMV7dK74jnL2jU9vtD/vkDslBw==}
     peerDependencies:
       typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@volar/vscode@2.4.31':
-    resolution: {integrity: sha512-lkcTh19H8b9ZeZ3weetJYCOoPA9NiXXq6E82pk51ZJKbbaaKeQ8TJ5ZN3ABw4vbnro19/57aHXDETGSNeyFZDw==}
+  '@volar/source-map@2.4.33':
+    resolution: {integrity: sha512-wyixlrG2LrwZ3SdQSMn5MZV4++j5BjD7Q0gxaHW1I3XBjXfMN5Dvs7vQvaJJu5n6+xFi0ruGyZK5sprlcYzCsw==}
+
+  '@volar/test-utils@2.4.33':
+    resolution: {integrity: sha512-wxCt2fWUH5rMEryZ5WHBzruncFhXNMRS2aYKkUKFRMLzzJZolVIYfjWoKpLyQzvNM40Sy3xe5ztxS6gdoVNhPw==}
+
+  '@volar/typescript@2.4.33':
+    resolution: {integrity: sha512-SIcmP2yg3JHT5E+D1CfXVbC1yZM0l+Hg+KJKPg11Otlh8rjVwZbB3jqCY38l9hA/HacFkdt/6txLGfnewC+dNw==}
+    peerDependencies:
+      typescript: <7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@volar/vscode@2.4.33':
+    resolution: {integrity: sha512-obs+vn0EZUpOTrVhYAXD2p9wsScCV/SGW7ob8CkHdXGZvrxXVGoLr5UOoTAb3xiFJtv5gDI9/N42Nm1zQt/CwQ==}
 
   '@vscode/emmet-helper@2.11.0':
     resolution: {integrity: sha512-QLxjQR3imPZPQltfbWRnHU6JecWTF1QSWhx3GAKQpslx7y3Dp6sIIXhKjiUJ/BR9FX8PVthjr9PD6pNwOJfAzw==}
@@ -14101,8 +13981,8 @@ packages:
     resolution: {integrity: sha512-w9UMqWwJxHNOvoNzSJ2oPF5wvYcvP7jUvYzhp67yEhTi17ZDBBC1z9pTdGuzjD+EFIqLSYRweZjqfiPzQ06Ebg==}
     engines: {node: '>= 0.4'}
 
-  get-tsconfig@5.0.0-beta.6:
-    resolution: {integrity: sha512-X6fBC0pmImC70gvX2zm56go9hx0MyoGVdG0tUCkg/D+Xnh5TJsOZ7iDbOdI3PvmtrDxnu1YdDufpK2QJX1Meqw==}
+  get-tsconfig@5.0.0-beta.7:
+    resolution: {integrity: sha512-GJFyXMzBJ0PsoY25fwFlo/M8emO5n0w5U6GO3bCFD/5mwuxxOwptAacGM4seBPEe3A7pATofYDbdjB/xNtXTFw==}
     engines: {node: '>=20.20.0'}
 
   github-slugger@2.0.0:
@@ -14126,8 +14006,8 @@ packages:
     engines: {node: 18 || 20 || >=22}
     deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-  glob@14.0.6:
-    resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
+  glob@14.0.8:
+    resolution: {integrity: sha512-w68coPgTFGTQL94gtdcEn5pStLRCySYfa4ixIAjvGPBt5mAsLGc4idY61sWUiy8SO3EfZ10UPzAgcnSikzYh7g==}
     engines: {node: 18 || 20 || >=22}
 
   glob@7.2.3:
@@ -14262,8 +14142,8 @@ packages:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.24:
+    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
   hookable@5.5.3:
@@ -15316,15 +15196,6 @@ packages:
   mimic-function@5.0.1:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==}
     engines: {node: '>=18'}
-
-  miniflare@5.20261201.0-beta:
-    resolution: {integrity: sha512-fzuDddbIUf8kSsip5APBAoA3zniIrSdSiiIycXRBFB06B4zC8/++0NEeXu9JelO8ezcKsJpViM8BsL7CzNFNpQ==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      kerberos: ^2.0.0
-    peerDependenciesMeta:
-      kerberos:
-        optional: true
 
   miniflare@5.20261203.0-beta:
     resolution: {integrity: sha512-X40QLE3WRLbw4Cj3XoMQHCrNqQ3urpg86or4/jg2K6HIlCSGrs2Qq52IzQ7CrB++385GNll0gsdvFW0yfJG19A==}
@@ -16442,11 +16313,6 @@ packages:
   rfdc@1.4.1:
     resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
 
-  rolldown@1.3.4:
-    resolution: {integrity: sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    hasBin: true
-
   rolldown@1.4.0:
     resolution: {integrity: sha512-Ta8smLdthVphb6Zmlyv4YisqDiIYDEbBq1YredOKKeZ2BiA20iQNdXH2Ox6k8y0g+sqH3JOu46rvnaU2MmO8nQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -16607,8 +16473,8 @@ packages:
     resolution: {integrity: sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==}
     engines: {node: '>= 0.4'}
 
-  shiki@4.6.0:
-    resolution: {integrity: sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA==}
+  shiki@4.6.1:
+    resolution: {integrity: sha512-5DTMpgkOtBExDcBueXJZ/KcJ9CJtmrlg43cRn/5NMpAHqVfArgwFWatKpG4aJw48t3lv+/8edZ/i/ieYpzaIRA==}
     engines: {node: '>=20'}
 
   side-channel-list@1.0.1:
@@ -16672,8 +16538,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  solid-js@2.0.4:
-    resolution: {integrity: sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w==}
+  solid-js@2.0.5:
+    resolution: {integrity: sha512-NCckQA6aM+SJQqRJr8Cnb6l7xqKrwW1srq6Ebz09LH7cOFlj8lUxY9UmrnMjjzlPW2Ylq+hyyp+0f2hHyfN8lA==}
     engines: {node: '>=22.12.0'}
 
   sonic-boom@4.2.1:
@@ -16957,8 +16823,8 @@ packages:
     resolution: {integrity: sha512-nTv2raKFMzGG6JJp0lpNDsRPdfFE6UHlu2rVEjXo8vkx1ZS3LW2CVXqIaLu8xZlu+6tbFs9V58Qc/Jmk/Ii7wA==}
     engines: {node: ^16.14.0 || >= 17.3.0}
 
-  tinyexec@1.4.0:
-    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+  tinyexec@1.5.1:
+    resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
@@ -17106,8 +16972,8 @@ packages:
   typescript-auto-import-cache@0.3.6:
     resolution: {integrity: sha512-RpuHXrknHdVdK7wv/8ug3Fr0WNsNi5l5aB8MYYuXhq2UH5lnEB1htJ1smhtD5VeCsGr2p8mUDtd83LCQDFVgjQ==}
 
-  typescript-eslint@8.74.0:
-    resolution: {integrity: sha512-OsWQlsedt1ZpZXfZZMNK3m4SoQONFFcy4h/uRznsCeRfVuEic3gh4KGUs2pJJ5o0Jj0Jr7keUHQGN1Ns9aDw7Q==}
+  typescript-eslint@8.75.0:
+    resolution: {integrity: sha512-78XFXqlBBqxVTIeaGGx4bRah1MR7c+QOofHwMYbb7stqu81k1ZN05e9/jF6LocJO79iYbh8omJieVyybXbYmzQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
@@ -17161,8 +17027,8 @@ packages:
     resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
     engines: {node: '>=22.19.0'}
 
-  undici@8.14.0:
-    resolution: {integrity: sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unenv@2.0.0-rc.24:
@@ -17401,13 +17267,13 @@ packages:
     peerDependencies:
       vue: '>=3.2.13'
 
-  vite@8.4.1:
-    resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
+  vite@8.4.2:
+    resolution: {integrity: sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
       '@types/node': ^22.19.0
-      '@vitejs/devtools': ^0.7.1 || ^0.8.0
+      '@vitejs/devtools': ^0.7.1 || ^0.8.0 || ^0.9.0
       esbuild: ^0.27.0 || ^0.28.0
       jiti: '>=1.21.0'
       less: ^4.0.0
@@ -17493,32 +17359,32 @@ packages:
       jsdom:
         optional: true
 
-  volar-service-css@0.0.71:
-    resolution: {integrity: sha512-wRRFt9BpjMKCazcgOh67MSjUjiWUCAh99DyYSDIOTuxaRjEtDC7PpB0k1Y1wbJIW/pVtMUSVbpPo3UGSm0Byxw==}
+  volar-service-css@0.0.72:
+    resolution: {integrity: sha512-PaI2aJA6U5OcsTnnpsDYN/jFssNvD9OXvkWvjQOJOzbDlvK7jyWKLP+uKJ/6bMfiGaWP75TGM+6s7ayg9dS4fQ==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
     peerDependenciesMeta:
       '@volar/language-service':
         optional: true
 
-  volar-service-emmet@0.0.71:
-    resolution: {integrity: sha512-zqjzt6bN95e3CUstBm0PBFAJnrfz0ZAARka87fart46/gNCLLuP3Vujy8V/J8HEziTFLnfkgIASLFYPUhonJcA==}
+  volar-service-emmet@0.0.72:
+    resolution: {integrity: sha512-Dl4eOe5SAxpPVUbZnHY8oY9hnxLS2Fa1PFsxLyyggtJDuu1pSbVrKTm5PqiusQgmrO/K3BMwNj8lgH5WT+q0jg==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
     peerDependenciesMeta:
       '@volar/language-service':
         optional: true
 
-  volar-service-html@0.0.71:
-    resolution: {integrity: sha512-e8tHPhgQ7ooLfudAEIku+kgd9pWkq3SSz8RbnQDI1+Eb8wbenkLGHqoirLqz5ORLV6wIMr2Iv08RWBG5eOcgpw==}
+  volar-service-html@0.0.72:
+    resolution: {integrity: sha512-dqPBbxbKDjJ7kvKDr4kb+icOGtrb3SDgGtzvYUt3953FYmXSur9mXBvl/9zsr4UgKARHrptTu1nO70RR31lfVw==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
     peerDependenciesMeta:
       '@volar/language-service':
         optional: true
 
-  volar-service-prettier@0.0.71:
-    resolution: {integrity: sha512-Rz7JVH3qD108UCdmIEiZvOBNljMt2nLFdbN8AXcDfn7xD9F5I2aCIsDVqBbXw21PsnxG0b7MfwtNF+zPS/NKUg==}
+  volar-service-prettier@0.0.72:
+    resolution: {integrity: sha512-7iIezRGGzOuW3HkcLx292kQ8LygWE/hg34PT+BN0S2am6CzOVJ7EQxPRTGaeg6merAh+NV1wMY9Whdc0lSmMiw==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
       prettier: ^2.2 || ^3.0
@@ -17528,30 +17394,30 @@ packages:
       prettier:
         optional: true
 
-  volar-service-typescript-twoslash-queries@0.0.71:
-    resolution: {integrity: sha512-9K2k72s4n7rV9s4bX0MyjbX9iBribvKZbBJKuEmTCZfeWJXs6Yh7bGpY4eoc7UufAjvpheBqwyZCOIPBvxCv0A==}
+  volar-service-typescript-twoslash-queries@0.0.72:
+    resolution: {integrity: sha512-8Xc6Z2HovFjfDarjp1dFpNAjyM+YAySGdkmY5XKqcpyCJ3JCmXQAA0osPFGi4ZVFTCM8VwHZJg5+Iu8ID1gdzg==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
-      typescript: '*'
+      typescript: <7
     peerDependenciesMeta:
       '@volar/language-service':
         optional: true
       typescript:
         optional: true
 
-  volar-service-typescript@0.0.71:
-    resolution: {integrity: sha512-yTtM/BVT6hoyEYnDtaCyAtNhdNeS/mhTTABlBOdw3NNiRBUin3IznFJpgfjer4c6RYopiPjjQjc9VFhxVl1mLw==}
+  volar-service-typescript@0.0.72:
+    resolution: {integrity: sha512-DBXIuTv6ohNxf+Lj3eanvHm/89F1rHBh7y5eREg8dicyFFpNPeLVRp1ERbevCLgnH9H1J3bdHog3RtbqE7jfGw==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
-      typescript: '*'
+      typescript: <7
     peerDependenciesMeta:
       '@volar/language-service':
         optional: true
       typescript:
         optional: true
 
-  volar-service-yaml@0.0.71:
-    resolution: {integrity: sha512-qYGWGuVpUTnZGu5P/CR4KLK4aIR8RrcVnmfZ2eRcj9q/I8VZCoC5yy9FtEvfNvnDp4MU17yhdJcvpQPIqhJS2Q==}
+  volar-service-yaml@0.0.72:
+    resolution: {integrity: sha512-iQCmTMNf/mIkxAV11CuOeFEoimiaWLNaMWkyBSBCKYe80V28eWhnRrwumMpWyo0xWt4BniUeZVFOc7+TSrON+g==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
     peerDependenciesMeta:
@@ -17563,10 +17429,6 @@ packages:
 
   vscode-html-languageservice@5.6.2:
     resolution: {integrity: sha512-ulCrSnFnfQ16YzvwnYUgEbUEl/ZG7u2eV27YhvLObSHKkb8fw1Z9cgsnUwjTEeDIdJDoTDTDpxuhQwoenoLNMg==}
-
-  vscode-json-languageservice@4.1.8:
-    resolution: {integrity: sha512-0vSpg6Xd9hfV+eZAaYN63xVVMOTmJ4GgHxXnkLCh+9RsQBkWKIghzLhW2B9ebfG+LQQg8uLtsQ2aUKjTgE+QOg==}
-    engines: {npm: '>=7.0.0'}
 
   vscode-jsonrpc@10.0.1:
     resolution: {integrity: sha512-fGdu32Sp4GeSQ2twML46WPMB6cFfIJ4Vdx1K5s/WPzUYdShVPCGKscYltn5hiNz748xKNJdBHgocAvuN48tLGw==}
@@ -17703,11 +17565,6 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  workerd@1.20261201.1:
-    resolution: {integrity: sha512-HbaelaaUD7TvytkuIadqsHyHIV95bIdP9GCFKhcPFc1hsvBXNOAhC97cpgl9YLlWuql2AGBFzchyjxmjQv5Biw==}
-    engines: {node: '>=16'}
-    hasBin: true
-
   workerd@1.20261203.1:
     resolution: {integrity: sha512-ZsKPZTy0ImjXNXWBwZTcLF6G/yVbAjoZj6s5EH7VDf2I/VH2+Vj8P0WcFrmS3l7u46T2/XT2gAmZ7innMRpc8g==}
     engines: {node: '>=16'}
@@ -17803,8 +17660,8 @@ packages:
     resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
     engines: {node: '>=18'}
 
-  yaml-language-server@1.23.0:
-    resolution: {integrity: sha512-3qVyCOexLCWw06PQa5kRPwvMWMZ/eZeCRWUvgD6a0OkqL/4iCnxy2WumbWifa937Uo5xhyWJ0uxlU39ljhNh7A==}
+  yaml-language-server@1.24.0:
+    resolution: {integrity: sha512-+HGcwu4M7IC+UDhDZScTZR8qsl2MMj/X1E5e83QcWzWn2pctj0fv8HHdrHHcbc1KB3CuRPJ4gc1Nm36D0iCu0g==}
     hasBin: true
 
   yaml@2.8.3:
@@ -17846,8 +17703,8 @@ packages:
     resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
     engines: {node: '>=12'}
 
-  yargs@18.2.0:
-    resolution: {integrity: sha512-9OpKOLeaoNFecEp7P6iYbzze/5CqWoH7N3SMs/6y1XF4nMvFMspEGZzJ6uFi9MmQwXhyzqYoSEKO3tvA3Z/o2w==}
+  yargs@18.2.1:
+    resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
   yauzl-promise@4.0.0:
@@ -18027,7 +17884,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.3
       '@emnapi/runtime': 1.11.3
-      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
     optional: true
 
   '@astrojs/compiler-binding-wasm32-wasi@0.6.0':
@@ -18079,10 +17936,10 @@ snapshots:
     dependencies:
       '@astrojs/compiler-binding': 0.5.3
 
-  '@astrojs/compiler-rs@0.6.0(@typescript-eslint/types@8.74.0)':
+  '@astrojs/compiler-rs@0.6.0(@typescript-eslint/types@8.75.0)':
     dependencies:
       '@astrojs/compiler-binding': 0.6.0
-      esrap: 2.4.2(@typescript-eslint/types@8.74.0)
+      esrap: 2.4.2(@typescript-eslint/types@8.75.0)
     transitivePeerDependencies:
       - '@typescript-eslint/types'
 
@@ -18763,7 +18620,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
-      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
     optional: true
 
   '@bruits/satteri-win32-arm64-msvc@0.11.7':
@@ -18838,7 +18695,7 @@ snapshots:
       launch-editor: 2.14.2
       package-manager-detector: 1.10.0
       semver: 7.8.6
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
 
   '@changesets/config@4.1.0':
     dependencies:
@@ -18853,7 +18710,7 @@ snapshots:
   '@changesets/format@0.1.3':
     dependencies:
       package-manager-detector: 1.10.0
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
 
   '@changesets/get-dependents-graph@3.0.1':
     dependencies:
@@ -18870,7 +18727,7 @@ snapshots:
       '@changesets/types': 7.1.0
       '@manypkg/get-packages': 3.1.0
       picomatch: 4.0.7
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
 
   '@changesets/parse@1.1.0':
     dependencies:
@@ -18957,7 +18814,7 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261208.1
 
-  '@cloudflare/vite-plugin@2.0.3(@types/node@22.20.7)(vite@8.4.1)(workerd@1.20261208.1)':
+  '@cloudflare/vite-plugin@2.0.3(@types/node@22.20.7)(vite@8.4.2)(workerd@1.20261208.1)':
     dependencies:
       '@cloudflare/build-output-utils': 1.0.2
       '@cloudflare/config': 1.1.1
@@ -18965,7 +18822,7 @@ snapshots:
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261208.1)
       miniflare: 5.20261208.1(@types/node@22.20.7)
       unenv: 2.0.0-rc.24
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       ws: 8.23.1
     transitivePeerDependencies:
       - '@types/node'
@@ -18974,12 +18831,12 @@ snapshots:
       - utf-8-validate
       - workerd
 
-  '@cloudflare/vitest-plugin@1.10.3(@types/node@22.20.7)(vitest@5.1.2)':
+  '@cloudflare/vitest-plugin@1.10.4(@types/node@22.20.7)(vitest@5.1.2)':
     dependencies:
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.2
-      miniflare: 5.20261201.0-beta(@types/node@22.20.7)
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+      miniflare: 5.20261203.0-beta(@types/node@22.20.7)
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
       zod: 4.6.6
     transitivePeerDependencies:
       - '@types/node'
@@ -18987,16 +18844,10 @@ snapshots:
       - kerberos
       - utf-8-validate
 
-  '@cloudflare/workerd-darwin-64@1.20261201.1':
-    optional: true
-
   '@cloudflare/workerd-darwin-64@1.20261203.1':
     optional: true
 
   '@cloudflare/workerd-darwin-64@1.20261208.1':
-    optional: true
-
-  '@cloudflare/workerd-darwin-arm64@1.20261201.1':
     optional: true
 
   '@cloudflare/workerd-darwin-arm64@1.20261203.1':
@@ -19005,16 +18856,10 @@ snapshots:
   '@cloudflare/workerd-darwin-arm64@1.20261208.1':
     optional: true
 
-  '@cloudflare/workerd-linux-64@1.20261201.1':
-    optional: true
-
   '@cloudflare/workerd-linux-64@1.20261203.1':
     optional: true
 
   '@cloudflare/workerd-linux-64@1.20261208.1':
-    optional: true
-
-  '@cloudflare/workerd-linux-arm64@1.20261201.1':
     optional: true
 
   '@cloudflare/workerd-linux-arm64@1.20261203.1':
@@ -19023,18 +18868,15 @@ snapshots:
   '@cloudflare/workerd-linux-arm64@1.20261208.1':
     optional: true
 
-  '@cloudflare/workerd-windows-64@1.20261201.1':
-    optional: true
-
   '@cloudflare/workerd-windows-64@1.20261203.1':
     optional: true
 
   '@cloudflare/workerd-windows-64@1.20261208.1':
     optional: true
 
-  '@cloudflare/workers-types@5.20261203.1': {}
-
   '@cloudflare/workers-types@5.20261208.1': {}
+
+  '@cloudflare/workers-types@5.20261209.1': {}
 
   '@codspeed/core@6.1.1(debug@4.4.3)(supports-color@10.2.2)':
     dependencies:
@@ -19046,12 +18888,12 @@ snapshots:
       - debug
       - supports-color
 
-  '@codspeed/vitest-plugin@6.1.1(debug@4.4.3)(supports-color@10.2.2)(tinybench@6.2.5)(vite@8.4.1)(vitest@5.1.2)':
+  '@codspeed/vitest-plugin@6.1.1(debug@4.4.3)(supports-color@10.2.2)(tinybench@6.2.5)(vite@8.4.2)(vitest@5.1.2)':
     dependencies:
       '@codspeed/core': 6.1.1(debug@4.4.3)(supports-color@10.2.2)
       tinybench: 6.2.5
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -19548,6 +19390,12 @@ snapshots:
       '@emnapi/wasi-threads': 2.2.0
       tslib: 2.9.1
 
+  '@emnapi/core@2.0.0-beta.5':
+    dependencies:
+      '@emnapi/wasi-threads': 2.3.0
+      tslib: 2.9.1
+    optional: true
+
   '@emnapi/runtime@1.11.1':
     dependencies:
       tslib: 2.9.1
@@ -19567,6 +19415,11 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
+  '@emnapi/runtime@2.0.0-beta.5':
+    dependencies:
+      tslib: 2.9.1
+    optional: true
+
   '@emnapi/wasi-threads@1.2.2':
     dependencies:
       tslib: 2.9.1
@@ -19580,6 +19433,11 @@ snapshots:
   '@emnapi/wasi-threads@2.2.0':
     dependencies:
       tslib: 2.9.1
+
+  '@emnapi/wasi-threads@2.3.0':
+    dependencies:
+      tslib: 2.9.1
+    optional: true
 
   '@envelop/instrumentation@1.0.1':
     dependencies:
@@ -19825,16 +19683,16 @@ snapshots:
       content-disposition: 3.1.0
       fastify-plugin: 6.0.1
       fastq: 1.20.3
-      glob: 14.0.6
+      glob: 14.0.8
 
   '@flue/runtime@2.2.2(supports-color@10.2.2)(typescript@6.0.3)(ws@8.23.1)(zod@4.6.7)':
     dependencies:
       '@earendil-works/pi-agent-core': 0.87.1(supports-color@10.2.2)(ws@8.23.1)(zod@4.6.7)
       '@earendil-works/pi-ai': 0.87.1(supports-color@10.2.2)(ws@8.23.1)(zod@4.6.7)
-      '@hono/node-server': 2.1.11(hono@4.13.23)
+      '@hono/node-server': 2.1.11(hono@4.13.24)
       '@modelcontextprotocol/client': 2.0.0
       '@valibot/to-json-schema': 1.8.0(valibot@1.6.0)
-      hono: 4.13.23
+      hono: 4.13.24
       js-yaml: 5.5.0
       ulidx: 2.4.1
       valibot: 1.6.0(typescript@6.0.3)
@@ -19848,9 +19706,9 @@ snapshots:
       - ws
       - zod
 
-  '@fontsource/monofett@5.3.0': {}
+  '@fontsource/monofett@5.3.1': {}
 
-  '@fontsource/montserrat@5.3.0': {}
+  '@fontsource/montserrat@5.3.1': {}
 
   '@google/genai@2.21.0(supports-color@10.2.2)':
     dependencies:
@@ -19863,9 +19721,9 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/node-server@2.1.11(hono@4.13.24)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.24
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -20321,56 +20179,64 @@ snapshots:
       nanostores: 1.5.5
       preact: 11.2.0(preact-render-to-string@6.8.3)
 
-  '@napi-rs/image-android-arm64@1.15.0':
+  '@napi-rs/image-android-arm64@1.16.1':
     optional: true
 
-  '@napi-rs/image-darwin-arm64@1.15.0':
+  '@napi-rs/image-darwin-arm64@1.16.1':
     optional: true
 
-  '@napi-rs/image-darwin-x64@1.15.0':
+  '@napi-rs/image-darwin-x64@1.16.1':
     optional: true
 
-  '@napi-rs/image-freebsd-x64@1.15.0':
+  '@napi-rs/image-freebsd-x64@1.16.1':
     optional: true
 
-  '@napi-rs/image-linux-arm-gnueabihf@1.15.0':
+  '@napi-rs/image-linux-arm-gnueabihf@1.16.1':
     optional: true
 
-  '@napi-rs/image-linux-arm64-gnu@1.15.0':
+  '@napi-rs/image-linux-arm64-gnu@1.16.1':
     optional: true
 
-  '@napi-rs/image-linux-arm64-musl@1.15.0':
+  '@napi-rs/image-linux-arm64-musl@1.16.1':
     optional: true
 
-  '@napi-rs/image-linux-x64-gnu@1.15.0':
+  '@napi-rs/image-linux-x64-gnu@1.16.1':
     optional: true
 
-  '@napi-rs/image-linux-x64-musl@1.15.0':
+  '@napi-rs/image-linux-x64-musl@1.16.1':
     optional: true
 
-  '@napi-rs/image-win32-arm64-msvc@1.15.0':
+  '@napi-rs/image-wasm32-wasi@1.16.1':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.5
+      '@emnapi/runtime': 2.0.0-beta.5
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@2.0.0-beta.5)(@emnapi/runtime@2.0.0-beta.5)
     optional: true
 
-  '@napi-rs/image-win32-ia32-msvc@1.15.0':
+  '@napi-rs/image-win32-arm64-msvc@1.16.1':
     optional: true
 
-  '@napi-rs/image-win32-x64-msvc@1.15.0':
+  '@napi-rs/image-win32-ia32-msvc@1.16.1':
     optional: true
 
-  '@napi-rs/image@1.15.0':
+  '@napi-rs/image-win32-x64-msvc@1.16.1':
+    optional: true
+
+  '@napi-rs/image@1.16.1':
     optionalDependencies:
-      '@napi-rs/image-android-arm64': 1.15.0
-      '@napi-rs/image-darwin-arm64': 1.15.0
-      '@napi-rs/image-darwin-x64': 1.15.0
-      '@napi-rs/image-freebsd-x64': 1.15.0
-      '@napi-rs/image-linux-arm-gnueabihf': 1.15.0
-      '@napi-rs/image-linux-arm64-gnu': 1.15.0
-      '@napi-rs/image-linux-arm64-musl': 1.15.0
-      '@napi-rs/image-linux-x64-gnu': 1.15.0
-      '@napi-rs/image-linux-x64-musl': 1.15.0
-      '@napi-rs/image-win32-arm64-msvc': 1.15.0
-      '@napi-rs/image-win32-ia32-msvc': 1.15.0
-      '@napi-rs/image-win32-x64-msvc': 1.15.0
+      '@napi-rs/image-android-arm64': 1.16.1
+      '@napi-rs/image-darwin-arm64': 1.16.1
+      '@napi-rs/image-darwin-x64': 1.16.1
+      '@napi-rs/image-freebsd-x64': 1.16.1
+      '@napi-rs/image-linux-arm-gnueabihf': 1.16.1
+      '@napi-rs/image-linux-arm64-gnu': 1.16.1
+      '@napi-rs/image-linux-arm64-musl': 1.16.1
+      '@napi-rs/image-linux-x64-gnu': 1.16.1
+      '@napi-rs/image-linux-x64-musl': 1.16.1
+      '@napi-rs/image-wasm32-wasi': 1.16.1
+      '@napi-rs/image-win32-arm64-msvc': 1.16.1
+      '@napi-rs/image-win32-ia32-msvc': 1.16.1
+      '@napi-rs/image-win32-x64-msvc': 1.16.1
 
   '@napi-rs/keyring-darwin-arm64@1.3.0':
     optional: true
@@ -20474,37 +20340,44 @@ snapshots:
       '@napi-rs/keyring-win32-ia32-msvc': 2.1.2
       '@napi-rs/keyring-win32-x64-msvc': 2.1.2
 
-  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
-    dependencies:
-      '@emnapi/core': 1.11.1
-      '@emnapi/runtime': 1.11.1
-      '@tybys/wasm-util': 0.10.5
-    optional: true
-
-  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
-    dependencies:
-      '@emnapi/core': 1.11.2
-      '@emnapi/runtime': 1.11.2
-      '@tybys/wasm-util': 0.10.5
-    optional: true
-
-  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
-    dependencies:
-      '@emnapi/core': 1.11.3
-      '@emnapi/runtime': 1.11.3
-      '@tybys/wasm-util': 0.10.5
-    optional: true
-
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
       '@emnapi/core': 2.0.0-beta.3
       '@emnapi/runtime': 2.0.0-beta.3
       '@tybys/wasm-util': 0.10.5
 
+  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
+    dependencies:
+      '@emnapi/core': 1.11.1
+      '@emnapi/runtime': 1.11.1
+      '@tybys/wasm-util': 0.10.5
+    optional: true
+
+  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
+    dependencies:
+      '@emnapi/core': 1.11.2
+      '@emnapi/runtime': 1.11.2
+      '@tybys/wasm-util': 0.10.5
+    optional: true
+
+  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+    dependencies:
+      '@emnapi/core': 1.11.3
+      '@emnapi/runtime': 1.11.3
+      '@tybys/wasm-util': 0.10.5
+    optional: true
+
   '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
       '@emnapi/core': 2.0.0-beta.3
       '@emnapi/runtime': 2.0.0-beta.3
+      '@tybys/wasm-util': 0.10.5
+    optional: true
+
+  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@2.0.0-beta.5)(@emnapi/runtime@2.0.0-beta.5)':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.5
+      '@emnapi/runtime': 2.0.0-beta.5
       '@tybys/wasm-util': 0.10.5
     optional: true
 
@@ -20664,6 +20537,11 @@ snapshots:
       '@netlify/cache': 4.2.2
       '@netlify/types': 3.3.1
 
+  '@netlify/functions@6.2.0':
+    dependencies:
+      '@netlify/cache': 4.2.2
+      '@netlify/types': 3.3.1
+
   '@netlify/headers-parser@10.1.1':
     dependencies:
       escape-string-regexp: 5.0.0
@@ -20736,12 +20614,12 @@ snapshots:
 
   '@netlify/types@3.3.1': {}
 
-  '@netlify/vite-plugin@3.1.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.1)':
+  '@netlify/vite-plugin@3.1.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)':
     dependencies:
       '@netlify/dev': 5.2.5(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)
       '@netlify/dev-utils': 6.1.1
       dedent: 1.7.2
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - '@typescript/native'
@@ -20925,8 +20803,6 @@ snapshots:
 
   '@oslojs/encoding@1.1.0': {}
 
-  '@oxc-project/types@0.160.0': {}
-
   '@oxc-project/types@0.161.0': {}
 
   '@oxc-resolver/binding-android-arm-eabi@11.24.2':
@@ -20981,7 +20857,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.2
       '@emnapi/runtime': 1.11.2
-      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
     optional: true
 
   '@oxc-resolver/binding-win32-arm64-msvc@11.24.2':
@@ -21133,19 +21009,19 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@preact/preset-vite@2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)':
+  '@preact/preset-vite@2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@babel/plugin-transform-react-jsx': 7.29.7(@babel/core@7.29.17)(supports-color@10.2.2)
       '@babel/plugin-transform-react-jsx-development': 7.29.7(@babel/core@7.29.17)(supports-color@10.2.2)
-      '@prefresh/vite': 2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)
+      '@prefresh/vite': 2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
       '@rollup/pluginutils': 5.5.1
       babel-plugin-transform-hook-names: 1.0.2(@babel/core@7.29.17)
       debug: 4.4.3(supports-color@10.2.2)
       magic-string: 0.30.21
       picocolors: 1.1.1
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vite-prerender-plugin: 0.5.14(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite-prerender-plugin: 0.5.14(vite@8.4.2)
       zimmerframe: 1.1.5
     transitivePeerDependencies:
       - preact
@@ -21169,7 +21045,7 @@ snapshots:
 
   '@prefresh/utils@1.2.1': {}
 
-  '@prefresh/vite@2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.1)':
+  '@prefresh/vite@2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@prefresh/babel-plugin': 0.5.4(@babel/core@7.29.17)
@@ -21177,7 +21053,7 @@ snapshots:
       '@prefresh/utils': 1.2.1
       '@rollup/pluginutils': 4.2.1
       preact: 11.2.0(preact-render-to-string@6.8.3)
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -21205,91 +21081,47 @@ snapshots:
 
   '@publint/pack@0.1.7':
     dependencies:
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
 
   '@qwik.dev/partytown@1.0.6': {}
 
-  '@rolldown/binding-android-arm-eabi@1.3.4':
-    optional: true
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
-    optional: true
-
-  '@rolldown/binding-android-arm64@1.3.4':
     optional: true
 
   '@rolldown/binding-android-arm64@1.4.0':
     optional: true
 
-  '@rolldown/binding-darwin-arm64@1.3.4':
-    optional: true
-
   '@rolldown/binding-darwin-arm64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-darwin-x64@1.3.4':
     optional: true
 
   '@rolldown/binding-darwin-x64@1.4.0':
     optional: true
 
-  '@rolldown/binding-freebsd-x64@1.3.4':
-    optional: true
-
   '@rolldown/binding-freebsd-x64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-arm-gnueabihf@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-arm-gnueabihf@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-arm64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-arm64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-arm64-musl@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-arm64-musl@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-ppc64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-ppc64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-s390x-gnu@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-s390x-gnu@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-x64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-x64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-x64-musl@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-x64-musl@1.4.0':
     optional: true
 
-  '@rolldown/binding-openharmony-arm64@1.3.4':
-    optional: true
-
   '@rolldown/binding-openharmony-arm64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-wasm32-wasi@1.3.4':
-    dependencies:
-      '@oxc-project/types': 0.160.0
     optional: true
 
   '@rolldown/binding-wasm32-wasi@1.4.0':
@@ -21297,19 +21129,13 @@ snapshots:
       '@oxc-project/types': 0.161.0
     optional: true
 
-  '@rolldown/binding-win32-arm64-msvc@1.3.4':
-    optional: true
-
   '@rolldown/binding-win32-arm64-msvc@1.4.0':
-    optional: true
-
-  '@rolldown/binding-win32-x64-msvc@1.3.4':
     optional: true
 
   '@rolldown/binding-win32-x64-msvc@1.4.0':
     optional: true
 
-  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.1)':
+  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.2)':
     dependencies:
       '@babel/core': 8.1.5
       artichokie: 0.4.5
@@ -21317,7 +21143,7 @@ snapshots:
       rolldown: 1.4.0
     optionalDependencies:
       '@babel/runtime': 7.29.15
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   '@rolldown/pluginutils@1.1.1': {}
 
@@ -21356,58 +21182,58 @@ snapshots:
 
   '@secretlint/types@10.2.2': {}
 
-  '@shikijs/core@4.6.0':
+  '@shikijs/core@4.6.1':
     dependencies:
-      '@shikijs/primitive': 4.6.0
-      '@shikijs/types': 4.6.0
+      '@shikijs/primitive': 4.6.1
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
       hast-util-to-html: 9.0.7
 
-  '@shikijs/engine-javascript@4.6.0':
+  '@shikijs/engine-javascript@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       oniguruma-to-es: 4.3.6
 
-  '@shikijs/engine-oniguruma@4.6.0':
+  '@shikijs/engine-oniguruma@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
 
-  '@shikijs/langs@4.6.0':
+  '@shikijs/langs@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
 
-  '@shikijs/primitive@4.6.0':
+  '@shikijs/primitive@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
-  '@shikijs/rehype@4.6.0':
+  '@shikijs/rehype@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
       '@types/hast': 3.0.5
       hast-util-to-string: 3.0.1
-      shiki: 4.6.0
+      shiki: 4.6.1
       unified: 11.0.5
       unist-util-visit: 5.2.0
 
-  '@shikijs/themes@4.6.0':
+  '@shikijs/themes@4.6.1':
     dependencies:
-      '@shikijs/types': 4.6.0
+      '@shikijs/types': 4.6.1
 
-  '@shikijs/twoslash@4.6.0(supports-color@10.2.2)(typescript@6.0.3)':
+  '@shikijs/twoslash@4.6.1(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@shikijs/core': 4.6.0
-      '@shikijs/types': 4.6.0
+      '@shikijs/core': 4.6.1
+      '@shikijs/types': 4.6.1
       twoslash: 0.3.9(supports-color@10.2.2)(typescript@6.0.3)
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
 
-  '@shikijs/types@4.6.0':
+  '@shikijs/types@4.6.1':
     dependencies:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
@@ -21476,7 +21302,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.3
       '@emnapi/runtime': 1.11.3
-      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
     optional: true
 
   '@solidjs/compiler-win32-x64-msvc@2.0.3':
@@ -21491,40 +21317,40 @@ snapshots:
       '@solidjs/compiler-wasm32-wasi': 2.0.3
       '@solidjs/compiler-win32-x64-msvc': 2.0.3
 
-  '@solidjs/signals@2.0.4': {}
+  '@solidjs/signals@2.0.5': {}
 
-  '@solidjs/vite-plugin@3.0.1(@babel/core@7.29.17)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)':
+  '@solidjs/vite-plugin@3.0.1(@babel/core@7.29.17)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@solidjs/compiler': 2.0.3
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
       magic-string: 0.30.21
       merge-anything: 5.1.7
-      solid-js: 2.0.4
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitefu: 1.1.4(vite@8.4.1)
+      solid-js: 2.0.5
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitefu: 1.1.4(vite@8.4.2)
     optionalDependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
 
-  '@solidjs/vite-plugin@3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.4)(solid-js@2.0.4)(vite@8.4.1)':
+  '@solidjs/vite-plugin@3.0.1(@babel/core@8.1.5)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@solidjs/compiler': 2.0.3
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
       magic-string: 0.30.21
       merge-anything: 5.1.7
-      solid-js: 2.0.4
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitefu: 1.1.4(vite@8.4.1)
+      solid-js: 2.0.5
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitefu: 1.1.4(vite@8.4.2)
     optionalDependencies:
       '@babel/core': 8.1.5
 
-  '@solidjs/web@2.0.4(solid-js@2.0.4)':
+  '@solidjs/web@2.0.5(solid-js@2.0.5)':
     dependencies:
       csstype: 3.2.4
       seroval: 1.8.2
       seroval-plugins: 1.8.0(seroval@1.8.2)
-      solid-js: 2.0.4
+      solid-js: 2.0.5
 
   '@speed-highlight/core@1.2.24': {}
 
@@ -21536,12 +21362,12 @@ snapshots:
     dependencies:
       acorn: 8.19.0
 
-  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1)':
+  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.2)':
     dependencies:
       obug: 3.0.0
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitefu: 1.1.4(vite@8.4.1)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitefu: 1.1.4(vite@8.4.2)
 
   '@tailwindcss/node@4.3.5':
     dependencies:
@@ -21604,12 +21430,12 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tailwindcss/vite@4.3.5(vite@8.4.1)':
+  '@tailwindcss/vite@4.3.5(vite@8.4.2)':
     dependencies:
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   '@test/server-entry-fake-adapter@file:packages/astro/test/fixtures/server-entry/fake-adapter':
     dependencies:
@@ -21628,16 +21454,16 @@ snapshots:
 
   '@testing-library/svelte-core@1.1.3(svelte@5.60.2)':
     dependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
 
-  '@testing-library/svelte@5.4.2(svelte@5.60.2)(vite@8.4.1)(vitest@5.1.2)':
+  '@testing-library/svelte@5.4.2(svelte@5.60.2)(vite@8.4.2)(vitest@5.1.2)':
     dependencies:
       '@testing-library/dom': 10.4.2
       '@testing-library/svelte-core': 1.1.3(svelte@5.60.2)
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
     optionalDependencies:
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2)
 
   '@turbo/darwin-64@2.11.14':
     optional: true
@@ -21845,14 +21671,14 @@ snapshots:
     dependencies:
       '@types/yargs-parser': 21.0.3
 
-  '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0)(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0)(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.3
-      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/type-utils': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/visitor-keys': 8.74.0
+      '@typescript-eslint/parser': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/scope-manager': 8.75.0
+      '@typescript-eslint/type-utils': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/utils': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/visitor-keys': 8.75.0
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       ignore: 7.0.17
       natural-compare: 1.4.0
@@ -21862,12 +21688,12 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/parser@8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/parser@8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/visitor-keys': 8.74.0
+      '@typescript-eslint/scope-manager': 8.75.0
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/typescript-estree': 8.75.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3(supports-color@10.2.2)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       typescript: 6.0.3
@@ -21875,42 +21701,42 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/project-service@8.74.0(supports-color@10.2.2)(typescript@5.9.3)':
+  '@typescript-eslint/project-service@8.75.0(supports-color@10.2.2)(typescript@5.9.3)':
     dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/types': 8.74.0
+      '@typescript-eslint/tsconfig-utils': 8.75.0(typescript@5.9.3)
+      '@typescript-eslint/types': 8.75.0
       debug: 4.4.3(supports-color@10.2.2)
       typescript: 5.9.3
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/project-service@8.74.0(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/project-service@8.75.0(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.74.0
+      '@typescript-eslint/tsconfig-utils': 8.75.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.75.0
       debug: 4.4.3(supports-color@10.2.2)
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/scope-manager@8.74.0':
+  '@typescript-eslint/scope-manager@8.75.0':
     dependencies:
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/visitor-keys': 8.74.0
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
 
-  '@typescript-eslint/tsconfig-utils@8.74.0(typescript@5.9.3)':
+  '@typescript-eslint/tsconfig-utils@8.75.0(typescript@5.9.3)':
     dependencies:
       typescript: 5.9.3
 
-  '@typescript-eslint/tsconfig-utils@8.74.0(typescript@6.0.3)':
+  '@typescript-eslint/tsconfig-utils@8.75.0(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
 
-  '@typescript-eslint/type-utils@8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/type-utils@8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/typescript-estree': 8.75.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/utils': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       debug: 4.4.3(supports-color@10.2.2)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -21919,14 +21745,14 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/types@8.74.0': {}
+  '@typescript-eslint/types@8.75.0': {}
 
-  '@typescript-eslint/typescript-estree@8.74.0(supports-color@10.2.2)(typescript@5.9.3)':
+  '@typescript-eslint/typescript-estree@8.75.0(supports-color@10.2.2)(typescript@5.9.3)':
     dependencies:
-      '@typescript-eslint/project-service': 8.74.0(supports-color@10.2.2)(typescript@5.9.3)
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/visitor-keys': 8.74.0
+      '@typescript-eslint/project-service': 8.75.0(supports-color@10.2.2)(typescript@5.9.3)
+      '@typescript-eslint/tsconfig-utils': 8.75.0(typescript@5.9.3)
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 11.0.9
       semver: 7.8.6
@@ -21936,12 +21762,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/typescript-estree@8.74.0(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/typescript-estree@8.75.0(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@typescript-eslint/project-service': 8.74.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/visitor-keys': 8.74.0
+      '@typescript-eslint/project-service': 8.75.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/tsconfig-utils': 8.75.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 11.0.9
       semver: 7.8.6
@@ -21951,21 +21777,21 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/utils@8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript-eslint/utils@8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
-      '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/scope-manager': 8.75.0
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/typescript-estree': 8.75.0(supports-color@10.2.2)(typescript@6.0.3)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       typescript: 6.0.3
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/visitor-keys@8.74.0':
+  '@typescript-eslint/visitor-keys@8.75.0':
     dependencies:
-      '@typescript-eslint/types': 8.74.0
+      '@typescript-eslint/types': 8.75.0
       eslint-visitor-keys: 5.0.1
 
   '@typescript/vfs@1.6.6(supports-color@10.2.2)(typescript@6.0.3)':
@@ -21992,10 +21818,10 @@ snapshots:
   '@vercel/analytics@2.0.1(react@19.3.1)(svelte@5.60.2)(vue@3.5.47)':
     optionalDependencies:
       react: 19.3.1
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
       vue: 3.5.47(typescript@6.0.3)
 
-  '@vercel/cli-config@0.4.0':
+  '@vercel/cli-config@0.5.0':
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
@@ -22004,14 +21830,14 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.12.1(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)':
+  '@vercel/functions@3.12.2(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)':
     dependencies:
-      '@vercel/oidc': 5.0.1
+      '@vercel/oidc': 5.0.2
     optionalDependencies:
       '@aws-sdk/credential-provider-web-identity': 3.972.92
       ws: 8.23.1
 
-  '@vercel/nft@1.11.18(supports-color@10.2.2)':
+  '@vercel/nft@1.11.22(supports-color@10.2.2)':
     dependencies:
       '@mapbox/node-pre-gyp': 2.0.3(supports-color@10.2.2)
       '@rollup/pluginutils': 5.5.1
@@ -22020,7 +21846,7 @@ snapshots:
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
-      glob: 14.0.6
+      glob: 14.0.8
       graceful-fs: 4.2.12
       node-gyp-build: 4.8.4
       picomatch: 4.0.7
@@ -22049,9 +21875,9 @@ snapshots:
       - rollup
       - supports-color
 
-  '@vercel/oidc@5.0.1':
+  '@vercel/oidc@5.0.2':
     dependencies:
-      '@vercel/cli-config': 0.4.0
+      '@vercel/cli-config': 0.5.0
       '@vercel/cli-exec': 1.1.0
 
   '@vercel/routing-utils@6.6.1':
@@ -22061,40 +21887,40 @@ snapshots:
     optionalDependencies:
       ajv: 6.15.0
 
-  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.1)':
+  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     optionalDependencies:
-      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.1)
+      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.5)(@babel/runtime@7.29.15)(rolldown@1.4.0)(vite@8.4.2)
       oxc-transform-react: 0.158.0
 
-  '@vitejs/plugin-vue-jsx@5.1.7(supports-color@10.2.2)(vite@8.4.1)(vue@3.5.47)':
+  '@vitejs/plugin-vue-jsx@5.1.7(supports-color@10.2.2)(vite@8.4.2)(vue@3.5.47)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@babel/plugin-syntax-typescript': 7.29.17(@babel/core@7.29.17)
       '@babel/plugin-transform-typescript': 7.29.17(@babel/core@7.29.17)(supports-color@10.2.2)
       '@rolldown/pluginutils': 1.1.1
       '@vue/babel-plugin-jsx': 2.0.1(@babel/core@7.29.17)(supports-color@10.2.2)
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@6.1.1(vite@8.4.1)(vue@3.5.47)':
+  '@vitejs/plugin-vue@6.1.1(vite@8.4.2)(vue@3.5.47)':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       vue: 3.5.47(typescript@6.0.3)
 
-  '@vitest/mocker@5.1.2(vite@8.4.1)':
+  '@vitest/mocker@5.1.2(vite@8.4.2)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.11':
     dependencies:
@@ -22130,24 +21956,24 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@volar/kit@2.4.31(typescript@6.0.3)':
+  '@volar/kit@2.4.33(typescript@6.0.3)':
     dependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
-      '@volar/typescript': 2.4.31(patch_hash=8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
+      '@volar/typescript': 2.4.33(typescript@6.0.3)
       typesafe-path: 0.2.2
       typescript: 6.0.3
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
 
-  '@volar/language-core@2.4.31':
+  '@volar/language-core@2.4.33':
     dependencies:
-      '@volar/source-map': 2.4.31
+      '@volar/source-map': 2.4.33
 
-  '@volar/language-server@2.4.31(typescript@6.0.3)':
+  '@volar/language-server@2.4.33(typescript@6.0.3)':
     dependencies:
-      '@volar/language-core': 2.4.31
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
-      '@volar/typescript': 2.4.31(patch_hash=8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7)(typescript@6.0.3)
+      '@volar/language-core': 2.4.33
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
+      '@volar/typescript': 2.4.33(typescript@6.0.3)
       path-browserify: 1.0.1
       request-light: 0.7.0
       vscode-languageserver: 9.0.1
@@ -22157,36 +21983,36 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@volar/language-service@2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)':
+  '@volar/language-service@2.4.33(typescript@6.0.3)':
     dependencies:
-      '@volar/language-core': 2.4.31
+      '@volar/language-core': 2.4.33
       vscode-languageserver-protocol: 3.18.7
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     optionalDependencies:
       typescript: 6.0.3
 
-  '@volar/source-map@2.4.31': {}
+  '@volar/source-map@2.4.33': {}
 
-  '@volar/test-utils@2.4.31(typescript@6.0.3)':
+  '@volar/test-utils@2.4.33(typescript@6.0.3)':
     dependencies:
-      '@volar/language-core': 2.4.31
-      '@volar/language-server': 2.4.31(typescript@6.0.3)
+      '@volar/language-core': 2.4.33
+      '@volar/language-server': 2.4.33(typescript@6.0.3)
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     transitivePeerDependencies:
       - typescript
 
-  '@volar/typescript@2.4.31(patch_hash=8abc11809a0c041b56dd931a892aca22d9eb197f8c636adc0f72fbc424857bc7)(typescript@6.0.3)':
+  '@volar/typescript@2.4.33(typescript@6.0.3)':
     dependencies:
-      '@volar/language-core': 2.4.31
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-core': 2.4.33
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
       path-browserify: 1.0.1
       vscode-uri: 3.2.0
     optionalDependencies:
       typescript: 6.0.3
 
-  '@volar/vscode@2.4.31':
+  '@volar/vscode@2.4.33':
     dependencies:
       path-browserify: 1.0.1
       vscode-languageclient: 11.0.1
@@ -22212,7 +22038,7 @@ snapshots:
       minimatch: 10.2.6
       mocha: 11.8.0
       supports-color: 10.2.2
-      yargs: 18.2.0
+      yargs: 18.2.1
     transitivePeerDependencies:
       - monocart-coverage-reports
 
@@ -23399,7 +23225,7 @@ snapshots:
 
   detective-typescript@14.1.2(supports-color@10.2.2)(typescript@5.9.3):
     dependencies:
-      '@typescript-eslint/typescript-estree': 8.74.0(supports-color@10.2.2)(typescript@5.9.3)
+      '@typescript-eslint/typescript-estree': 8.75.0(supports-color@10.2.2)(typescript@5.9.3)
       ast-module-types: 6.0.2
       node-source-walk: 7.0.2
       typescript: 5.9.3
@@ -23813,11 +23639,11 @@ snapshots:
     dependencies:
       estraverse: 5.3.0
 
-  esrap@2.4.2(@typescript-eslint/types@8.74.0):
+  esrap@2.4.2(@typescript-eslint/types@8.75.0):
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
     optionalDependencies:
-      '@typescript-eslint/types': 8.74.0
+      '@typescript-eslint/types': 8.75.0
 
   esrecurse@4.3.0:
     dependencies:
@@ -23945,7 +23771,7 @@ snapshots:
 
   fake-svelte-pkg@file:packages/integrations/cloudflare/test/fixtures/prerender-node-env/fake-svelte-pkg(svelte@5.60.2):
     dependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
 
   fast-decode-uri-component@1.0.1: {}
 
@@ -24247,7 +24073,7 @@ snapshots:
       es-errors: 1.3.0
       get-intrinsic: 1.3.0
 
-  get-tsconfig@5.0.0-beta.6:
+  get-tsconfig@5.0.0-beta.7:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
@@ -24276,7 +24102,7 @@ snapshots:
       minipass: 7.1.3
       path-scurry: 2.0.2
 
-  glob@14.0.6:
+  glob@14.0.8:
     dependencies:
       minimatch: 11.0.9
       minipass: 7.1.3
@@ -24526,7 +24352,7 @@ snapshots:
 
   he@1.2.0: {}
 
-  hono@4.13.23: {}
+  hono@4.13.24: {}
 
   hookable@5.5.3: {}
 
@@ -24687,7 +24513,7 @@ snapshots:
       sharp: 0.35.5(@types/node@22.20.7)
       srvx: 1.0.8
     optionalDependencies:
-      unstorage: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.1)
+      unstorage: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.2)
     transitivePeerDependencies:
       - '@types/node'
 
@@ -25795,19 +25621,6 @@ snapshots:
   mimic-fn@4.0.0: {}
 
   mimic-function@5.0.1: {}
-
-  miniflare@5.20261201.0-beta(@types/node@22.20.7):
-    dependencies:
-      '@cspotcode/source-map-support': 0.8.1
-      sharp: 0.35.5(@types/node@22.20.7)
-      undici: 7.30.2
-      workerd: 1.20261201.1
-      ws: 8.23.1
-      youch: 4.1.0-beta.10
-    transitivePeerDependencies:
-      - '@types/node'
-      - bufferutil
-      - utf-8-validate
 
   miniflare@5.20261203.0-beta(@types/node@22.20.7):
     dependencies:
@@ -26975,13 +26788,13 @@ snapshots:
       hast-util-from-html: 2.1.0
       unified: 11.0.5
 
-  rehype-pretty-code@0.14.6(shiki@4.6.0):
+  rehype-pretty-code@0.14.6(shiki@4.6.1):
     dependencies:
       '@types/hast': 3.0.5
       hast-util-to-string: 3.0.1
       parse-numeric-range: 1.3.0
       rehype-parse: 9.0.1
-      shiki: 4.6.0
+      shiki: 4.6.1
       unified: 11.0.5
       unist-util-visit: 5.2.0
 
@@ -27165,28 +26978,6 @@ snapshots:
   reusify@1.1.0: {}
 
   rfdc@1.4.1: {}
-
-  rolldown@1.3.4:
-    dependencies:
-      '@oxc-project/types': 0.160.0
-      '@rolldown/pluginutils': 1.1.1
-    optionalDependencies:
-      '@rolldown/binding-android-arm-eabi': 1.3.4
-      '@rolldown/binding-android-arm64': 1.3.4
-      '@rolldown/binding-darwin-arm64': 1.3.4
-      '@rolldown/binding-darwin-x64': 1.3.4
-      '@rolldown/binding-freebsd-x64': 1.3.4
-      '@rolldown/binding-linux-arm-gnueabihf': 1.3.4
-      '@rolldown/binding-linux-arm64-gnu': 1.3.4
-      '@rolldown/binding-linux-arm64-musl': 1.3.4
-      '@rolldown/binding-linux-ppc64-gnu': 1.3.4
-      '@rolldown/binding-linux-s390x-gnu': 1.3.4
-      '@rolldown/binding-linux-x64-gnu': 1.3.4
-      '@rolldown/binding-linux-x64-musl': 1.3.4
-      '@rolldown/binding-openharmony-arm64': 1.3.4
-      '@rolldown/binding-wasm32-wasi': 1.3.4
-      '@rolldown/binding-win32-arm64-msvc': 1.3.4
-      '@rolldown/binding-win32-x64-msvc': 1.3.4
 
   rolldown@1.4.0:
     dependencies:
@@ -27420,14 +27211,14 @@ snapshots:
 
   shell-quote@1.12.0: {}
 
-  shiki@4.6.0:
+  shiki@4.6.1:
     dependencies:
-      '@shikijs/core': 4.6.0
-      '@shikijs/engine-javascript': 4.6.0
-      '@shikijs/engine-oniguruma': 4.6.0
-      '@shikijs/langs': 4.6.0
-      '@shikijs/themes': 4.6.0
-      '@shikijs/types': 4.6.0
+      '@shikijs/core': 4.6.1
+      '@shikijs/engine-javascript': 4.6.1
+      '@shikijs/engine-oniguruma': 4.6.1
+      '@shikijs/langs': 4.6.1
+      '@shikijs/themes': 4.6.1
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
@@ -27496,9 +27287,9 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  solid-js@2.0.4:
+  solid-js@2.0.5:
     dependencies:
-      '@solidjs/signals': 2.0.4
+      '@solidjs/signals': 2.0.5
       seroval: 1.8.2
       seroval-plugins: 1.8.0(seroval@1.8.2)
 
@@ -27718,10 +27509,10 @@ snapshots:
     dependencies:
       dedent-js: 1.0.1
       scule: 1.3.0
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.2(@typescript-eslint/types@8.75.0)
       typescript: 6.0.3
 
-  svelte@5.60.2(@typescript-eslint/types@8.74.0):
+  svelte@5.60.2(@typescript-eslint/types@8.75.0):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -27733,7 +27524,7 @@ snapshots:
       clsx: 2.1.1
       devalue: 6.0.4
       esm-env: 1.2.2
-      esrap: 2.4.2(@typescript-eslint/types@8.74.0)
+      esrap: 2.4.2(@typescript-eslint/types@8.75.0)
       is-reference: 3.0.3
       locate-character: 3.0.0
       magic-string: 0.30.21
@@ -27828,7 +27619,7 @@ snapshots:
 
   tinyclip@1.0.3: {}
 
-  tinyexec@1.4.0: {}
+  tinyexec@1.5.1: {}
 
   tinyglobby@0.2.17:
     dependencies:
@@ -27983,12 +27774,12 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  typescript-eslint@8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3):
+  typescript-eslint@8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
-      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0)(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/typescript-estree': 8.74.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/eslint-plugin': 8.75.0(@typescript-eslint/parser@8.75.0)(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/parser': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/typescript-estree': 8.75.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/utils': 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -28028,7 +27819,7 @@ snapshots:
 
   undici@8.13.1: {}
 
-  undici@8.14.0: {}
+  undici@8.14.1: {}
 
   unenv@2.0.0-rc.24:
     dependencies:
@@ -28055,7 +27846,7 @@ snapshots:
       css-tree: 3.2.1
       fnv1a-64: 0.1.2
       std-env: 4.3.0
-      undici: 8.14.0
+      undici: 8.14.1
 
   unist-util-is@3.0.0: {}
 
@@ -28127,7 +27918,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.1):
+  unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.12.2):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -28140,7 +27931,7 @@ snapshots:
     optionalDependencies:
       '@azure/identity': 4.14.1(supports-color@10.2.2)
       '@netlify/blobs': 11.1.12(supports-color@10.2.2)
-      '@vercel/functions': 3.12.1(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
+      '@vercel/functions': 3.12.2(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
@@ -28198,17 +27989,17 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-dev-rpc@2.0.0(vite@8.4.1):
+  vite-dev-rpc@2.0.0(vite@8.4.2):
     dependencies:
       birpc: 4.2.0
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vite-hot-client: 2.2.0(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite-hot-client: 2.2.0(vite@8.4.2)
 
-  vite-hot-client@2.2.0(vite@8.4.1):
+  vite-hot-client@2.2.0(vite@8.4.2):
     dependencies:
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  vite-plugin-inspect@11.4.1(vite@8.4.1):
+  vite-plugin-inspect@11.4.1(vite@8.4.2):
     dependencies:
       ansis: 4.5.0
       error-stack-parser-es: 1.0.5
@@ -28218,24 +28009,24 @@ snapshots:
       perfect-debounce: 2.1.0
       sirv: 3.0.2
       unplugin-utils: 0.3.2
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vite-dev-rpc: 2.0.0(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite-dev-rpc: 2.0.0(vite@8.4.2)
 
-  vite-plugin-vue-devtools@8.2.1(supports-color@10.2.2)(vite@8.4.1)(vue@3.5.47):
+  vite-plugin-vue-devtools@8.2.1(supports-color@10.2.2)(vite@8.4.2)(vue@3.5.47):
     dependencies:
       '@vue/devtools-core': 8.2.1(vue@3.5.47)
       '@vue/devtools-kit': 8.2.1
       '@vue/devtools-shared': 8.2.1
       sirv: 3.0.2
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
-      vite-plugin-inspect: 11.4.1(vite@8.4.1)
-      vite-plugin-vue-inspector: 6.0.0(supports-color@10.2.2)(vite@8.4.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite-plugin-inspect: 11.4.1(vite@8.4.2)
+      vite-plugin-vue-inspector: 6.0.0(supports-color@10.2.2)(vite@8.4.2)
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - '@nuxt/kit'
       - supports-color
 
-  vite-plugin-vue-inspector@6.0.0(supports-color@10.2.2)(vite@8.4.1):
+  vite-plugin-vue-inspector@6.0.0(supports-color@10.2.2)(vite@8.4.2):
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@babel/plugin-proposal-decorators': 7.29.7(@babel/core@7.29.17)(supports-color@10.2.2)
@@ -28246,11 +28037,11 @@ snapshots:
       '@vue/compiler-dom': 3.5.47
       kolorist: 1.8.0
       magic-string: 0.30.21
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
-  vite-prerender-plugin@0.5.14(vite@8.4.1):
+  vite-prerender-plugin@0.5.14(vite@8.4.2):
     dependencies:
       kolorist: 1.8.0
       magic-string: 0.30.21
@@ -28258,7 +28049,7 @@ snapshots:
       simple-code-frame: 1.3.0
       source-map: 0.7.6
       stack-trace: 1.0.0
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
   vite-svg-loader@5.1.3(supports-color@10.2.2)(vue@3.5.47):
     dependencies:
@@ -28268,12 +28059,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1):
+  vite@8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
       postcss: 8.5.34
-      rolldown: 1.3.4
+      rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 22.20.7
@@ -28285,14 +28076,14 @@ snapshots:
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vitefu@1.1.4(vite@8.4.1):
+  vitefu@1.1.4(vite@8.4.2):
     optionalDependencies:
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.2):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.1)
+      '@vitest/mocker': 5.1.2(vite@8.4.2)
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -28301,9 +28092,9 @@ snapshots:
       picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 6.2.5
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
@@ -28311,46 +28102,46 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  volar-service-css@0.0.71(@volar/language-service@2.4.31):
+  volar-service-css@0.0.72(@volar/language-service@2.4.33):
     dependencies:
       vscode-css-languageservice: 6.3.10
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
 
-  volar-service-emmet@0.0.71(@volar/language-service@2.4.31):
+  volar-service-emmet@0.0.72(@volar/language-service@2.4.33):
     dependencies:
       '@emmetio/css-parser': 0.4.1
       '@emmetio/html-matcher': 1.3.0
       '@vscode/emmet-helper': 2.11.0
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
 
-  volar-service-html@0.0.71(@volar/language-service@2.4.31):
+  volar-service-html@0.0.72(@volar/language-service@2.4.33):
     dependencies:
       vscode-html-languageservice: 5.6.2
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
 
-  volar-service-prettier@0.0.71(@volar/language-service@2.4.31)(prettier@3.10.2):
+  volar-service-prettier@0.0.72(@volar/language-service@2.4.33)(prettier@3.10.2):
     dependencies:
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
       prettier: 3.10.2
 
-  volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.31)(typescript@6.0.3):
+  volar-service-typescript-twoslash-queries@0.0.72(@volar/language-service@2.4.33)(typescript@6.0.3):
     dependencies:
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
       typescript: 6.0.3
 
-  volar-service-typescript@0.0.71(@volar/language-service@2.4.31)(typescript@6.0.3):
+  volar-service-typescript@0.0.72(@volar/language-service@2.4.33)(typescript@6.0.3):
     dependencies:
       path-browserify: 1.0.1
       semver: 7.8.6
@@ -28359,15 +28150,15 @@ snapshots:
       vscode-nls: 5.2.0
       vscode-uri: 3.2.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
       typescript: 6.0.3
 
-  volar-service-yaml@0.0.71(@volar/language-service@2.4.31):
+  volar-service-yaml@0.0.72(@volar/language-service@2.4.33):
     dependencies:
       vscode-uri: 3.2.0
-      yaml-language-server: 1.23.0
+      yaml-language-server: 1.24.0
     optionalDependencies:
-      '@volar/language-service': 2.4.31(patch_hash=2a223a520aa9572b42ea6ca18529743850de203d8c23f806c1957dc00075e5d9)(typescript@6.0.3)
+      '@volar/language-service': 2.4.33(typescript@6.0.3)
 
   vscode-css-languageservice@6.3.10:
     dependencies:
@@ -28381,14 +28172,6 @@ snapshots:
       '@vscode/l10n': 0.0.18
       vscode-languageserver-textdocument: 1.0.16
       vscode-languageserver-types: 3.18.6
-      vscode-uri: 3.2.0
-
-  vscode-json-languageservice@4.1.8:
-    dependencies:
-      jsonc-parser: 3.3.1
-      vscode-languageserver-textdocument: 1.0.16
-      vscode-languageserver-types: 3.18.6
-      vscode-nls: 5.2.0
       vscode-uri: 3.2.0
 
   vscode-jsonrpc@10.0.1: {}
@@ -28551,14 +28334,6 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  workerd@1.20261201.1:
-    optionalDependencies:
-      '@cloudflare/workerd-darwin-64': 1.20261201.1
-      '@cloudflare/workerd-darwin-arm64': 1.20261201.1
-      '@cloudflare/workerd-linux-64': 1.20261201.1
-      '@cloudflare/workerd-linux-arm64': 1.20261201.1
-      '@cloudflare/workerd-windows-64': 1.20261201.1
-
   workerd@1.20261203.1:
     optionalDependencies:
       '@cloudflare/workerd-darwin-64': 1.20261203.1
@@ -28646,18 +28421,19 @@ snapshots:
 
   yallist@5.0.0: {}
 
-  yaml-language-server@1.23.0:
+  yaml-language-server@1.24.0:
     dependencies:
       '@vscode/l10n': 0.0.18
       ajv: 8.20.0
       ajv-draft-04: 1.0.0(ajv@8.20.0)
       ajv-i18n: 4.2.0(ajv@8.20.0)
+      jsonc-parser: 3.3.1
+      picomatch: 4.0.7
       prettier: 3.10.2
       request-light: 0.5.8
-      vscode-json-languageservice: 4.1.8
       vscode-languageserver: 9.0.1
       vscode-languageserver-textdocument: 1.0.16
-      vscode-languageserver-types: 3.18.6
+      vscode-languageserver-types: 3.17.5
       vscode-uri: 3.2.0
       yaml: 2.8.3
 
@@ -28707,7 +28483,7 @@ snapshots:
       y18n: 5.0.8
       yargs-parser: 21.1.1
 
-  yargs@18.2.0:
+  yargs@18.2.1:
     dependencies:
       cliui: 9.0.1
       escalade: 3.2.0

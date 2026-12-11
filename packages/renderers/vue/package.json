@@ -44,7 +44,7 @@
     "@astrojs/vite-plugin-astro": "workspace:*",
     "@vitejs/plugin-vue": "^6.1.1",
     "astro-scripts": "workspace:*",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vue": "^3.5.47"
   },
   "publishConfig": {

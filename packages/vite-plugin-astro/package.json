@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "astro-scripts": "workspace:*",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "keywords": [
     "astro",
