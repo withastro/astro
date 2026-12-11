@@ -20,6 +20,7 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		redirects: true,
 		inlineStylesheets: 'auto',
 		concurrency: 1,
+		workers: 1,
 	},
 	image: {
 		endpoint: { entrypoint: undefined, route: '/_image' },
@@ -62,7 +63,6 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		chromeDevtoolsWorkspace: false,
 		incrementalBuild: false,
 		redirectPage: false,
-		parallelPrerender: false,
 		collectionStorage: 'single-file',
 		collectionMetadata: false,
 		collectionStorageDrivers: false,

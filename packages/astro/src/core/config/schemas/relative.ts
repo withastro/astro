@@ -83,6 +83,7 @@ export function createRelativeSchema(cmd: string, fileProtocolRoot: string) {
 					.optional()
 					.default(ASTRO_CONFIG_DEFAULTS.build.inlineStylesheets),
 				concurrency: z.number().min(1).optional().default(ASTRO_CONFIG_DEFAULTS.build.concurrency),
+				workers: z.number().int().min(1).optional().default(ASTRO_CONFIG_DEFAULTS.build.workers),
 			})
 			.prefault({}),
 		server: z

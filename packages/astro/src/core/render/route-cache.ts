@@ -166,8 +166,13 @@ export class RouteCache {
 	}
 
 	key(route: RouteData) {
-		return `${route.route}_${route.component}`;
+		return getRouteCacheKey(route);
 	}
+}
+
+/** Identifies a route by value, so copies of the same route share an entry. */
+export function getRouteCacheKey(route: RouteData): string {
+	return `${route.route}_${route.component}`;
 }
 
 const routeCaches = createManifestMemo(
