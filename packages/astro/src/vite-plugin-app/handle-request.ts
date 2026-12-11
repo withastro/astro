@@ -3,9 +3,8 @@ import { removeTrailingForwardSlash } from '@astrojs/internal-helpers/path';
 import type { DevFacadeApp } from '../core/app/dev-facade.js';
 import { shouldAppendForwardSlash } from '../core/build/util.js';
 import { clientLocalsSymbol } from '../core/constants.js';
-import { getEnvironment, setEnvironment } from '../core/environment/index.js';
+import { getEnvironment } from '../core/environment/index.js';
 import { createSafeError } from '@astrojs/runtime/_internal/core/errors/index.js';
-import { setLogger } from '../core/logger/manifest-logger.js';
 import type { ModuleLoader } from '../core/module-loader/index.js';
 import { createRequest } from '../core/request.js';
 import { validateAndDecodePathname } from '../core/util/pathname.js';
@@ -45,20 +44,35 @@ export interface DevRequestIO {
 const runnerManifests = new WeakMap<ModuleLoader, SSRManifest>();
 
 /**
+ * The registries that `new FetchState(request)` reads, imported through the
+ * module runner rather than statically. A runner full reload (e.g. a plugin
+ * sending `{ type: 'full-reload' }` to the ssr environment) re-evaluates
+ * Astro's own modules, so the fetchable graph can end up reading fresh
+ * registry instances while this module still holds the old ones.
+ * See https://github.com/withastro/astro/issues/19019
+ */
+const ENVIRONMENT_MODULE_URL = new URL('../core/environment/index.js', import.meta.url).href;
+const LOGGER_MODULE_URL = new URL('../core/logger/manifest-logger.js', import.meta.url).href;
+
+/**
  * Loads the user's `src/fetch.ts` (via `virtual:astro:fetchable`) and sets it
  * as the fetch handler. Called on every request so that HMR invalidation of
  * the virtual module is picked up automatically. Vite caches the module
  * internally so repeated calls are cheap.
  */
-async function loadFetchHandler(app: DevFacadeApp, loader: ModuleLoader): Promise<void> {
+export async function loadFetchHandler(app: DevFacadeApp, loader: ModuleLoader): Promise<void> {
 	try {
 		// Keep the runner-graph manifest's composition registered (see
 		// `runnerManifests`). Cheap when nothing was invalidated: one cached
 		// module lookup and an identity check.
 		const { manifest } = await loader.import(SERIALIZED_MANIFEST_ID);
 		if (manifest && manifest !== runnerManifests.get(loader) && manifest !== app.manifest) {
-			setEnvironment(manifest, getEnvironment(app.manifest));
-			setLogger(manifest, app.logger);
+			const [environmentModule, loggerModule] = await Promise.all([
+				loader.import(ENVIRONMENT_MODULE_URL),
+				loader.import(LOGGER_MODULE_URL),
+			]);
+			environmentModule.setEnvironment(manifest, getEnvironment(app.manifest));
+			loggerModule.setLogger(manifest, app.logger);
 			runnerManifests.set(loader, manifest);
 		}
 	} catch {
