@@ -10,6 +10,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import type { MarkdownProcessor } from '../../../markdown/index.js';
 import type { OutgoingHttpHeaders } from 'node:http';
 import { type BuiltinTheme, bundledThemes } from 'shiki';
+import { AstroPluginOptionsSchema } from '@astrojs/vite-plugin-astro';
 import * as z from 'zod/v4';
 import { FontFamilySchema } from '../../../assets/fonts/config.js';
 import { SvgOptimizerSchema } from '../../../assets/svg/config.js';
@@ -108,11 +109,7 @@ export const AstroConfigSchema = z.object({
 		.optional()
 		.default(ASTRO_CONFIG_DEFAULTS.srcDir)
 		.transform((val) => new URL(val)),
-	publicDir: z
-		.string()
-		.optional()
-		.default(ASTRO_CONFIG_DEFAULTS.publicDir)
-		.transform((val) => new URL(val)),
+	publicDir: AstroPluginOptionsSchema.shape.publicDir.transform((val) => new URL(val)),
 	outDir: z
 		.string()
 		.optional()
@@ -123,16 +120,24 @@ export const AstroConfigSchema = z.object({
 		.optional()
 		.default(ASTRO_CONFIG_DEFAULTS.cacheDir)
 		.transform((val) => new URL(val)),
-	site: z.string().url().optional(),
-	compressHTML: z
-		.union([z.boolean(), z.literal('jsx')])
-		.optional()
-		.default(ASTRO_CONFIG_DEFAULTS.compressHTML),
+	site: AstroPluginOptionsSchema.shape.site,
+	compressHTML: AstroPluginOptionsSchema.shape.compressHTML,
 	base: z.string().optional().default(ASTRO_CONFIG_DEFAULTS.base),
-	trailingSlash: z
-		.union([z.literal('always'), z.literal('never'), z.literal('ignore')])
+	serverIslands: z
+		.object({
+			routePrefix: z
+				.string()
+				.regex(
+					/^\/(?:[\w.~-]+\/)+$/,
+					'Expected a path with at least one segment, leading and trailing slashes, and only URL-unreserved characters in each segment.',
+				)
+				.refine((prefix) => !/\/\.{1,2}\//.test(prefix), 'Dot segments are not allowed.')
+				.optional()
+				.default(ASTRO_CONFIG_DEFAULTS.serverIslands.routePrefix),
+		})
 		.optional()
-		.default(ASTRO_CONFIG_DEFAULTS.trailingSlash),
+		.default(ASTRO_CONFIG_DEFAULTS.serverIslands),
+	trailingSlash: AstroPluginOptionsSchema.shape.trailingSlash,
 	output: z
 		.union([z.literal('static'), z.literal('server'), z.literal('hybrid')])
 		.optional()
@@ -551,6 +556,14 @@ export const AstroConfigSchema = z.object({
 				])
 				.optional()
 				.default(ASTRO_CONFIG_DEFAULTS.experimental.collectionStorage),
+			collectionMetadata: z
+				.boolean()
+				.optional()
+				.default(ASTRO_CONFIG_DEFAULTS.experimental.collectionMetadata),
+			collectionStorageDrivers: z
+				.boolean()
+				.optional()
+				.default(ASTRO_CONFIG_DEFAULTS.experimental.collectionStorageDrivers),
 		})
 		.prefault({}),
 	legacy: z

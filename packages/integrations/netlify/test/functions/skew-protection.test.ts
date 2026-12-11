@@ -12,6 +12,7 @@ describe('Skew Protection', { timeout: 120000 }, () => {
 
 		fixture = await loadFixture({
 			root: new URL('./fixtures/skew-protection/', import.meta.url),
+			serverIslands: { routePrefix: '/app/islands.v1/' },
 		});
 		await fixture.build();
 
@@ -37,7 +38,7 @@ describe('Skew Protection', { timeout: 120000 }, () => {
 		);
 	});
 
-	it('skew-protection.json includes the assets directory pattern', async () => {
+	it('includes patterns for build assets and the configured server island prefix', async () => {
 		const skewProtectionPath = new URL(
 			'./fixtures/skew-protection/.netlify/v1/skew-protection.json',
 			import.meta.url,
@@ -48,6 +49,7 @@ describe('Skew Protection', { timeout: 120000 }, () => {
 			config.patterns.includes('/_astro/.*'),
 			'skew-protection.json patterns should include /_astro/.* to pin build assets',
 		);
+		assert.ok(config.patterns.includes('/app/islands\\.v1/.*'));
 	});
 
 	it('Manifest contains internalFetchHeaders', async () => {

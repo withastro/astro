@@ -5,8 +5,8 @@ import type * as zCore from 'zod/v4/core';
 import type { GetImageResult, ImageMetadata } from '../assets/types.js';
 import { createSvgComponent } from '../assets/runtime.js';
 import { imageSrcToImportId } from '../assets/utils/resolveImports.js';
-import { recordContentEntryRender } from '../core/render-scope/record.js';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { recordContentEntryRender } from '@astrojs/runtime/_internal/core/render-scope/record.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { isRemotePath, prependForwardSlash } from '../core/path.js';
 import {
 	type AstroComponentFactory,
@@ -28,6 +28,11 @@ import type {
 import { defineCollection as defineCollectionOrig } from './config.js';
 import type { LIVE_CONTENT_TYPE } from './consts.js';
 import { type DataEntry, globalDataStore } from './data-store.js';
+import type { ReadEntryOptions } from './data-store-source.js';
+import {
+	type AnyCollectionMetadata,
+	getCollectionsMetadata as listCollectionsMetadata,
+} from './metadata.js';
 import {
 	LiveCollectionCacheHintError,
 	LiveCollectionError,
@@ -92,6 +97,48 @@ async function parseLiveEntry(
 	}
 }
 
+export function createGetCollectionsMetadata({
+	liveCollections,
+}: {
+	liveCollections: LiveCollectionConfigMap;
+}) {
+	return async function getCollectionsMetadata(): Promise<AnyCollectionMetadata[]> {
+		const { enabled, collections } = await import('astro:collections-metadata');
+		if (!enabled) {
+			throw new AstroError(AstroErrorData.CollectionMetadataNotEnabled);
+		}
+		return [...collections, ...listCollectionsMetadata(liveCollections, 'live')];
+	};
+}
+
+/** Marks entries read with `{ content: false }`, which `render()` rejects. */
+const ENTRY_WITHOUT_CONTENT = Symbol.for('astro:entry-without-content');
+
+interface CollectionQuery extends ReadEntryOptions {
+	name: string;
+	filter?: (entry: any) => unknown;
+}
+
+/**
+ * Throws when the `content` option is passed while collection storage drivers, which it is
+ * part of, are disabled.
+ */
+async function assertContentOption(options: ReadEntryOptions | undefined) {
+	if (options?.content === undefined) return;
+	// @ts-expect-error virtual module
+	const { contentOptionEnabled } = await import('astro:collection-storage');
+	if (!contentOptionEnabled) {
+		throw new AstroError(AstroErrorData.ContentOptionNotEnabled);
+	}
+}
+
+function markWithoutContent<T extends object>(entry: T, options: ReadEntryOptions | undefined): T {
+	if (options?.content === false) {
+		Object.defineProperty(entry, ENTRY_WITHOUT_CONTENT, { value: true, enumerable: false });
+	}
+	return entry;
+}
+
 export function createGetCollection({
 	liveCollections,
 	logger,
@@ -100,9 +147,19 @@ export function createGetCollection({
 	logger: AstroLogger;
 }) {
 	return async function getCollection(
-		collection: string,
-		filter?: ((entry: any) => unknown) | Record<string, unknown>,
+		// Either the collection and a filter as positional args, or a single query object, which
+		// also carries the read options.
+		collectionOrQuery: string | CollectionQuery,
+		positionalFilter?: ((entry: any) => unknown) | Record<string, unknown>,
 	) {
+		const {
+			name: collection,
+			filter,
+			...options
+		} = typeof collectionOrQuery === 'string'
+			? { name: collectionOrQuery, filter: positionalFilter }
+			: collectionOrQuery;
+		await assertContentOption(options);
 		if (collection in liveCollections) {
 			throw new AstroError({
 				...AstroErrorData.UnknownContentCollectionError,
@@ -117,7 +174,7 @@ export function createGetCollection({
 			const { default: imageAssetMap } = await import('astro:asset-imports');
 
 			const result = [];
-			for (const rawEntry of await store.values<DataEntry>(collection)) {
+			for (const rawEntry of await store.values(collection, options)) {
 				const data = resolveEntryData(rawEntry, imageAssetMap);
 
 				let entry = {
@@ -129,7 +186,7 @@ export function createGetCollection({
 				if (hasFilter && !filter(entry)) {
 					continue;
 				}
-				result.push(entry);
+				result.push(markWithoutContent(entry, options));
 			}
 			return result;
 		} else {
@@ -175,18 +232,23 @@ export function createGetEntry({
 		// Or pass a single object with the collection and identifier as properties.
 		// This means the first positional arg can have different shapes.
 		collectionOrLookupObject: string | EntryLookupObject,
-		lookup?: string | Record<string, unknown>,
+		lookupOrOptions?: string | Record<string, unknown>,
+		entryOptions?: ReadEntryOptions,
 	): Promise<ContentEntryResult | DataEntryResult | undefined> {
 		let collection: string, lookupId: string | Record<string, unknown>;
+		let options: ReadEntryOptions | undefined;
 		if (typeof collectionOrLookupObject === 'string') {
 			collection = collectionOrLookupObject;
-			if (!lookup)
+			if (!lookupOrOptions)
 				throw new AstroError({
 					...AstroErrorData.UnknownContentCollectionError,
 					message: '`getEntry()` requires an entry identifier as the second argument.',
 				});
-			lookupId = lookup;
+			lookupId = lookupOrOptions;
+			options = entryOptions;
 		} else {
+			// With a reference, the second argument holds the options
+			options = lookupOrOptions as ReadEntryOptions | undefined;
 			collection = collectionOrLookupObject.collection;
 			// Identifier could be `slug` for content entries, or `id` for data entries
 			lookupId =
@@ -194,6 +256,7 @@ export function createGetEntry({
 					? collectionOrLookupObject.id
 					: collectionOrLookupObject.slug;
 		}
+		await assertContentOption(options);
 
 		if (collection in liveCollections) {
 			throw new AstroError({
@@ -210,7 +273,7 @@ export function createGetEntry({
 		const store = await globalDataStore.get();
 
 		if (await store.hasCollection(collection)) {
-			const entry = await store.get<DataEntry>(collection, lookupId);
+			const entry = await store.get(collection, lookupId, options);
 			if (!entry) {
 				logger.warn('content', `Entry ${collection} → ${lookupId} was not found.`);
 				return;
@@ -238,7 +301,7 @@ export function createGetEntry({
 				'render',
 				`[content] Invalid attempt to access "render()" method on "${collection}" entry.\nTo render an entry, use "render(entry)" from "astro:content".`,
 			);
-			return result;
+			return markWithoutContent(result, options);
 		}
 
 		return undefined;
@@ -268,8 +331,9 @@ function warnForPropertyAccess(logger: AstroLogger, entry: object, prop: string,
 export function createGetEntries(getEntry: ReturnType<typeof createGetEntry>) {
 	return async function getEntries(
 		entries: { collection: string; id: string }[] | { collection: string; slug: string }[],
+		options?: ReadEntryOptions,
 	) {
-		return Promise.all(entries.map((e) => getEntry(e)));
+		return Promise.all(entries.map((e) => getEntry(e, options as Record<string, unknown>)));
 	};
 }
 
@@ -629,6 +693,15 @@ export function createRenderEntry({ logger }: { logger: AstroLogger }) {
 	return async function renderEntry(entry: DataEntry) {
 		if (!entry) {
 			throw new AstroError(AstroErrorData.RenderUndefinedEntryError);
+		}
+		if (ENTRY_WITHOUT_CONTENT in entry) {
+			throw new AstroError({
+				...AstroErrorData.RenderEntryWithoutContentError,
+				message: AstroErrorData.RenderEntryWithoutContentError.message(
+					(entry as { collection?: string }).collection ?? '',
+					entry.id,
+				),
+			});
 		}
 		recordContentEntryRender(entry.filePath);
 

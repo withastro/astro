@@ -12,6 +12,7 @@ import {
 	prepareAssetsGenerationEnv,
 	StaticImageRegistry,
 } from '../../assets/build/generate.js';
+import type { SerializedStaticImage } from '../../assets/types.js';
 import { removeTrailingForwardSlash, trimSlashes } from '../../core/path.js';
 import { runHookBuildGenerated, toIntegrationResolvedRoute } from '../../integrations/hooks.js';
 import type { AstroLogger } from '../logger/core.js';
@@ -22,10 +23,10 @@ import type {
 	RouteToHeaders,
 } from '../../types/public/index.js';
 import type { RouteData, SSRError } from '../../types/public/internal.js';
-import { hashCryptoKey } from '../encryption.js';
-import { ensureAsyncRenderScope } from '../render-scope/node-scope.js';
-import type { RenderCollectors } from '../render-scope/scope.js';
-import { AstroError, AstroErrorData } from '../errors/index.js';
+import { hashCryptoKey } from '@astrojs/runtime/_internal/core/encryption.js';
+import { ensureAsyncRenderScope } from '@astrojs/runtime/_internal/core/render-scope/node-scope.js';
+import type { RenderCollectors } from '@astrojs/runtime/_internal/core/render-scope/scope.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { getRedirectLocationOrThrow } from '../redirects/index.js';
 import { createRequest } from '../request.js';
 import { hasMetaRefreshTo, redirectTemplate } from '../routing/3xx.js';
@@ -36,6 +37,7 @@ import { createDefaultPrerenderer } from './default-prerenderer.js';
 import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { IncrementalBuildCache } from './incremental.js';
+import { foldBundleOutputs } from './plugins/plugin-incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
 import { type BuildInternals, hasPrerenderedPages } from './internal.js';
@@ -50,7 +52,10 @@ export async function generatePages(
 	builder: ViteBuilder,
 ) {
 	// Collects images resolved outside of any render, e.g. at module top level.
-	const buildCollectors: RenderCollectors = { staticImages: [], referencedImages: new Set() };
+	const buildCollectors: RenderCollectors<SerializedStaticImage> = {
+		staticImages: [],
+		referencedImages: new Set(),
+	};
 	return ensureAsyncRenderScope().run(buildCollectors, () =>
 		generatePagesInBuildScope(options, internals, prerenderOutputDir, builder, buildCollectors),
 	);
@@ -61,7 +66,7 @@ async function generatePagesInBuildScope(
 	internals: BuildInternals,
 	prerenderOutputDir: URL,
 	builder: ViteBuilder,
-	buildCollectors: RenderCollectors,
+	buildCollectors: RenderCollectors<SerializedStaticImage>,
 ) {
 	const generatePagesTimer = performance.now();
 	const hasPagesToGenerate = hasPrerenderedPages(internals);
@@ -121,6 +126,13 @@ async function generatePagesInBuildScope(
 	// Incremental build support
 	let cache: IncrementalBuildCache | null = null;
 	if (options.settings.config.experimental.incrementalBuild) {
+		foldBundleOutputs(
+			internals,
+			options.settings.config.root,
+			options.settings.renderers.flatMap((r) =>
+				typeof r.clientEntrypoint === 'string' ? [r.clientEntrypoint] : [],
+			),
+		);
 		const [configHash, lockfileHash, keyDigest] = await Promise.all([
 			computeConfigHash(options.settings.config),
 			computeLockfileHash(fileURLToPath(options.settings.config.root)),
@@ -335,6 +347,7 @@ async function generatePagesInBuildScope(
 				.map((x) => x.transforms.size)
 				.reduce((a, b) => a + b, 0);
 			const cpuCount = os.availableParallelism();
+			images.addSharedReferences(internals.sharedImageFiles);
 			const assetsCreationPipeline = await prepareAssetsGenerationEnv(options, totalCount, {
 				loadImageService: () => loadBuildImageService(builder, options.settings),
 				referencedImages: images.referencedImages,
@@ -622,6 +635,12 @@ export async function renderPath({
 		}
 	} else {
 		if (!response.body) {
+			if (response.status >= 400) {
+				logger.warn(
+					'build',
+					`Skipped writing \`${pathname}\`: the page responded with status ${response.status} and an empty body.`,
+				);
+			}
 			return null;
 		}
 		body = Buffer.from(await response.arrayBuffer());

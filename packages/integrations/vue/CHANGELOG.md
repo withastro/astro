@@ -14,6 +14,44 @@
 - Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
   - astro@7.4.0-beta.0
 
+## 7.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd), [`28490a4`](https://github.com/withastro/astro/commit/28490a4d52f4770dd83c9f08bbaca20900197534)]:
+  - @astrojs/internal-helpers@0.14.0
+  - @astrojs/vue-renderer@0.1.4
+
+## 7.1.6
+
+### Patch Changes
+
+- [#18713](https://github.com/withastro/astro/pull/18713) [`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5) Thanks [@delucis](https://github.com/delucis)! - Unpins `@astrojs/*` dependencies to allow versions matching the `^` range to be installed
+- Updated dependencies [[`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5)]:
+  - @astrojs/vue-renderer@0.1.2
+
+## 7.1.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @astrojs/vue-renderer@0.1.1
+
+## 7.1.4
+
+### Patch Changes
+
+- Updated dependencies [[`57137ed`](https://github.com/withastro/astro/commit/57137ed304b8f4220c8ae03606039bd521f1e005)]:
+  - @astrojs/internal-helpers@0.13.2
+  - @astrojs/vue-renderer@0.1.0
+
+## 7.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`ff1cf65`](https://github.com/withastro/astro/commit/ff1cf65c7a9d7f7603d371e08bda8dbc4cf106bf)]:
+  - @astrojs/vue-renderer@0.1.0
+
 ## 7.1.2
 
 ### Patch Changes

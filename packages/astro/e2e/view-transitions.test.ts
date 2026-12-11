@@ -5,6 +5,7 @@ declare global {
 	interface Window {
 		preloads: string[];
 		restoredScrollY?: number;
+		initialScrollRestoration?: ScrollRestoration;
 		clientSideRouterForTestsParkedHere?: (
 			url: string,
 			options?: { history?: 'auto' | 'replace' | 'push' },
@@ -364,7 +365,7 @@ test.describe('View Transitions', () => {
 		await expect(page.locator('#smooth-scroll')).toBeVisible();
 
 		await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
-		await expect.poll(() => page.evaluate(() => history.state.scrollY)).toBe(2000);
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(2000);
 
 		await page.click('#click-one');
 		await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
@@ -379,6 +380,173 @@ test.describe('View Transitions', () => {
 		);
 		await page.goBack();
 		await expect.poll(() => page.evaluate(() => window.restoredScrollY)).toBe(2000);
+	});
+
+	test('Reload leaves scroll restoration to the browser', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/long-page'));
+		await expect(page.locator('#longpage')).toBeInViewport();
+
+		await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }));
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+		expect(await page.evaluate(() => history.scrollRestoration)).toBe('manual');
+
+		// Capture the mode the browser sees at document start, before the router's module runs
+		await page.addInitScript(() => {
+			window.initialScrollRestoration = history.scrollRestoration;
+		});
+		await page.reload();
+		await expect(page.locator('#longpage')).toBeAttached();
+
+		expect(await page.evaluate(() => window.initialScrollRestoration)).toBe('auto');
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+		expect(await page.evaluate(() => history.scrollRestoration)).toBe('manual');
+	});
+
+	test('History navigation after a cancelled unload restores manual scroll restoration', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/long-page'));
+		await expect(page.locator('#longpage')).toBeInViewport();
+		await page.click('#click-one');
+		await expect(page.locator('#one')).toBeVisible();
+
+		// Simulate a `beforeunload` that doesn't end in an unload (e.g. a cancelled prompt)
+		await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
+		expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+
+		await page.goBack();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.goForward();
+		await expect(page.locator('#one')).toBeVisible();
+		expect(await page.evaluate(() => history.scrollRestoration)).toBe('manual');
+	});
+
+	test('Scroll driven by requestAnimationFrame does not write history and is restored', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/one'));
+		await expect(page.locator('#one')).toBeVisible();
+		await page.click('#click-longpage');
+		await expect(page.locator('#longpage')).toBeVisible();
+
+		const historyWrites = await page.evaluate(async () => {
+			let writes = 0;
+			const { pushState, replaceState } = history;
+			history.pushState = (...args) => (writes++, pushState.apply(history, args));
+			history.replaceState = (...args) => (writes++, replaceState.apply(history, args));
+			for (let frame = 1; frame <= 20; frame++) {
+				await new Promise(requestAnimationFrame);
+				scrollTo({ top: frame * 50, behavior: 'instant' });
+			}
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			history.pushState = pushState;
+			history.replaceState = replaceState;
+			return writes;
+		});
+		expect(historyWrites).toBe(0);
+		expect(await page.evaluate(() => window.scrollY)).toBe(1000);
+
+		await page.goBack();
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goForward();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+	});
+
+	test('Scroll position restored on back button across a full page load', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/one'));
+		await page.click('#click-longpage');
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }));
+
+		// A full page load starts a new history index sequence
+		await page.goto(astro.resolveUrl('/one'));
+		await page.click('#click-longpage');
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+
+		await page.goBack();
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goBack();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+
+		await page.goForward();
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goForward();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+	});
+
+	test('Scroll position recorded during a traversal survives a reload', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/long-page'));
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.evaluate(() => document.querySelector<HTMLElement>('#click-one')!.click());
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goBack();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }));
+		await page.goForward();
+		await expect(page.locator('#one')).toBeVisible();
+
+		await page.reload();
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goBack();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+	});
+
+	for (const [name, navigate] of [
+		[
+			'location.hash',
+			() => {
+				location.hash = '#click-one-again';
+			},
+		],
+		['a third-party pushState()', () => history.pushState(null, '', '?q=1')],
+	] as const) {
+		test(`Scroll position restored on back button after ${name}`, async ({ page, astro }) => {
+			await page.goto(astro.resolveUrl('/long-page'));
+			await expect(page.locator('#longpage')).toBeVisible();
+			test.skip(
+				name !== 'location.hash' && !(await page.evaluate(() => 'navigation' in window)),
+				'Without the Navigation API, the router cannot see a pushState() by another script',
+			);
+			await page.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }));
+			await page.evaluate(navigate);
+			await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+
+			await page.goBack();
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+		});
+	}
+
+	test('Scroll position restored on back button after location.hash without the Navigation API', async ({
+		page,
+		astro,
+	}) => {
+		await page.addInitScript(() => {
+			// Simulate a browser without the Navigation API
+			// @ts-expect-error -- `navigation` is not optional in the DOM types
+			delete window.navigation;
+		});
+		await page.goto(astro.resolveUrl('/long-page'));
+		await expect(page.locator('#longpage')).toBeVisible();
+		expect(await page.evaluate(() => 'navigation' in window)).toBe(false);
+		await page.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }));
+		// Let the `scroll` event reach the router
+		await page.evaluate(() => new Promise(requestAnimationFrame));
+		await page.evaluate(() => {
+			location.hash = '#click-one-again';
+		});
+
+		await page.goBack();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
 	});
 
 	test('Fragment scroll position restored on back button', async ({ page, astro }) => {
@@ -561,10 +729,7 @@ test.describe('View Transitions', () => {
 		await expect(img).toBeVisible();
 	});
 
-	test('<video> can persist using transition:persist', async ({ page, astro, browserName }) => {
-		// NOTE: works locally but fails on CI
-		test.skip(browserName === 'firefox', 'Firefox has issues playing the video. Errors on play()');
-
+	test('<video> can persist using transition:persist', async ({ page, astro }) => {
 		const getTime = () => document.querySelector('video')!.currentTime;
 
 		// Go to page 1
@@ -810,6 +975,26 @@ test.describe('View Transitions', () => {
 		cnt = page.locator('.counter pre');
 		// Count should remain, but the prefix should be updated
 		await expect(cnt).toHaveText('BB1');
+	});
+
+	test('Vue Islands with a single root element can persist using transition:persist', async ({
+		page,
+		astro,
+	}) => {
+		const errors: Error[] = [];
+		page.on('pageerror', (err) => errors.push(err));
+
+		await page.goto(astro.resolveUrl('/island-vue-single-root-one'));
+		const counter = page.locator('.single-root-counter');
+		await waitForHydrate(page, counter);
+		await page.click('.increment');
+		await expect(page.locator('.single-root-counter pre')).toHaveText('1');
+
+		await page.click('#click-two');
+		await expect(page.locator('#island-two')).toBeVisible();
+		await expect(page).toHaveURL(/\/island-vue-single-root-two$/);
+		await expect(page.locator('astro-island .single-root-counter pre')).toHaveText('1');
+		expect(errors).toEqual([]);
 	});
 
 	test('transition:persist-props prevents props from changing', async ({ page, astro }) => {
@@ -1095,11 +1280,13 @@ test.describe('View Transitions', () => {
 		await expectLoads(2);
 	});
 
-	test('Cross origin redirects do not raise errors', async ({ page, astro }) => {
-		const consoleErrors: string[] = [];
-		page.on('console', (msg) => {
-			if (msg.type() === 'error') {
-				consoleErrors.push(msg.text());
+	test('Cross origin redirects do not raise errors', async ({ page, astro, browserName }) => {
+		const errors: Error[] = [];
+		page.on('pageerror', (error) => errors.push(error));
+		const consoleErrors: { text: string; url: string }[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error') {
+				consoleErrors.push({ text: message.text(), url: message.location().url });
 			}
 		});
 		// Go to page 1
@@ -1111,7 +1298,27 @@ test.describe('View Transitions', () => {
 		p = page.locator('#two');
 		await expect(p, 'should have content').toHaveText('Page 2');
 
-		expect(consoleErrors.length, 'There should be no errors').toEqual(0);
+		const origin = new URL(astro.resolveUrl('/one')).origin;
+		const target = page.url();
+		expect(new URL(target).origin).not.toBe(origin);
+		expect(errors).toEqual([]);
+		const unexpected = consoleErrors.filter(({ text, url }) => {
+			if (browserName === 'firefox') {
+				return (
+					text !==
+					`[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at ${target}. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 403."]`
+				);
+			}
+			if (browserName === 'chromium') {
+				if (url === target && text === 'Failed to load resource: net::ERR_FAILED') return false;
+				return (
+					text !==
+					`Access to fetch at '${target}' (redirected from '${origin}/redirect') from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+				);
+			}
+			return true;
+		});
+		expect(unexpected).toEqual([]);
 	});
 
 	test('client:only styles are retained on transition (1/2)', async ({ page, astro }) => {
@@ -1935,8 +2142,10 @@ test.describe('View Transitions', () => {
 		);
 	});
 
-	// This test only works for browsers that do not have native support for view transitions.
-	test.skip('fallback triggers animation if not skipped', async ({ page, astro }) => {
+	test('fallback triggers animation if not skipped', async ({ page, astro }) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(document, 'startViewTransition', { value: undefined }),
+		);
 		const lines: string[] = [];
 		page.on('console', (msg) => {
 			msg.text().startsWith('[test]') && lines.push(msg.text().slice('[test]'.length + 1));
@@ -1944,23 +2153,33 @@ test.describe('View Transitions', () => {
 		await page.goto(astro.resolveUrl('/skip'));
 		await expect(page).toHaveTitle('Testing');
 		await page.click('#a2');
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-		expect(lines.join(' | ')).toBe(
-			'data-astro-transition-fallback old | data-astro-transition-fallback old | data-astro-transition-fallback old | data-astro-transition-fallback new | data-astro-transition-fallback null',
-		);
+		await expect.poll(() => lines).toContain('data-astro-transition-fallback null');
+		expect(lines).toContain('data-astro-transition-fallback old');
+		expect(lines).toContain('data-astro-transition-fallback new');
 	});
 
-	test('fallback skipTransition() skips transition', async ({ page, astro, browserName }) => {
-		test.skip(browserName !== 'firefox', 'Only makes sense for browser that uses fallback');
+	test('fallback skipTransition() skips transition', async ({ page, astro }) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(document, 'startViewTransition', { value: undefined }),
+		);
 		const lines: string[] = [];
 		page.on('console', (msg) => {
 			msg.text().startsWith('[test]') && lines.push(msg.text().slice('[test]'.length + 1));
 		});
 		await page.goto(astro.resolveUrl('/skip'));
 		await expect(page).toHaveTitle('Testing');
+		await page.evaluate(() => {
+			document.addEventListener(
+				'astro:after-swap',
+				() => {
+					document.body.dataset.swapped = 'true';
+				},
+				{ once: true },
+			);
+		});
 		await page.click('#a1');
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-		expect(lines.join('')).toBe('');
+		await expect(page.locator('body')).toHaveAttribute('data-swapped', 'true');
+		expect(lines).toEqual([]);
 	});
 
 	test('Inline styles and font preloads persist through head swap', async ({ page, astro }) => {

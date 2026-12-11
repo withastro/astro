@@ -6,7 +6,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "workspace:*",
     "astro": "workspace:*",
-    "hono": "^4.13.13"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "cf": "^1.0.0-rc.0"

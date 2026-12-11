@@ -23,6 +23,22 @@ export type {
 } from '../../assets/types.js';
 export type { ContainerRenderer } from '../../container/index.js';
 export type {
+	CollectionStorageDescriptor,
+	CollectionStorageDriver,
+	CollectionStorageDriverFactory,
+	CollectionStorageHandle,
+	CollectionStorageReader,
+	CollectionStorageSnapshot,
+	CollectionStorageWriter,
+	StoredEntry,
+} from '../../content/storage.js';
+export type {
+	CollectionDescriptors,
+	AnyCollectionMetadata,
+	ExtractCollectionMetadata,
+	JSONValue,
+} from '../../content/metadata.js';
+export type {
 	AssetsPrefix,
 	NodeAppHeadersJson,
 	RouteInfo,
@@ -58,7 +74,7 @@ export type * from './internal.js';
 export type * from './manifest.js';
 export type * from './preview.js';
 export type * from './toolbar.js';
-export type * from './view-transitions.js';
+export type * from '@astrojs/runtime/_internal/types/public/view-transitions.js';
 export type {
 	AstroLoggerDestination,
 	AstroLoggerMessage,

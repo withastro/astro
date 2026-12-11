@@ -14,6 +14,54 @@
 - Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
   - astro@7.4.0-beta.0
 
+## 8.2.0
+
+### Minor Changes
+
+- [#18323](https://github.com/withastro/astro/pull/18323) [`169c2fa`](https://github.com/withastro/astro/commit/169c2fad35545fa9b78b25cc2e4841c0a797b2fb) Thanks [@florian-lefebvre](https://github.com/florian-lefebvre)! - Updates compiled MDX output to support moving build output without rebuilding. This release
+  requires Astro 7.5.0 or later.
+
+- [#18633](https://github.com/withastro/astro/pull/18633) [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f) Thanks [@ematipico](https://github.com/ematipico)! - Adds the metadata of the content collection being rendered to the data of Markdown plugins. This requires enabling the experimental `collectionMetadata` flag in Astro.
+  
+  See the [experimental collection metadata docs](https://docs.astro.build/en/reference/experimental-flags/collection-metadata/) for more information.
+
+### Patch Changes
+
+- Updated dependencies [[`84925f5`](https://github.com/withastro/astro/commit/84925f5f45f82c72da1f31ef03c14e34620564e0), [`48cd88a`](https://github.com/withastro/astro/commit/48cd88a363460f6c9f77cc9929a23ddd9364ece5), [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/markdown-satteri@0.5.0
+  - @astrojs/internal-helpers@0.14.0
+
+## 8.1.6
+
+### Patch Changes
+
+- [#18713](https://github.com/withastro/astro/pull/18713) [`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5) Thanks [@delucis](https://github.com/delucis)! - Unpins `@astrojs/*` dependencies to allow versions matching the `^` range to be installed
+- Updated dependencies [[`59052e7`](https://github.com/withastro/astro/commit/59052e72668578a341a2c412769ead56d570fbe5)]:
+  - @astrojs/markdown-satteri@0.4.10
+
+## 8.1.5
+
+### Patch Changes
+
+- Updated dependencies [[`d13beeb`](https://github.com/withastro/astro/commit/d13beeb66c753f03cbdbf4509cf2c527c816f1a4)]:
+  - @astrojs/markdown-satteri@0.4.9
+
+## 8.1.4
+
+### Patch Changes
+
+- Updated dependencies [[`57137ed`](https://github.com/withastro/astro/commit/57137ed304b8f4220c8ae03606039bd521f1e005)]:
+  - @astrojs/internal-helpers@0.13.2
+  - @astrojs/markdown-satteri@0.4.8
+
+## 8.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`7da442b`](https://github.com/withastro/astro/commit/7da442bb286e0c29e1c9e1add6727b7cbf434f1a)]:
+  - @astrojs/internal-helpers@0.13.1
+  - @astrojs/markdown-satteri@0.4.7
+
 ## 8.1.2
 
 ### Patch Changes

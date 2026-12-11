@@ -1,23 +1,39 @@
 import { existsSync, promises as fs } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import type { MarkdownRenderer } from '@astrojs/internal-helpers/markdown';
 import PQueue from 'p-queue';
 import type { FSWatcher } from 'vite';
 import xxhash from 'xxhash-wasm';
 import type * as z from 'zod/v4';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
+import { normalizeEntrypoint } from '../core/entrypoint.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { ContentEntryType, RefreshContentOptions } from '../types/public/content.js';
 import {
 	ASSET_IMPORTS_FILE,
 	COLLECTIONS_MANIFEST_FILE,
+	COLLECTION_FILES_FILE,
+	COLLECTIONS_METADATA_FILE,
 	CONTENT_LAYER_TYPE,
 	MODULES_IMPORTS_FILE,
+	STORED_COLLECTIONS_FILE,
 } from './consts.js';
 import type { RenderedContent } from './data-store.js';
 import type { LoaderContext, RenderMarkdownOptions } from './loaders/types.js';
+import { getCollectionFiles } from './collection-files.js';
+import { writeFileAtomic } from './data-store-writer.js';
+import { runHookCollectionsResolved } from '../integrations/hooks.js';
+import { type AnyCollectionMetadata, getCollectionsMetadata } from './metadata.js';
 import type { MutableDataStore } from './mutable-data-store.js';
+import type { CollectionStorageDescriptor } from './storage.js';
+import {
+	createDriverLoader,
+	type LoadCollectionStorageDriver,
+	type NormalizedStorageDescriptor,
+	writeStoredCollections,
+} from './storage-sync.js';
 import {
 	type ContentObservable,
 	getEntryConfigByExtMap,
@@ -34,6 +50,18 @@ export interface ContentLayerOptions {
 	logger: AstroLogger;
 	watcher?: FSWatcher;
 	contentConfigObserver?: ContentObservable;
+	/** Creates the driver of collections with a storage driver. Defaults to importing the entrypoint of their descriptor. */
+	loadStorageDriver?: LoadCollectionStorageDriver;
+	/**
+	 * Whether syncs write the collections with a storage driver. `astro sync` doesn't, as nothing
+	 * reads what it would write: builds and dev servers write their own snapshots. Defaults to `true`.
+	 */
+	writesStoredCollections?: boolean;
+	/**
+	 * Whether a dev server runs the content layer. Collections with a storage driver are then
+	 * written to the dev snapshot again after each change, instead of to new snapshots.
+	 */
+	dev?: boolean;
 }
 
 type CollectionLoader<TData> = () =>
@@ -52,6 +80,13 @@ export class ContentLayer {
 	#markdownRenderer?: MarkdownRenderer;
 	#generateDigest?: (data: Record<string, unknown> | string) => string;
 	#contentConfigObserver: ContentObservable;
+	#unsubscribeStoreWrites?: () => void;
+	#lastResolvedConfigDigest?: string;
+	/** The metadata of each build-time collection, when `experimental.collectionMetadata` is enabled. */
+	#collectionsMetadata = new Map<string, AnyCollectionMetadata>();
+	#loadStorageDriver: LoadCollectionStorageDriver;
+	#writesStoredCollections: boolean;
+	#dev: boolean;
 
 	#queue: PQueue;
 
@@ -61,8 +96,14 @@ export class ContentLayer {
 		store,
 		watcher,
 		contentConfigObserver = globalContentConfigObserver,
+		loadStorageDriver,
+		writesStoredCollections = true,
+		dev = false,
 	}: ContentLayerOptions) {
 		this.#logger = logger;
+		this.#loadStorageDriver = loadStorageDriver ?? createDriverLoader();
+		this.#writesStoredCollections = writesStoredCollections;
+		this.#dev = dev;
 		this.#store = store;
 		this.#settings = settings;
 		this.#contentConfigObserver = contentConfigObserver;
@@ -70,6 +111,45 @@ export class ContentLayer {
 			this.#watcher = createWatcherWrapper(watcher);
 		}
 		this.#queue = new PQueue({ concurrency: 1 });
+		if (watcher) {
+			// Loaders update the store outside of syncs when watched files change, so the collection
+			// of each file and the collections with a storage driver are written again after each
+			// store write. Syncs write them themselves.
+			const importsFiles = new Set(
+				[ASSET_IMPORTS_FILE, MODULES_IMPORTS_FILE].map((file) =>
+					fileURLToPath(new URL(file, settings.dotAstroDir)),
+				),
+			);
+			this.#unsubscribeStoreWrites = store.onFileWritten((path) => {
+				if (this.loading || importsFiles.has(path)) return;
+				if (settings.config.experimental.collectionMetadata) {
+					this.#writeCollectionFiles().catch((error) => {
+						this.#logger.error(
+							'content',
+							`Could not write the collection of content files: ${error.message}`,
+						);
+					});
+				}
+				const contentConfig = this.#contentConfigObserver.get();
+				if (contentConfig.status !== 'loaded') return;
+				const { collections } = contentConfig.config;
+				if (
+					!Object.values(collections).some(
+						(collection) => 'storage' in collection && collection.storage,
+					)
+				) {
+					return;
+				}
+				this.#queue
+					.add(() => this.#writeStoredCollections(collections))
+					.catch((error) => {
+						this.#logger.error(
+							'content',
+							`Could not write the collections with a storage driver: ${error.message}`,
+						);
+					});
+			});
+		}
 	}
 
 	/**
@@ -102,6 +182,7 @@ export class ContentLayer {
 	dispose() {
 		this.#queue.clear();
 		this.#unsubscribe?.();
+		this.#unsubscribeStoreWrites?.();
 		this.#watcher?.removeAllTrackedListeners();
 	}
 
@@ -139,10 +220,12 @@ export class ContentLayer {
 			logger: this.#logger.forkIntegrationLogger(loaderName),
 			config: this.#settings.config,
 			parseData,
-			renderMarkdown: this.#processMarkdown.bind(this),
+			renderMarkdown: (content, options) =>
+				this.#processMarkdown(content, options, this.#collectionsMetadata.get(collectionName)),
 			generateDigest: await this.#getGenerateDigest(),
 			watcher: this.#watcher,
 			refreshContextData,
+			collectionMetadata: this.#collectionsMetadata.get(collectionName),
 			entryTypes: getEntryConfigByExtMap([
 				...this.#settings.contentEntryTypes,
 				...this.#settings.dataEntryTypes,
@@ -153,6 +236,7 @@ export class ContentLayer {
 	async #processMarkdown(
 		content: string,
 		options?: RenderMarkdownOptions,
+		collection?: AnyCollectionMetadata,
 	): Promise<RenderedContent> {
 		if (!this.#markdownRenderer) {
 			const { markdown, image } = this.#settings.config;
@@ -168,6 +252,7 @@ export class ContentLayer {
 		const { code, metadata } = await this.#markdownRenderer.render(body, {
 			frontmatter,
 			fileURL: options?.fileURL,
+			collection,
 		});
 		return {
 			html: code,
@@ -284,6 +369,8 @@ export class ContentLayer {
 			this.#watcher?.removeAllTrackedListeners();
 		}
 
+		await this.#resolveCollectionsMetadata(contentConfig.config);
+
 		const backwardsCompatEnabled =
 			this.#settings.config.legacy?.collectionsBackwardsCompat ?? false;
 
@@ -354,15 +441,110 @@ export class ContentLayer {
 		this.#validateReferences(contentConfig.config.collections, logger);
 		await fs.mkdir(this.#settings.config.cacheDir, { recursive: true });
 		await fs.mkdir(this.#settings.dotAstroDir, { recursive: true });
+		if (this.#writesStoredCollections) {
+			await this.#writeStoredCollections(contentConfig.config.collections);
+		}
 		const assetImportsFile = new URL(ASSET_IMPORTS_FILE, this.#settings.dotAstroDir);
 		await this.#store.writeAssetImports(assetImportsFile);
 		const modulesImportsFile = new URL(MODULES_IMPORTS_FILE, this.#settings.dotAstroDir);
 		await this.#store.writeModuleImports(modulesImportsFile);
+		await this.#writeCollectionFiles();
 		await this.#store.waitUntilSaveComplete();
 		logger.info('Synced content');
 		if (this.#settings.config.experimental.contentIntellisense) {
 			await this.regenerateCollectionFileManifest();
 		}
+	}
+
+	/**
+	 * Writes the metadata of the build-time collections for `getCollectionsMetadata()`, and
+	 * passes it to the `astro:collections:resolved` hook once per content config. Removes it
+	 * when `experimental.collectionMetadata` is disabled.
+	 */
+	async #resolveCollectionsMetadata({
+		collections,
+		digest,
+	}: {
+		collections: Record<string, { type?: string }>;
+		digest?: string;
+	}) {
+		const file = new URL(COLLECTIONS_METADATA_FILE, this.#settings.dotAstroDir);
+		if (!this.#settings.config.experimental.collectionMetadata) {
+			this.#collectionsMetadata = new Map();
+			await fs.rm(file, { force: true });
+			return;
+		}
+		const buildTimeCollections = Object.fromEntries(
+			Object.entries(collections).filter(
+				([, collection]) => collection.type === CONTENT_LAYER_TYPE,
+			),
+		);
+		await fs.mkdir(this.#settings.dotAstroDir, { recursive: true });
+		const metadata = getCollectionsMetadata(buildTimeCollections, 'build-time');
+		this.#collectionsMetadata = new Map(
+			metadata.map((collection) => [collection.name, collection]),
+		);
+		// Unchanged metadata is not written, so development doesn't reload pages for nothing
+		await writeFileAtomic(file, JSON.stringify(metadata));
+		if (digest === undefined || digest !== this.#lastResolvedConfigDigest) {
+			this.#lastResolvedConfigDigest = digest;
+			await runHookCollectionsResolved({
+				collections: metadata,
+				settings: this.#settings,
+				logger: this.#logger,
+			});
+		}
+	}
+
+	/**
+	 * Writes the collection of the files compiled as modules when rendered, such as MDX, for
+	 * their Markdown plugins. Removes it when `experimental.collectionMetadata` is disabled.
+	 */
+	async #writeCollectionFiles() {
+		const file = new URL(COLLECTION_FILES_FILE, this.#settings.dotAstroDir);
+		if (!this.#settings.config.experimental.collectionMetadata) {
+			await fs.rm(file, { force: true });
+			return;
+		}
+		const files = getCollectionFiles([...this.#collectionsMetadata.values()], (name) =>
+			this.#store.values(name),
+		);
+		// Unchanged files are not written, so development doesn't recompile modules for nothing
+		await writeFileAtomic(file, JSON.stringify(files));
+	}
+
+	/**
+	 * Writes the collections that have a storage driver to a new snapshot, or to the dev server's
+	 * snapshots, and records where they were written. Removes the record when no collection has a
+	 * driver.
+	 */
+	async #writeStoredCollections(
+		collections: Record<string, { type?: string; storage?: CollectionStorageDescriptor }>,
+	) {
+		const manifestFile = new URL(STORED_COLLECTIONS_FILE, this.#settings.dotAstroDir);
+		const stored = new Map<string, NormalizedStorageDescriptor>();
+		for (const [name, collection] of Object.entries(collections)) {
+			if (collection.storage) {
+				stored.set(name, {
+					...collection.storage,
+					entrypoint: normalizeEntrypoint(
+						collection.storage.entrypoint,
+						this.#settings.config.root,
+					),
+				});
+			}
+		}
+		if (stored.size === 0) {
+			await fs.rm(manifestFile, { force: true });
+			return;
+		}
+		const manifest = await writeStoredCollections({
+			collections: stored,
+			readEntries: (name) => this.#store.values(name),
+			loadDriver: this.#loadStorageDriver,
+			dev: this.#dev,
+		});
+		await fs.writeFile(manifestFile, JSON.stringify(manifest));
 	}
 
 	/**

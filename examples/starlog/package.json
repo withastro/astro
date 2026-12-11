@@ -10,10 +10,13 @@
   },
   "dependencies": {
     "astro": "^7.4.4-beta.0",
-    "sass": "^1.105.1",
+    "sass": "^1.108.2",
     "sharp": "^0.35.0"
   },
   "engines": {
     "node": ">=22.23.4"
+  },
+  "allowScripts": {
+    "esbuild": true
   }
 }

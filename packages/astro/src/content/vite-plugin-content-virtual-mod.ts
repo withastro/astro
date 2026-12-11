@@ -1,18 +1,22 @@
 import nodeFs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import * as devalue from 'devalue';
 import { isRunnableDevEnvironment, normalizePath, type Plugin, type ViteDevServer } from 'vite';
 import { createContentDataIncrementalMetadata } from '../core/build/incremental-metadata.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../core/constants.js';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { rootRelativePath } from '../core/viteUtils.js';
 import { isAstroClientEnvironment } from '../environments.js';
 import type { AstroSettings } from '../types/astro.js';
-import type { AstroPluginMetadata } from '../vite-plugin-astro/index.js';
-import { createDefaultAstroMetadata } from '../vite-plugin-astro/metadata.js';
+import type { AstroPluginMetadata } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-astro/index.js';
+import { createDefaultAstroMetadata } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-astro/metadata.js';
 import {
 	ASSET_IMPORTS_FILE,
 	ASSET_IMPORTS_RESOLVED_STUB_ID,
 	ASSET_IMPORTS_VIRTUAL_ID,
+	COLLECTIONS_METADATA_FILE,
+	COLLECTIONS_METADATA_VIRTUAL_ID,
+	COLLECTION_STORAGE_VIRTUAL_ID,
 	CONTENT_MODULE_FLAG,
 	CONTENT_RENDER_FLAG,
 	DATA_STORE_CHUNK_FILE_NAME_PATTERN,
@@ -22,14 +26,18 @@ import {
 	MODULES_IMPORTS_FILE,
 	MODULES_MJS_ID,
 	MODULES_MJS_VIRTUAL_ID,
+	RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID,
+	RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID,
 	RESOLVED_DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX,
 	RESOLVED_DATA_STORE_CHUNK_VIRTUAL_ID_SUFFIX,
 	RESOLVED_DATA_STORE_VIRTUAL_ID,
 	RESOLVED_VIRTUAL_MODULE_ID,
+	STORED_COLLECTIONS_FILE,
 	VIRTUAL_MODULE_ID,
 } from './consts.js';
 import type { MutableDataStore } from './mutable-data-store.js';
 import { getDataStoreChunkSize, getDataStoreDir, getDataStoreFile } from './paths.js';
+import { readStoredCollectionsManifest, type StoredCollectionsManifest } from './storage-sync.js';
 import { getContentPaths, isDeferredModule } from './utils.js';
 
 interface AstroContentVirtualModPluginParams {
@@ -71,22 +79,28 @@ function invalidateDataStore(viteServer: ViteDevServer, { notifyClient = true } 
 		const environment = viteServer.environments[name];
 		if (!environment) continue;
 
-		const module = environment.moduleGraph.getModuleById(RESOLVED_DATA_STORE_VIRTUAL_ID);
-		if (module) {
-			// Pass `true` to mark this as HMR invalidation so Vite drops cached SSR results.
-			environment.moduleGraph.invalidateModule(module, undefined, timestamp, true);
-		}
-		// Also invalidate the module in the runner's evaluation cache.
-		// Server-side invalidation only clears `transformResult`, but the runner
-		// may still hold a stale evaluated result. When the runner's `fetchModule`
-		// call triggers a fresh server transform, the transform re-populates
-		// `transformResult` before the runner checks it, causing a false cache hit.
-		if (isRunnableDevEnvironment(environment)) {
-			const runnerModule = environment.runner.evaluatedModules.getModuleById(
-				RESOLVED_DATA_STORE_VIRTUAL_ID,
-			);
-			if (runnerModule) {
-				environment.runner.evaluatedModules.invalidateModule(runnerModule);
+		// Each sync writes the collections metadata module along with the data store, and the
+		// storage drivers module carries the snapshot of the collections with a storage driver
+		for (const id of [
+			RESOLVED_DATA_STORE_VIRTUAL_ID,
+			RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID,
+			RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID,
+		]) {
+			const module = environment.moduleGraph.getModuleById(id);
+			if (module) {
+				// Pass `true` to mark this as HMR invalidation so Vite drops cached SSR results.
+				environment.moduleGraph.invalidateModule(module, undefined, timestamp, true);
+			}
+			// Also invalidate the module in the runner's evaluation cache.
+			// Server-side invalidation only clears `transformResult`, but the runner
+			// may still hold a stale evaluated result. When the runner's `fetchModule`
+			// call triggers a fresh server transform, the transform re-populates
+			// `transformResult` before the runner checks it, causing a false cache hit.
+			if (isRunnableDevEnvironment(environment)) {
+				const runnerModule = environment.runner.evaluatedModules.getModuleById(id);
+				if (runnerModule) {
+					environment.runner.evaluatedModules.invalidateModule(runnerModule);
+				}
 			}
 		}
 		// Signal the runner to clear its route cache so that getStaticPaths()
@@ -136,18 +150,21 @@ function getDevDataStoreFile(settings: AstroSettings): URL {
  * write on some platforms (notably Windows, see #17335), leaving dev serving
  * stale content until a restart. Subscribing to the store's own write
  * notifications makes invalidation of this process's writes deterministic.
+ * The caller can suppress client reloads during initial sync without skipping
+ * server-side invalidation.
  */
 export function attachDataStoreInvalidation(
 	store: MutableDataStore,
 	server: ViteDevServer,
 	settings: AstroSettings,
+	{ shouldNotifyClient = () => true }: { shouldNotifyClient?: () => boolean } = {},
 ) {
 	const dataStorePath = fileURLToPath(getDevDataStoreFile(settings));
 	const assetImportsPath = fileURLToPath(new URL(ASSET_IMPORTS_FILE, settings.dotAstroDir));
 	store.onFileWritten((path) => {
 		if (path === dataStorePath) {
 			markDirectInvalidation(dataStorePath);
-			invalidateDataStore(server);
+			invalidateDataStore(server, { notifyClient: shouldNotifyClient() });
 			invalidateAssetImports(server, assetImportsPath);
 		} else if (path === assetImportsPath) {
 			markDirectInvalidation(assetImportsPath);
@@ -191,6 +208,12 @@ export function astroContentVirtualModPlugin({
 				// We defer adding the data store file to the watcher until the server is ready
 				devServer.watcher.add(fileURLToPath(dataStoreFile));
 				devServer.watcher.add(assetImportsPath);
+				devServer.watcher.add(
+					fileURLToPath(new URL(COLLECTIONS_METADATA_FILE, settings.dotAstroDir)),
+				);
+				devServer.watcher.add(
+					fileURLToPath(new URL(STORED_COLLECTIONS_FILE, settings.dotAstroDir)),
+				);
 				// Manually invalidate the data store to avoid a race condition in file watching.
 				// Skip client reload since no browser has loaded content yet at startup.
 				invalidateDataStore(devServer, { notifyClient: false });
@@ -200,7 +223,7 @@ export function astroContentVirtualModPlugin({
 		resolveId: {
 			filter: {
 				id: new RegExp(
-					`^(${VIRTUAL_MODULE_ID}|${DATA_STORE_VIRTUAL_ID}|${MODULES_MJS_ID}|${ASSET_IMPORTS_VIRTUAL_ID})$|^${DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}|(?:\\?|&)${CONTENT_MODULE_FLAG}(?:&|=|$)`,
+					`^(${VIRTUAL_MODULE_ID}|${DATA_STORE_VIRTUAL_ID}|${COLLECTIONS_METADATA_VIRTUAL_ID}|${COLLECTION_STORAGE_VIRTUAL_ID}|${MODULES_MJS_ID}|${ASSET_IMPORTS_VIRTUAL_ID})$|^${DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}|(?:\\?|&)${CONTENT_MODULE_FLAG}(?:&|=|$)`,
 				),
 			},
 			async handler(id, importer) {
@@ -217,6 +240,12 @@ export function astroContentVirtualModPlugin({
 				}
 				if (id === DATA_STORE_VIRTUAL_ID) {
 					return RESOLVED_DATA_STORE_VIRTUAL_ID;
+				}
+				if (id === COLLECTIONS_METADATA_VIRTUAL_ID) {
+					return RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID;
+				}
+				if (id === COLLECTION_STORAGE_VIRTUAL_ID) {
+					return RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID;
 				}
 				if (id.startsWith(DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX)) {
 					const fileName = id.slice(DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX.length);
@@ -265,7 +294,7 @@ export function astroContentVirtualModPlugin({
 		load: {
 			filter: {
 				id: new RegExp(
-					`^(${RESOLVED_VIRTUAL_MODULE_ID}|${RESOLVED_DATA_STORE_VIRTUAL_ID}|${ASSET_IMPORTS_RESOLVED_STUB_ID}|${MODULES_MJS_VIRTUAL_ID})$|^${RESOLVED_DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}`,
+					`^(${RESOLVED_VIRTUAL_MODULE_ID}|${RESOLVED_DATA_STORE_VIRTUAL_ID}|${RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID}|${RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID}|${ASSET_IMPORTS_RESOLVED_STUB_ID}|${MODULES_MJS_VIRTUAL_ID})$|^${RESOLVED_DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}`,
 				),
 			},
 			async handler(id) {
@@ -314,11 +343,17 @@ export function astroContentVirtualModPlugin({
 							meta: createContentDataIncrementalMetadata(),
 						};
 					}
-					const jsonData = await fs.promises.readFile(dataStoreFile, 'utf-8');
+					let jsonData = await fs.promises.readFile(dataStoreFile, 'utf-8');
+					// Collections with a storage driver are read from their driver, not bundled
+					const storedCollections = readStoredCollectionsManifest(
+						fs,
+						settings.dotAstroDir,
+					)?.drivers.flatMap((driver) => driver.collections);
 
 					if (getDataStoreChunkSize(settings) !== undefined) {
 						try {
 							const manifest: Record<string, string[]> = JSON.parse(jsonData);
+							for (const name of storedCollections ?? []) delete manifest[name];
 							// Emit each part as a lazy virtual import so the parts stay separate
 							// chunks instead of being inlined into one huge module (the very
 							// thing chunking avoids). manifestToMap reads the resolved
@@ -349,6 +384,11 @@ export function astroContentVirtualModPlugin({
 						// instead of being swallowed by the runtime's fallback to an
 						// empty store.
 						JSON.parse(jsonData);
+						if (storedCollections?.length) {
+							const collections: Map<string, unknown> = devalue.parse(jsonData);
+							for (const name of storedCollections) collections.delete(name);
+							jsonData = devalue.stringify(collections);
+						}
 					} catch (err) {
 						const message = 'Could not parse JSON file';
 						this.error({ message, id, cause: err });
@@ -367,6 +407,30 @@ export function astroContentVirtualModPlugin({
 					return {
 						code: `export default JSON.parse(${JSON.stringify(jsonData)})`,
 						map: { mappings: '' },
+						meta: createContentDataIncrementalMetadata(),
+					};
+				}
+
+				if (id === RESOLVED_COLLECTIONS_METADATA_VIRTUAL_ID) {
+					const file = new URL(COLLECTIONS_METADATA_FILE, settings.dotAstroDir);
+					const collections = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '[]';
+					return {
+						code: `export const enabled = ${settings.config.experimental.collectionMetadata};\nexport const collections = ${collections};`,
+						meta: createContentDataIncrementalMetadata(),
+					};
+				}
+
+				if (id === RESOLVED_COLLECTION_STORAGE_VIRTUAL_ID) {
+					const manifest = isAstroClientEnvironment(this.environment)
+						? undefined
+						: readStoredCollectionsManifest(fs, settings.dotAstroDir);
+					return {
+						code: generateCollectionStorageModule(
+							manifest,
+							settings.config.experimental.collectionStorageDrivers,
+						),
+						// The snapshot changes on every build, so it must not count as a
+						// dependency change for incremental builds
 						meta: createContentDataIncrementalMetadata(),
 					};
 				}
@@ -397,16 +461,26 @@ export function astroContentVirtualModPlugin({
 			devServer = server;
 			const dataStorePath = fileURLToPath(dataStoreFile);
 			const assetImportsPath = fileURLToPath(new URL(ASSET_IMPORTS_FILE, settings.dotAstroDir));
+			const metadataPath = fileURLToPath(new URL(COLLECTIONS_METADATA_FILE, settings.dotAstroDir));
+			const storedCollectionsPath = fileURLToPath(
+				new URL(STORED_COLLECTIONS_FILE, settings.dotAstroDir),
+			);
 
 			server.watcher.on('add', (addedPath) => {
 				if (addedPath === dataStorePath && !isDirectInvalidationEcho(dataStorePath)) {
 					invalidateDataStore(server);
 					invalidateAssetImports(server, assetImportsPath);
+				} else if (addedPath === metadataPath || addedPath === storedCollectionsPath) {
+					invalidateDataStore(server);
 				}
 			});
 
 			server.watcher.on('change', (changedPath) => {
-				if (changedPath === dataStorePath) {
+				if (changedPath === metadataPath || changedPath === storedCollectionsPath) {
+					// A sync wrote new collections metadata, or a new snapshot of the collections with a
+					// storage driver
+					invalidateDataStore(server);
+				} else if (changedPath === dataStorePath) {
 					if (isDirectInvalidationEcho(dataStorePath)) {
 						return;
 					}
@@ -458,4 +532,24 @@ async function generateContentEntryFile({
 	}
 
 	return virtualModContents;
+}
+
+/**
+ * Generates the module that bundles the storage drivers of the collections written by the
+ * last sync, along with the snapshot each driver must read, and whether the `content` option of
+ * the read functions is enabled.
+ */
+export function generateCollectionStorageModule(
+	manifest: StoredCollectionsManifest | undefined,
+	contentOptionEnabled: boolean,
+) {
+	const drivers = manifest?.drivers ?? [];
+	const imports = drivers.map(
+		({ entrypoint }, i) => `import createDriver${i} from ${JSON.stringify(entrypoint)};`,
+	);
+	const entries = drivers.map(
+		({ config, snapshot, collections }, i) =>
+			`{createDriver:createDriver${i},config:${JSON.stringify(config)},snapshot:${JSON.stringify(snapshot)},collections:${JSON.stringify(collections)}}`,
+	);
+	return `${imports.join('\n')}\nexport const contentOptionEnabled = ${contentOptionEnabled};\nexport default [${entries.join(',')}];`;
 }

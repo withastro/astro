@@ -19,6 +19,7 @@ import {
 	isProcessAlive,
 	readLockFile,
 	removeLockFile,
+	signalServerProcess,
 	type LockFileData,
 	type ServerCommand,
 } from '../core/dev/lockfile.js';
@@ -44,6 +45,18 @@ export const previewServerCommand: BackgroundCommandConfig = {
 	displayName: 'Preview server',
 	envVar: 'ASTRO_PREVIEW_BACKGROUND',
 };
+
+/**
+ * Whether the current process is a server spawned by `astro <command> --background`, which sets
+ * the command's env var to `'1'`. Other values, such as the documented opt-out `0`, mean a
+ * foreground server.
+ */
+export function isBackgroundServerProcess(
+	config: BackgroundCommandConfig,
+	env: NodeJS.ProcessEnv = process.env,
+): boolean {
+	return env[config.envVar] === '1';
+}
 
 export interface BackgroundResult {
 	pid: number;
@@ -121,7 +134,9 @@ export function buildBackgroundArgs(command: ServerCommand, flags: Flags): strin
 		}
 	}
 	if (flags.config) args.push('--config', String(flags.config));
-	if (flags.root) args.push('--root', String(flags.root));
+	// The child is spawned with the root as its cwd, so a relative root must be
+	// resolved here or the child would resolve it a second time from inside the root.
+	if (flags.root) args.push('--root', resolveRoot(flags.root));
 	if (flags.allowedHosts) args.push('--allowed-hosts', String(flags.allowedHosts));
 	if (flags.json) args.push('--json');
 	if (flags.mode) args.push('--mode', String(flags.mode));
@@ -130,6 +145,7 @@ export function buildBackgroundArgs(command: ServerCommand, flags: Flags): strin
 	if (flags.outDir) args.push('--out-dir', String(flags.outDir));
 	if (flags.verbose) args.push('--verbose');
 	if (flags.silent) args.push('--silent');
+	if (flags.force) args.push('--force');
 	if (flags.open != null) {
 		if (typeof flags.open === 'string') {
 			args.push('--open', flags.open);
@@ -145,11 +161,7 @@ export async function stopExistingServer(
 	command: ServerCommand,
 	pid: number,
 ): Promise<void> {
-	try {
-		process.kill(pid, 'SIGTERM');
-	} catch {
-		// Process may have already exited between check and kill.
-	}
+	signalServerProcess(pid, 'SIGTERM');
 
 	const deadline = Date.now() + GRACEFUL_SHUTDOWN_TIMEOUT;
 	while (Date.now() < deadline) {
@@ -158,11 +170,7 @@ export async function stopExistingServer(
 	}
 
 	if (isProcessAlive(pid)) {
-		try {
-			process.kill(pid, 'SIGKILL');
-		} catch {
-			// Already dead.
-		}
+		signalServerProcess(pid, 'SIGKILL');
 	}
 
 	removeLockFile(root, command);

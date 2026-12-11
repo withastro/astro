@@ -3,6 +3,7 @@ import loggerDestination, { level } from 'virtual:astro:logger';
 import {
 	createDeprecatedFunction,
 	createGetCollection,
+	createGetCollectionsMetadata,
 	createGetEntries,
 	createGetEntry,
 	createGetLiveCollection,
@@ -27,12 +28,19 @@ export const getCollection = createGetCollection({
 	logger,
 });
 
+export const getCollectionsMetadata = createGetCollectionsMetadata({
+	liveCollections,
+});
+
 export const getEntry = createGetEntry({
 	liveCollections,
 	logger,
 });
 
-export const render = createRenderEntry({ logger });
+// `renderEntry` dynamically imports every renderable entry. Marked pure so the bundler can
+// drop it from server bundles whose routes never call `render()`; otherwise each entry
+// that only prerendered pages render is compiled into the server output.
+export const render = /* @__PURE__ */ createRenderEntry({ logger });
 
 export const getEntries = createGetEntries(getEntry);
 

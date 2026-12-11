@@ -1,6 +1,6 @@
-import { getDefaultClientDirectives } from '../core/client-directive/default.js';
+import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
 import { ASTRO_CONFIG_DEFAULTS } from '../core/config/schemas/defaults.js';
-import { createKey } from '../core/encryption.js';
+import { createKey } from '@astrojs/runtime/_internal/core/encryption.js';
 import { FetchState } from '../core/fetch/fetch-state.js';
 import { handleMiddleware } from '../core/middleware/astro-middleware.js';
 import { NOOP_MIDDLEWARE_FN } from '../core/middleware/noop-middleware.js';
@@ -10,7 +10,7 @@ import { getParts } from '../core/routing/parts.js';
 import { getPattern } from '../core/routing/pattern.js';
 import { validateSegment } from '../core/routing/segment.js';
 import type { AstroComponentFactory } from '../runtime/server/index.js';
-import { SlotString } from '../runtime/server/render/slot.js';
+import { SlotString } from '@astrojs/runtime/_internal/server/render/slot.js';
 import type { ComponentInstance } from '../types/astro.js';
 import type { AstroMiddlewareInstance, MiddlewareHandler, Props } from '../types/public/common.js';
 import type { AstroUserConfig } from '../types/public/config.js';
@@ -170,6 +170,8 @@ function createManifest(
 		clientDirectives: manifest?.clientDirectives ?? getDefaultClientDirectives(),
 		renderers: renderers ?? manifest?.renderers ?? [],
 		base: manifest?.base ?? ASTRO_CONFIG_DEFAULTS.base,
+		serverIslandRoutePrefix:
+			manifest?.serverIslandRoutePrefix ?? ASTRO_CONFIG_DEFAULTS.serverIslands.routePrefix,
 		userAssetsBase: manifest?.userAssetsBase ?? '',
 		componentMetadata: manifest?.componentMetadata ?? new Map(),
 		inlinedScripts: manifest?.inlinedScripts ?? new Map(),
@@ -262,6 +264,7 @@ type AstroContainerManifest = Pick<
 	| 'renderers'
 	| 'assetsPrefix'
 	| 'base'
+	| 'serverIslandRoutePrefix'
 	| 'userAssetsBase'
 	| 'routes'
 	| 'assets'

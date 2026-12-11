@@ -4,9 +4,9 @@ import { recordTiming } from '@astrojs/internal-helpers/timings';
 import colors from 'piccolore';
 import type { StaticBuildOptions } from '../../core/build/types.js';
 import { getTimeStat } from '../../core/build/util.js';
-import { AstroError } from '../../core/errors/errors.js';
+import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
 import { copyCachedFile } from '../../core/fs/index.js';
-import { AstroErrorData } from '../../core/errors/index.js';
+import { AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { astroToRuntimeLogger, type AstroLogger } from '../../core/logger/core.js';
 import { isRemotePath, removeLeadingForwardSlash } from '../../core/path.js';
 import type { MapValue } from '../../type-utils.js';
@@ -396,6 +396,16 @@ export class StaticImageRegistry {
 		if (!fsPaths) return;
 		for (const fsPath of fsPaths) {
 			this.referencedImages.add(fsPath);
+		}
+	}
+
+	/** Marks every source image that shares an output file with a referenced image as referenced. */
+	addSharedReferences(
+		sharedImageFiles: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+	): void {
+		if (!sharedImageFiles) return;
+		for (const fsPath of [...this.referencedImages]) {
+			this.addReferencedImages(sharedImageFiles.get(fsPath));
 		}
 	}
 

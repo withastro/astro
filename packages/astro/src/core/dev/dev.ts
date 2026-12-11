@@ -7,6 +7,7 @@ import { getMajor, getMinor, getPatch, isGreaterThan } from 'verkit';
 import type * as vite from 'vite';
 import { getDataStoreChunkSize, getDataStoreDir, getDataStoreFile } from '../../content/paths.js';
 import { globalContentLayer } from '../../content/instance.js';
+import { createViteDriverLoader } from '../../content/storage-sync.js';
 import { attachContentServerListeners, attachDataStoreInvalidation } from '../../content/index.js';
 import { MutableDataStore } from '../../content/mutable-data-store.js';
 import { globalContentConfigObserver } from '../../content/utils.js';
@@ -89,49 +90,67 @@ export default async function dev(inlineConfig: AstroInlineConfig): Promise<DevS
 		}
 	}
 
-	let store: MutableDataStore | undefined;
+	let devServerAddressInfo: AddressInfo;
 	try {
-		const chunkSize = getDataStoreChunkSize(restart.container.settings);
-		if (chunkSize !== undefined) {
-			const dataStoreDir = getDataStoreDir(restart.container.settings, true);
-			store = await MutableDataStore.fromDir(dataStoreDir, chunkSize, logger);
-		} else {
-			const dataStoreFile = getDataStoreFile(restart.container.settings, true);
-			store = await MutableDataStore.fromFile(dataStoreFile);
+		let store: MutableDataStore | undefined;
+		try {
+			const chunkSize = getDataStoreChunkSize(restart.container.settings);
+			if (chunkSize !== undefined) {
+				const dataStoreDir = getDataStoreDir(restart.container.settings, true);
+				store = await MutableDataStore.fromDir(dataStoreDir, chunkSize, logger);
+			} else {
+				const dataStoreFile = getDataStoreFile(restart.container.settings, true);
+				store = await MutableDataStore.fromFile(dataStoreFile);
+			}
+		} catch (err: any) {
+			logger.error('content', err.message);
 		}
-	} catch (err: any) {
-		logger.error('content', err.message);
-	}
 
-	if (!store) {
-		logger.error('content', 'Failed to create data store');
-	} else {
-		// Invalidate the content virtual modules directly when the store is
-		// written, rather than relying on the file watcher to observe the write.
-		// On Windows the watcher can miss it, leaving dev serving stale content.
-		attachDataStoreInvalidation(store, restart.container.viteServer, restart.container.settings);
-	}
-	await attachContentServerListeners(restart.container);
+		let initialContentSync = true;
+		if (!store) {
+			logger.error('content', 'Failed to create data store');
+		} else {
+			// Invalidate the content virtual modules directly when the store is
+			// written, rather than relying on the file watcher to observe the write.
+			// On Windows the watcher can miss it, leaving dev serving stale content.
+			attachDataStoreInvalidation(store, restart.container.viteServer, restart.container.settings, {
+				// Vite buffers startup reloads and delivers them to the first browser,
+				// even though it has not loaded any content yet (#18568).
+				shouldNotifyClient: () => !initialContentSync,
+			});
+		}
+		await attachContentServerListeners(restart.container);
 
-	const config = globalContentConfigObserver.get();
-	if (config.status === 'error') {
-		logger.error('content', config.error.message);
-	}
-	if (config.status === 'loaded' && store) {
-		const contentLayer = globalContentLayer.init({
-			settings: restart.container.settings,
-			logger,
-			watcher: restart.container.viteServer.watcher,
-			store,
-		});
-		contentLayer.watchContentConfig();
-		await contentLayer.sync();
-	} else if (config.status !== 'does-not-exist') {
-		logger.warn('content', 'Content config not loaded');
-	}
+		const config = globalContentConfigObserver.get();
+		if (config.status === 'error') {
+			logger.error('content', config.error.message);
+		}
+		if (config.status === 'loaded' && store) {
+			const contentLayer = globalContentLayer.init({
+				settings: restart.container.settings,
+				logger,
+				watcher: restart.container.viteServer.watcher,
+				store,
+				loadStorageDriver: createViteDriverLoader(restart.container.viteServer),
+				dev: true,
+			});
+			contentLayer.watchContentConfig();
+			await contentLayer.sync();
+		} else if (config.status !== 'does-not-exist') {
+			logger.warn('content', 'Content config not loaded');
+		}
 
-	// Start listening to the port
-	const devServerAddressInfo = await startContainer(restart.container);
+		// Runtime writes must queue reloads even before the first HMR connection,
+		// or while clients are temporarily disconnected. Only initial sync is silent.
+		initialContentSync = false;
+
+		// Start listening to the port
+		devServerAddressInfo = await startContainer(restart.container);
+	} catch (err) {
+		// The Vite server and its watchers are already running and would keep the process alive
+		await restart.container.close();
+		throw err;
+	}
 
 	restart.bindCLIShortcuts();
 	logger.info(

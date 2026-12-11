@@ -1,10 +1,11 @@
 import type * as fsMod from 'node:fs';
-import { extname } from 'node:path';
+import { basename, extname, isAbsolute, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import MagicString from 'magic-string';
 import picomatch from 'picomatch';
 import type * as vite from 'vite';
 import { pathToDirectoryURL } from '../core/build/common.js';
-import { AstroError, AstroErrorData } from '../core/errors/index.js';
+import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import { appendForwardSlash, removeQueryString } from '../core/path.js';
 import { normalizePath } from '../core/viteUtils.js';
@@ -35,6 +36,27 @@ import { makeSvgComponent, parseSvgComponentData } from './svg/utils.js';
 
 const assetRegex = new RegExp(`\\.(${VALID_INPUT_FORMATS.join('|')})`, 'i');
 const assetRegexEnds = new RegExp(`\\.(${VALID_INPUT_FORMATS.join('|')})$`, 'i');
+
+/**
+ * Serializes an output directory relative to the server directory so the image endpoint can
+ * resolve it at runtime. Directories on a different Windows drive have no relative path, so
+ * the absolute `file://` URL is kept instead.
+ */
+function toRelativeDir(serverDirPath: string, dir: URL): string {
+	const rel = relative(serverDirPath, fileURLToPath(dir));
+	if (isAbsolute(rel)) {
+		return dir.href;
+	}
+	if (rel === '') {
+		return './';
+	}
+	return rel.split(sep).join('/') + '/';
+}
+
+/** Serializes a project file path relative to the project root, so it stays portable. */
+function toRelativeFsPath(root: URL, fsPath: string): string {
+	return relative(fileURLToPath(root), fsPath).split(sep).join('/');
+}
 /**
  * Emitted into the `astro:assets` virtual modules: the `AstroRuntimeLogger` handed to the
  * image service hooks called by `getImage()` and `inferRemoteSize()`.
@@ -127,11 +149,14 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 	let shouldEmitFile = false;
 
 	const referencedImages = new Set<string>();
+	const sharedImageFiles = new Map<string, Set<string>>();
+	const emittedImagesByEnvironment = new WeakMap<vite.Environment, Map<string, string>>();
 	const api: AssetsPluginApi = {
 		markReferenced(fsPath) {
 			referencedImages.add(fsPath);
 		},
 		referencedImages,
+		sharedImageFiles,
 	};
 
 	const imageComponentPrefix = settings.config.image.responsiveStyles ? 'Responsive' : '';
@@ -233,19 +258,20 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						return service.getRemoteSize?.(url, imageConfig, _runtimeLogger) ?? inferRemoteSizeInternal(url, imageConfig);
 					}
 					// This is used by the @astrojs/node integration to locate images.
-					// It's unused on other platforms, but on some platforms like Netlify (and presumably also Vercel)
-					// new URL("dist/...") is interpreted by the bundler as a signal to include that directory
-					// in the Lambda bundle, which would bloat the bundle with images.
-					// To prevent this, we mark the URL construction as pure,
-					// so that it's tree-shaken away for all platforms that don't need it.
-					export const outDir = /* #__PURE__ */ new URL(${JSON.stringify(
-						pathToDirectoryURL(resolvedConfig.environments.client.build.outDir),
-					)});
-					export const serverDir = /* #__PURE__ */ new URL(${JSON.stringify(
-						pathToDirectoryURL(
+					// The client directory is stored relative to the server directory, or as an
+					// absolute file URL when the two share no relative path, so the built
+					// output works from any location.
+					export const outDirRelative = ${JSON.stringify(
+						toRelativeDir(
 							resolvedConfig.environments[ASTRO_VITE_ENVIRONMENT_NAMES.ssr].build.outDir,
+							pathToDirectoryURL(
+								resolvedConfig.environments[ASTRO_VITE_ENVIRONMENT_NAMES.client].build.outDir,
+							),
 						),
-					)});
+					)};
+					export const serverDirName = ${JSON.stringify(
+						basename(resolvedConfig.environments[ASTRO_VITE_ENVIRONMENT_NAMES.ssr].build.outDir),
+					)};
 					${getImageExport}
 				`,
 					};
@@ -317,8 +343,10 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						return;
 					}
 
+					let handle: string | undefined;
 					const fileEmitter = shouldEmitFile
-						? (opts: Parameters<typeof this.emitFile>[0]) => emitClientAsset(this as any, opts)
+						? (opts: Parameters<typeof this.emitFile>[0]) =>
+								(handle = emitClientAsset(this as any, opts))
 						: undefined;
 					const imageMetadata = await emitImageMetadata(id, fileEmitter);
 
@@ -327,6 +355,15 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 							...AstroErrorData.ImageNotFound,
 							message: AstroErrorData.ImageNotFound.message(id),
 						});
+					}
+
+					if (handle) {
+						let emittedImages = emittedImagesByEnvironment.get(this.environment);
+						if (!emittedImages) {
+							emittedImages = new Map();
+							emittedImagesByEnvironment.set(this.environment, emittedImages);
+						}
+						emittedImages.set(imageMetadata.fsPath, handle);
 					}
 
 					// We can only reliably determine if an image is used on the server, as we need to track its usage throughout the entire build.
@@ -356,6 +393,11 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						const isSSROnlyEnvironment =
 							settings.buildOutput === 'server' &&
 							this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr;
+						// The deployed server never reads the source file at request time, so
+						// store a project-relative path instead of the build machine's absolute one.
+						const fsPath = isSSROnlyEnvironment
+							? toRelativeFsPath(settings.config.root, imageMetadata.fsPath)
+							: imageMetadata.fsPath;
 						if (isSSROnlyEnvironment) {
 							referencedImages.add(imageMetadata.fsPath);
 						}
@@ -373,15 +415,11 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 							);
 							const metadataWithSvg = { ...imageMetadata, __svgData: svgData };
 							return {
-								code: getImageAssetModule(
-									metadataWithSvg,
-									imageMetadata.fsPath,
-									!isSSROnlyEnvironment,
-								),
+								code: getImageAssetModule(metadataWithSvg, fsPath, !isSSROnlyEnvironment),
 							};
 						}
 						return {
-							code: getImageAssetModule(imageMetadata, imageMetadata.fsPath, !isSSROnlyEnvironment),
+							code: getImageAssetModule(imageMetadata, fsPath, !isSSROnlyEnvironment),
 						};
 					} else {
 						referencedImages.add(imageMetadata.fsPath);
@@ -390,6 +428,35 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						};
 					}
 				},
+			},
+			generateBundle() {
+				const emittedImages = emittedImagesByEnvironment.get(this.environment);
+				if (!emittedImages) return;
+				// The bundler writes source images with identical content to a single file, so an
+				// original kept for one source must also be kept for the others.
+				// See https://github.com/withastro/astro/issues/18820
+				const fsPathsByFileName = new Map<string, Set<string>>();
+				for (const [fsPath, handle] of emittedImages) {
+					const fileName = this.getFileName(handle);
+					let fsPaths = fsPathsByFileName.get(fileName);
+					if (!fsPaths) {
+						fsPaths = new Set();
+						fsPathsByFileName.set(fileName, fsPaths);
+					}
+					fsPaths.add(fsPath);
+				}
+				// Every environment writes into the same map, so merge with groups recorded by other
+				// environments instead of replacing them.
+				for (const fsPaths of fsPathsByFileName.values()) {
+					if (fsPaths.size < 2) continue;
+					const merged = new Set(fsPaths);
+					for (const fsPath of fsPaths) {
+						for (const shared of sharedImageFiles.get(fsPath) ?? []) merged.add(shared);
+					}
+					for (const fsPath of merged) {
+						sharedImageFiles.set(fsPath, merged);
+					}
+				}
 			},
 		},
 		fontsPlugin({ settings, sync, logger }),
