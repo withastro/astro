@@ -16,6 +16,31 @@ describe('dev CSS plugin environments', () => {
 		}
 	});
 
+	it('returns per-route CSS modules with an empty source map', async () => {
+		const cssId = '/src/styles/global.css';
+		const cssMod = { id: cssId, url: cssId, importedModules: new Set(), transformResult: {} };
+		const pageMod = { id: 'page', url: 'page', importedModules: new Set([cssMod]) };
+		const environment = {
+			fetchModule: async () => ({}),
+			pluginContainer: { resolveId: async () => ({ id: 'page' }) },
+			moduleGraph: { getModuleById: () => pageMod },
+		};
+		const [plugin] = astroDevCssPlugin({
+			routesList: {} as never,
+			command: 'dev',
+			cssContentCache: new Map([[cssId, 'body { color: red; }']]),
+		});
+		const load = plugin.load as { handler: (this: unknown, id: string) => Promise<any> };
+
+		const result = await load.handler.call(
+			{ environment },
+			'\0virtual:astro:dev-css:src/pages/index@_@astro',
+		);
+
+		assert.match(result.code, /body \{ color: red; \}/);
+		assert.deepEqual(result.map, { mappings: '' });
+	});
+
 	it('does not apply either plugin to the Astro environment during builds', () => {
 		const plugins = astroDevCssPlugin({
 			routesList: {} as never,
