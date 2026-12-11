@@ -87,6 +87,6 @@ describe('component ids in builds driven by the astro CLI', () => {
 	it('emits root-relative ids for Astro 7.5 and later', async () => {
 		const { code } = await compileIsland('7.5.0');
 		assert.match(code, /"client:component-path": "\/src\/pages\/Counter.jsx"/);
-		assert.match(code, /}, "\/src\/pages\/index.astro"/);
+		assert.match(code, /\}, "\/src\/pages\/index.astro"/);
 	});
 });
