@@ -295,6 +295,25 @@ test.describe('Dev Toolbar - Audits', () => {
 		expect(count).toEqual(0);
 	});
 
+	test('only warns about non-negative `tabindex` on non-interactive elements', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/a11y-tabindex'));
+
+		const toolbar = page.locator('astro-dev-toolbar');
+		const appButton = toolbar.locator('button[data-app-id="astro:audit"]');
+		await appButton.click();
+
+		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
+		const auditHighlights = auditCanvas.locator('astro-dev-toolbar-highlight');
+
+		await expect(auditHighlights).toHaveCount(1);
+
+		const tooltip = auditHighlights.first().locator('astro-dev-toolbar-tooltip');
+		await expect(tooltip).toContainText('section elements should not have `tabindex` attribute');
+	});
+
 	test('does not warn about label with valid labelable elements', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/a11y-labelable'));
 
