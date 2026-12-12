@@ -30,6 +30,7 @@ export default async function createAstroServerApp(
 	settings: AstroSettings,
 	loader: ModuleLoader,
 	logger?: AstroLogger,
+	getServerOrigin?: () => string | undefined,
 ) {
 	const actualLogger = logger ?? createNodeLoggerFromFlags({});
 
@@ -57,7 +58,12 @@ export default async function createAstroServerApp(
 	setLogger(manifest, actualLogger);
 	setEnvironment(
 		manifest,
-		createRunnableEnvironment({ loader, settings, getDebugInfo: async () => debugInfo }),
+		createRunnableEnvironment({
+			loader,
+			settings,
+			getDebugInfo: async () => debugInfo,
+			getServerOrigin,
+		}),
 	);
 	const app = new DevFacadeApp(manifest, true);
 	const deps: DevRequestDeps = { loader, settings, controller };

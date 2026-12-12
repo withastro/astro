@@ -75,7 +75,9 @@ export default function createVitePluginAstroServer({
 						typeof import('../vite-plugin-app/createAstroServerApp.js')
 					>(ASTRO_DEV_SERVER_APP_ID);
 				const controller = createController({ loader });
-				const { handler } = await createAstroServerApp(controller, settings, loader, logger);
+				const { handler } = await createAstroServerApp(controller, settings, loader, logger, () =>
+					viteServer.resolvedUrls?.local[0],
+				);
 				const { manifest } = await environment.runner.import<{
 					manifest: SSRManifest;
 				}>(SERIALIZED_MANIFEST_ID);
