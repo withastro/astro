@@ -89,6 +89,45 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			);
 		},
 
+		// Rolldown chunks the SSR module graph on its own, so CSS that the prerender build
+		// emitted as one asset (e.g. a layout's global stylesheet) gets merged with other CSS
+		// when the server-rendered pages importing it also share something else. The merged
+		// chunk's CSS module set matches no prerender chunk, `generateBundle` can't rename
+		// its asset, and the shared CSS ships twice. Giving each prerender CSS module set a
+		// chunk group of its own keeps the SSR chunks aligned with the prerender ones.
+		outputOptions(outputOptions) {
+			if (this.environment?.name !== ASTRO_VITE_ENVIRONMENT_NAMES.ssr) return;
+			if (internals.prerenderCssAssetByModuleKey.size === 0) return;
+			// `codeSplitting` overrides the deprecated chunking options, so leave a build
+			// that relies on them untouched.
+			if (
+				outputOptions.codeSplitting === false ||
+				outputOptions.manualChunks ||
+				outputOptions.advancedChunks
+			) {
+				return;
+			}
+			const codeSplitting =
+				typeof outputOptions.codeSplitting === 'object' ? outputOptions.codeSplitting : {};
+			const groups = Array.from(
+				internals.prerenderCssAssetByModuleKey,
+				([moduleKey, assetFileName]) => {
+					const cssModuleIds = new Set(moduleKey.split('\n'));
+					return {
+						name: assetFileName.slice(assetFileName.lastIndexOf('/') + 1).split('.')[0],
+						test: (id: string) => cssModuleIds.has(id),
+					};
+				},
+			);
+			return {
+				...outputOptions,
+				codeSplitting: {
+					...codeSplitting,
+					groups: [...(codeSplitting.groups ?? []), ...groups],
+				},
+			};
+		},
+
 		async generateBundle(_outputOptions, bundle) {
 			if (
 				this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr ||

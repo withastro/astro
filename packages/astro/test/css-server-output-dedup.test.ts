@@ -84,3 +84,76 @@ describe('CSS deduplication between prerender and SSR environments', () => {
 		);
 	});
 });
+
+describe('CSS deduplication when a server-rendered page bundles the shared layout with its own CSS', () => {
+	let fixture: Fixture;
+	let app: App;
+
+	function stylesheetHrefs(html: string): string[] {
+		const $ = cheerio.load(html);
+		return $('link[rel=stylesheet]')
+			.toArray()
+			.map((el) => $(el).attr('href'))
+			.filter((href): href is string => typeof href === 'string');
+	}
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-server-output-dedup-single-ssr-page/',
+			output: 'server',
+			adapter: testAdapter(),
+			build: {
+				inlineStylesheets: 'never',
+			},
+		});
+		await fixture.build();
+		app = await fixture.loadTestAdapterApp();
+	});
+
+	it('links the prerendered layout stylesheet from the only server-rendered page using that layout', async () => {
+		const staticHrefs = stylesheetHrefs(await fixture.readFile('/client/index.html'));
+		assert.equal(staticHrefs.length, 1);
+		const sharedHref = staticHrefs[0];
+
+		const response = await app.render(new Request('http://example.com/server'));
+		const serverHrefs = stylesheetHrefs(await response.text());
+
+		assert.ok(
+			serverHrefs.includes(sharedHref),
+			`/server should link the shared stylesheet ${sharedHref}, found: ${serverHrefs.join(', ')}`,
+		);
+	});
+
+	it('does not repeat the layout CSS in the stylesheet unique to the server-rendered page', async () => {
+		const [sharedHref] = stylesheetHrefs(await fixture.readFile('/client/index.html'));
+
+		const response = await app.render(new Request('http://example.com/server'));
+		const uniqueHrefs = stylesheetHrefs(await response.text()).filter(
+			(href) => href !== sharedHref,
+		);
+		assert.equal(
+			uniqueHrefs.length,
+			1,
+			`/server should link exactly one unique stylesheet, found: ${uniqueHrefs.join(', ')}`,
+		);
+
+		const uniqueCss = await fixture.readFile(`/client${uniqueHrefs[0]}`);
+		assert.ok(
+			uniqueCss.includes('server-marker'),
+			'The unique stylesheet should contain the styles of the /server page',
+		);
+		assert.ok(
+			!uniqueCss.includes('sans-serif'),
+			'The unique stylesheet should not contain the layout styles',
+		);
+	});
+
+	it('links the shared stylesheet before the page stylesheet', async () => {
+		const [sharedHref] = stylesheetHrefs(await fixture.readFile('/client/index.html'));
+
+		const response = await app.render(new Request('http://example.com/server'));
+		const serverHrefs = stylesheetHrefs(await response.text());
+
+		assert.equal(serverHrefs[0], sharedHref);
+	});
+});
