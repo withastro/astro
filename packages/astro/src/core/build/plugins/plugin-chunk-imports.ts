@@ -1,7 +1,27 @@
 import { init, type ImportSpecifier, parse } from 'es-module-lexer/minimal';
-import type { Plugin as VitePlugin } from 'vite';
+import type { EnvironmentOptions, Plugin as VitePlugin } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import type { StaticBuildOptionsInput } from '../types.js';
+
+function appendQueryParams(
+	dep: string,
+	assetQueryParams: URLSearchParams,
+	queryString: string,
+): string {
+	const queryIndex = dep.indexOf('?');
+	if (queryIndex === -1) {
+		return `${dep}?${queryString}`;
+	}
+	const existing = new URLSearchParams(dep.slice(queryIndex + 1));
+	const missing = new URLSearchParams();
+	for (const [key, value] of assetQueryParams) {
+		if (!existing.getAll(key).includes(value)) {
+			missing.append(key, value);
+		}
+	}
+	const missingString = missing.toString();
+	return missingString ? `${dep}&${missingString}` : dep;
+}
 
 /**
  * Returns the static module specifier of an import, or `undefined` if it can't
@@ -51,6 +71,31 @@ export function pluginChunkImports(options: StaticBuildOptionsInput): VitePlugin
 	return {
 		name: '@astro/plugin-chunk-imports',
 		enforce: 'post',
+
+		// Vite's preload helper fetches the file names listed in `__vite__mapDeps`
+		// before running a dynamic import. Those names need the same query params as
+		// the rewritten import specifiers, or the browser downloads each chunk twice.
+		// Vite only passes JS deps (not CSS) to `resolveDependencies`.
+		// See https://github.com/withastro/astro/issues/18927
+		configEnvironment(name, config): EnvironmentOptions | undefined {
+			if (name !== ASTRO_VITE_ENVIRONMENT_NAMES.client) return;
+			const modulePreload = config.build?.modulePreload;
+			if (modulePreload === false) return;
+			const userResolveDependencies =
+				typeof modulePreload === 'object' ? modulePreload.resolveDependencies : undefined;
+			return {
+				build: {
+					modulePreload: {
+						resolveDependencies(filename, deps, context) {
+							const resolved = userResolveDependencies
+								? userResolveDependencies(filename, deps, context)
+								: deps;
+							return resolved.map((dep) => appendQueryParams(dep, assetQueryParams, queryString));
+						},
+					},
+				},
+			};
+		},
 
 		applyToEnvironment(environment) {
 			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
