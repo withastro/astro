@@ -111,6 +111,8 @@ export async function generateEdgeMiddleware(
 			file: bundledFilePath,
 			format: 'esm',
 			minify: false,
+			// Vercel edge middleware is a single file, so dynamic imports must be inlined.
+			codeSplitting: false,
 		});
 	} finally {
 		await bundle.close();
