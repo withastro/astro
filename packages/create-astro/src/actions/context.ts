@@ -95,19 +95,19 @@ export async function getContext(argv: string[]): Promise<Context> {
 		'--add': add,
 	} = flags;
 
-	if (add?.length && noInstall) {
-		console.error(
-			'The --add flag requires dependencies to be installed. Remove --no-install or run `astro add` manually after installation.',
-		);
-		process.exit(1);
-	}
-
 	let projectName = cwd;
 
 	if (no) {
 		yes = false;
 		if (install === undefined) install = false;
 		if (git === undefined) git = false;
+	}
+
+	if (add?.length && (noInstall || (!help && install === false))) {
+		console.error(
+			'The --add flag requires dependencies to be installed. Use --install without --no-install, or run `astro add` manually after installation.',
+		);
+		process.exit(1);
 	}
 
 	skipHouston =
