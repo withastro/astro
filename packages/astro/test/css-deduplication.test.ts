@@ -13,6 +13,8 @@ const selectors = [
 	'shared-tag',
 	'svelte-shared',
 	'svelte-panel',
+	'shared-chip',
+	'chip-editor',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -40,6 +42,8 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/tag-client-only-wrapper/': ['shared-tag'],
 	// https://github.com/withastro/astro/issues/18123
 	'/tag-static-and-client-only/': ['shared-tag'],
+	// https://github.com/withastro/astro/issues/19042
+	'/chip-static-and-client-only/': ['shared-chip', 'chip-editor'],
 	'/svelte/static/': ['svelte-shared'],
 	'/svelte/dynamic/': ['svelte-shared'],
 	'/svelte/both/': ['svelte-shared'],

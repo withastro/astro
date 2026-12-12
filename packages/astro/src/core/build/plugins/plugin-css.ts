@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { BuildOptions, ResolvedConfig, Plugin as VitePlugin, Rolldown } from 'vite';
 import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
@@ -77,6 +78,66 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			return !cssScopeTo || !!internals.ssrRenderedExports?.get(cssScopeTo[0])?.has(cssScopeTo[1]);
 		});
 	}
+
+	// Client CSS module IDs that get a chunk of their own, mapped to that chunk's name.
+	// See `isolateServerRenderedCssPlugin`.
+	const isolatedClientCssChunkNames = new Map<string, string>();
+
+	/**
+	 * Rolldown concatenates the CSS of every module in a chunk into one stylesheet, so a page
+	 * that already has some of a client chunk's CSS from the server build would still get all of
+	 * it from the client chunk. For each page whose client CSS is only partly server-rendered,
+	 * this moves the server-rendered CSS modules into chunks of their own, which the client build
+	 * then skips on that page like any fully server-rendered chunk.
+	 * https://github.com/withastro/astro/issues/19042
+	 */
+	const isolateServerRenderedCssPlugin: VitePlugin = {
+		name: 'astro:rollup-plugin-isolate-server-rendered-css',
+		applyToEnvironment(environment) {
+			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
+		},
+		buildEnd() {
+			isolatedClientCssChunkNames.clear();
+			const pageClientCss = new Map<PageBuildData, Set<string>>();
+			for (const id of this.getModuleIds()) {
+				if (!isCSSRequest(id)) continue;
+				for (const { info } of getParentExtendedModuleInfos(id, this)) {
+					for (const { pageData } of getPagesByClientEntry(info.id, -1, internals)) {
+						let ids = pageClientCss.get(pageData);
+						if (!ids) pageClientCss.set(pageData, (ids = new Set()));
+						ids.add(id);
+					}
+				}
+			}
+			const usedNames = new Set<string>();
+			for (const [pageData, ids] of pageClientCss) {
+				const serverRendered = [...ids].filter((id) => hasServerRenderedCss(pageData, [id], this));
+				if (serverRendered.length === 0 || serverRendered.length === ids.size) continue;
+				for (const id of serverRendered) {
+					if (isolatedClientCssChunkNames.has(id)) continue;
+					// Rolldown merges the modules of groups that share a name into one chunk
+					const baseName = path.parse(id.split('?')[0]).name;
+					let name = baseName;
+					for (let i = 2; usedNames.has(name); i++) name = `${baseName}-${i}`;
+					usedNames.add(name);
+					isolatedClientCssChunkNames.set(id, name);
+				}
+			}
+		},
+		outputOptions(options) {
+			if (options.codeSplitting === false) return;
+			// `isolatedClientCssChunkNames` is filled in `buildEnd`, which runs after this hook but before chunking
+			const group = {
+				test: (id: string) => isolatedClientCssChunkNames.has(id),
+				name: (id: string) => isolatedClientCssChunkNames.get(id) ?? null,
+			};
+			const codeSplitting = typeof options.codeSplitting === 'object' ? options.codeSplitting : {};
+			return {
+				...options,
+				codeSplitting: { ...codeSplitting, groups: [group, ...(codeSplitting.groups ?? [])] },
+			};
+		},
+	};
 
 	const cssBuildPlugin: VitePlugin = {
 		name: 'astro:rollup-plugin-build-css',
@@ -388,7 +449,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 	};
 
-	return [cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
+	return [isolateServerRenderedCssPlugin, cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
 }
 
 /***** UTILITY FUNCTIONS *****/
