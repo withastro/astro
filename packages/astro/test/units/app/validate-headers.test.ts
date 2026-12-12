@@ -158,6 +158,25 @@ describe('validateForwardedHeaders', () => {
 			assert.deepEqual(validate([{ ...entry, port: '8080' }], { protocol: 'HTTPS' }, fallback), {});
 		});
 
+		it('matches an allowedDomains entry whose hostname is uppercase', () => {
+			const fallback = { protocol: 'https', host: 'internal' };
+			assert.deepEqual(validate([{ hostname: 'App.Example' }], { host: 'app.example' }, fallback), {
+				host: 'app.example',
+			});
+			assert.deepEqual(
+				validate(
+					[{ hostname: 'App.Example', protocol: 'https', port: '443' }],
+					{ protocol: 'HTTPS', host: 'app.example' },
+					fallback,
+				),
+				{ protocol: 'https', host: 'app.example' },
+			);
+			assert.deepEqual(
+				validate([{ hostname: 'App.Example' }], { host: 'other.example' }, fallback),
+				{},
+			);
+		});
+
 		it('accepts any port in the host for an entry without a port', () => {
 			assert.deepEqual(
 				validate([{ hostname: 'a.com' }], { host: 'a.com:8080' }, { protocol: 'http' }),
