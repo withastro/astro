@@ -399,20 +399,34 @@ function extractPrerenderEntryFileName(
 	internals.prerenderEntryFileName = getPrerenderEntryFileName(prerenderOutput);
 }
 
+type ChunkMutation = Omit<ExtractedChunk, 'moduleIds'>;
+
 async function runManifestInjection(
 	opts: StaticBuildOptions,
 	internals: BuildInternals,
 	chunks: ExtractedChunk[],
 	buildPostHooks: BuildPostHook[],
 ) {
-	const mutations = new Map<string, { code: string; prerender: boolean }>();
-
-	const mutate = (fileName: string, newCode: string, prerender: boolean) => {
-		mutations.set(fileName, { code: newCode, prerender });
+	const chunkKey = (fileName: string, prerender: boolean) => `${prerender}/${fileName}`;
+	const chunksByOutput = new Map<string, ChunkMutation>(
+		chunks.map((chunk) => [chunkKey(chunk.fileName, chunk.prerender), chunk]),
+	);
+	const mutations = new Set<ChunkMutation>();
+	const mutate = (fileName: string, code: string, prerender: boolean) => {
+		const key = chunkKey(fileName, prerender);
+		let chunk = chunksByOutput.get(key);
+		if (chunk) {
+			chunk.code = code;
+		} else {
+			chunk = { fileName, code, prerender };
+			chunksByOutput.set(key, chunk);
+		}
+		mutations.add(chunk);
 	};
 
 	await manifestBuildPostHook(opts, internals, { chunks, mutate });
 	await contentAssetsBuildPostHook(
+		opts.settings.config.root,
 		opts.settings.config.base,
 		opts.settings.config.build.assetsPrefix,
 		internals,
@@ -431,11 +445,8 @@ async function runManifestInjection(
  * Mutations are collected during the manifest hook and persisted here to the
  * appropriate output directories (server or prerender).
  */
-async function writeMutatedChunks(
-	opts: StaticBuildOptions,
-	mutations: Map<string, { code: string; prerender: boolean }>,
-) {
-	for (const [fileName, mutation] of mutations) {
+async function writeMutatedChunks(opts: StaticBuildOptions, mutations: Set<ChunkMutation>) {
+	for (const mutation of mutations) {
 		let root: URL;
 
 		if (mutation.prerender) {
@@ -445,7 +456,7 @@ async function writeMutatedChunks(
 			root = opts.outputDirectories.server;
 		}
 
-		const fullPath = path.join(fileURLToPath(root), fileName);
+		const fullPath = path.join(fileURLToPath(root), mutation.fileName);
 		const fileURL = pathToFileURL(fullPath);
 		await fs.promises.mkdir(new URL('./', fileURL), { recursive: true });
 		await fs.promises.writeFile(fileURL, mutation.code, 'utf-8');

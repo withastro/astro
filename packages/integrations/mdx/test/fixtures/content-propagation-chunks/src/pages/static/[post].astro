@@ -1,0 +1,19 @@
+---
+import { getCollection, render } from 'astro:content';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  return (await getCollection('posts')).map((entry) => ({
+    params: { post: entry.id },
+    props: { entry },
+  }));
+}
+
+const { Content } = await render(Astro.props.entry);
+---
+<!doctype html>
+<html lang="en">
+  <head><title>Post</title></head>
+  <body><Content /></body>
+</html>
