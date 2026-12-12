@@ -28,6 +28,35 @@ import { SlotRenderInstance, SlotString } from './slot.js';
 
 const ClientOnlyPlaceholder = 'astro-client-only';
 
+// HTML element tags for the MDX/.md (astro:jsx) path, where open/close tags are built one
+// element at a time. A tag string depends only on the tag name (always for close tags; for open
+// tags only when the element has no attributes), so repeated elements (thousands of
+// <p>/<li>/…) share one string. The caches live at module level because MDX invokes
+// `renderStreaming` once per `<Content />`, so per-call caches would be rebuilt constantly.
+// Tag names can come from dynamic content, so the caches stop growing at `TAG_CACHE_LIMIT`.
+const TAG_CACHE_LIMIT = 1024;
+const openTagCache = new Map<string, string>();
+const closeTagCache = new Map<string, HTMLString>();
+
+function openTagFor(tag: string, isVoid: boolean): string {
+	const key = isVoid ? `${tag}/` : tag;
+	let openTag = openTagCache.get(key);
+	if (openTag === undefined) {
+		openTag = isVoid ? `<${tag}/>` : `<${tag}>`;
+		if (openTagCache.size < TAG_CACHE_LIMIT) openTagCache.set(key, openTag);
+	}
+	return openTag;
+}
+
+function closeTagFor(tag: string): HTMLString {
+	let closeTag = closeTagCache.get(tag);
+	if (closeTag === undefined) {
+		closeTag = new HTMLString(`</${tag}>`);
+		if (closeTagCache.size < TAG_CACHE_LIMIT) closeTagCache.set(tag, closeTag);
+	}
+	return closeTag;
+}
+
 /**
  * Cursor over a RenderTemplateResult. Lets us interleave static HTML parts and
  * dynamic expressions without pushing each part onto the stack or wrapping it
@@ -89,23 +118,6 @@ export async function renderStreaming(
 	destination: RenderDestination,
 ): Promise<void> {
 	const stack: unknown[] = [root];
-
-	// Per-render cache of HTML element tags for the MDX/.md (astro:jsx) path,
-	// where open/close tags are built one element at a time. A tag string
-	// depends only on the tag name (always for close tags; for open tags only
-	// when the element has no attributes), so repeated elements (thousands of
-	// <p>/<li>/…) can share one cached string instead of rebuilding it each
-	// time. The keys are tag names, so the cache stays tiny (~one entry per tag).
-	const openTagCache = new Map<string, string>();
-	const closeTagCache = new Map<string, HTMLString>();
-	const closeTagFor = (type: string): HTMLString => {
-		let tag = closeTagCache.get(type);
-		if (tag === undefined) {
-			tag = new HTMLString(`</${type}>`);
-			closeTagCache.set(type, tag);
-		}
-		return tag;
-	};
 
 	const streamingState = new StreamingRenderState();
 	let firstAsyncRender: Promise<void> | null = null;
@@ -192,13 +204,7 @@ export async function renderStreaming(
 			if (!hasAttrs) {
 				// No attributes: skip the props copy and `spreadAttributes` entirely,
 				// and reuse the cached (constant) open/close tag strings for this tag.
-				const key = isVoid ? `${tag}/` : tag;
-				let openTag = openTagCache.get(key);
-				if (openTag === undefined) {
-					openTag = isVoid ? `<${tag}/>` : `<${tag}>`;
-					openTagCache.set(key, openTag);
-				}
-				streamingState.appendStatic(openTag);
+				streamingState.appendStatic(openTagFor(tag, isVoid));
 				if (!isVoid) {
 					// Push close tag first so it is emitted after the children.
 					stack.push(closeTagFor(tag));

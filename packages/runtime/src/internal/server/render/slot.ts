@@ -149,9 +149,10 @@ export async function renderSlots(
 ): Promise<RenderSlotsResult> {
 	let slotInstructions: RenderSlotsResult['slotInstructions'] = null;
 	let children: RenderSlotsResult['children'] = {};
-	if (slots) {
+	const entries = slots ? Object.entries(slots) : [];
+	if (entries.length > 0) {
 		await Promise.all(
-			Object.entries(slots).map(([key, value]) =>
+			entries.map(([key, value]) =>
 				renderSlotToString(result, value).then((output: any) => {
 					if (output.instructions) {
 						if (slotInstructions === null) {
