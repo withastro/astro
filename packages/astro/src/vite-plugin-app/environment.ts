@@ -21,6 +21,7 @@ import {
 	RedirectSinglePageBuiltModule,
 } from '../core/redirects/index.js';
 import { loadRenderer } from '../core/render/index.js';
+import { createDevModuleScriptElement } from '../core/render/ssr-element.js';
 import { getDefaultRoutes } from '../core/routing/default.js';
 import { routeIsRedirect } from '../core/routing/helpers.js';
 import { createRewriteRouteValidator } from '../core/routing/rewrite-validate.js';
@@ -167,19 +168,12 @@ export function createRunnableEnvironment({
 			// Inject HMR scripts
 			if (settings) {
 				if (isPage(filePath, settings)) {
-					scripts.add({
-						props: { type: 'module', src: '/@vite/client' },
-						children: '',
-					});
+					scripts.add(createDevModuleScriptElement('/@vite/client'));
 
 					if (manifest.devToolbar.enabled) {
-						scripts.add({
-							props: {
-								type: 'module',
-								src: '/@id/astro/runtime/client/dev-toolbar/entrypoint.js',
-							},
-							children: '',
-						});
+						scripts.add(
+							createDevModuleScriptElement('/@id/astro/runtime/client/dev-toolbar/entrypoint.js'),
+						);
 
 						const additionalMetadata: DevToolbarMetadata['__astro_dev_toolbar__'] = {
 							root: fileURLToPath(settings.config.root),

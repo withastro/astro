@@ -118,3 +118,16 @@ function createModuleScriptElementWithSrc(
 		children: '',
 	};
 }
+
+/**
+ * Creates an inline module script that imports a dev server module by its root-relative path,
+ * resolved against `location.origin` instead of the document base URL. A `<base href>` on the
+ * page would otherwise point `src="/@id/..."` at another origin.
+ * See https://github.com/withastro/astro/issues/19043
+ */
+export function createDevModuleScriptElement(path: string): SSRElement {
+	return {
+		props: { type: 'module' },
+		children: `import(location.origin + ${JSON.stringify(path)});`,
+	};
+}

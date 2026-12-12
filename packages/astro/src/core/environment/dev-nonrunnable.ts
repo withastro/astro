@@ -14,7 +14,11 @@ import { ASTRO_VERSION } from '../constants.js';
 import { getLogger } from '../logger/manifest-logger.js';
 import { req } from '../messages/runtime.js';
 import { RedirectSinglePageBuiltModule } from '../redirects/index.js';
-import { createModuleScriptElement, createStylesheetElementSet } from '../render/ssr-element.js';
+import {
+	createDevModuleScriptElement,
+	createModuleScriptElement,
+	createStylesheetElementSet,
+} from '../render/ssr-element.js';
 import { getDefaultRoutes } from '../routing/default.js';
 import { createRewriteRouteValidator } from '../routing/rewrite-validate.js';
 import { findRouteToRewrite } from '../routing/rewrite.js';
@@ -126,19 +130,12 @@ export function createNonRunnableEnvironment(): RenderEnvironment {
 				}
 			}
 
-			scripts.add({
-				props: { type: 'module', src: '/@vite/client' },
-				children: '',
-			});
+			scripts.add(createDevModuleScriptElement('/@vite/client'));
 
 			if (manifest.devToolbar.enabled) {
-				scripts.add({
-					props: {
-						type: 'module',
-						src: '/@id/astro/runtime/client/dev-toolbar/entrypoint.js',
-					},
-					children: '',
-				});
+				scripts.add(
+					createDevModuleScriptElement('/@id/astro/runtime/client/dev-toolbar/entrypoint.js'),
+				);
 
 				const additionalMetadata: DevToolbarMetadata['__astro_dev_toolbar__'] = {
 					root: manifest.rootDir.toString(),
