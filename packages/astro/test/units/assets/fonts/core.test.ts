@@ -1,3 +1,4 @@
+import type * as unifont from 'unifont';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { collectComponentData } from '../../../../dist/assets/fonts/core/collect-component-data.js';
@@ -1224,6 +1225,7 @@ describe('fonts core', () => {
 							},
 							id: 'https://example.com/font.woff2',
 							init: undefined,
+							unicodeRange: undefined,
 							url: 'https://example.com/font.woff2',
 						},
 					],
@@ -1270,10 +1272,41 @@ describe('fonts core', () => {
 							},
 							id: 'https://example.com/font.woff2',
 							init: undefined,
+							unicodeRange: undefined,
 							url: 'https://example.com/font.woff2',
 						},
 					],
 				]),
+			);
+		});
+
+		it('collects the unicode range slice covering the most latin characters for metrics', () => {
+			const face = (url: string, unicodeRange: Array<string>): unifont.FontFaceData => ({
+				src: [{ format: 'woff2', originalURL: url, url: `resolved:${url}`, tech: undefined }],
+				style: 'normal',
+				weight: '400',
+				unicodeRange,
+			});
+			const collected = collectFontAssetsFromFaces({
+				collectedFontsIds: new Set(),
+				hasher: new FakeHasher('xxx'),
+				fontFileIdGenerator: {
+					generate: ({ originalUrl }) => originalUrl,
+				},
+				fontFilesIds: new Set(),
+				family: { cssVariable: '--foo', fallbacks: ['sans-serif'] },
+				fonts: [
+					face('cjk.woff2', ['U+25EE8-2F9F4']),
+					face('letters.woff2', ['U+21-22', 'U+61-7b']),
+					face('latin.woff2', ['U+0000-00FF']),
+					face('kana.woff2', ['U+30??']),
+				],
+				defaults: { fallbacks: [] },
+			}).collectedFontsForMetricsByUniqueKey;
+
+			assert.deepStrictEqual(
+				Array.from(collected.values()).map((font) => font.url),
+				['latin.woff2'],
 			);
 		});
 	});
@@ -1816,6 +1849,37 @@ describe('fonts core', () => {
 			});
 
 			assert.deepStrictEqual(measuredIds, ['latin-normal']);
+		});
+
+		it('measures the font covering latin characters over an unnamed slice without them', async () => {
+			const measuredIds: Array<string> = [];
+			const recordingFontMetricsResolver: FontMetricsResolver = {
+				getMetrics: async (_name, font) => {
+					measuredIds.push(font.id);
+					return fontMetricsResolver.getMetrics();
+				},
+				generateFontFace: fontMetricsResolver.generateFontFace,
+			};
+			const data: CollectedFontForMetrics['data'] = { weight: 400, style: 'normal' };
+
+			await optimizeFallbacks({
+				family,
+				fallbacks: ['sans-serif'],
+				collectedFonts: [
+					{ url: '', id: 'cjk', init: undefined, data, unicodeRange: ['U+25EE8-2F9F4'] },
+					{
+						url: '',
+						id: 'latin',
+						init: undefined,
+						data: { ...data, meta: { subset: 'latin' } },
+						unicodeRange: ['U+0000-00FF'],
+					},
+				],
+				systemFallbacksProvider,
+				fontMetricsResolver: recordingFontMetricsResolver,
+			});
+
+			assert.deepStrictEqual(measuredIds, ['latin']);
 		});
 
 		describe('variant-aware fallbacks', () => {
