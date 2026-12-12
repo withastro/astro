@@ -59,7 +59,8 @@ function actionsAndPages(state: FetchState, ctx: APIContext): Promise<Response> 
  */
 async function withRedirectPageBody(state: FetchState, response: Response): Promise<Response> {
 	const status = response.status;
-	if (status < 300 || status >= 400 || response.body !== null) {
+	// A `304` is in the redirect range but carries no body, so it keeps the bodiless response.
+	if (status < 300 || status >= 400 || status === 304 || response.body !== null) {
 		return response;
 	}
 	if (!getEnvironment(state.manifest).rendersRedirectPage()) {
