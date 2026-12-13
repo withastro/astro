@@ -1,4 +1,4 @@
-import type { Context } from '@netlify/functions';
+import type { FunctionContext, ServerContext } from '@netlify/types';
 import { setGetEnv } from 'astro/env/setup';
 import { middlewareSecret, cacheOnDemandPages } from 'virtual:astro-netlify:config';
 import { createApp } from 'astro/app/entrypoint';
@@ -8,7 +8,10 @@ setGetEnv((key) => process.env[key]);
 const app = createApp();
 
 export function createHandler({ notFoundContent }: { notFoundContent: string | undefined }) {
-	return async function handler(request: Request, context: Context): Promise<Response> {
+	return async function handler(
+		request: Request,
+		context: FunctionContext | ServerContext,
+	): Promise<Response> {
 		const routeData = app.match(request);
 
 		if (!routeData && typeof notFoundContent !== 'undefined') {

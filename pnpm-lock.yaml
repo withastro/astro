@@ -5932,6 +5932,9 @@ importers:
       '@netlify/functions':
         specifier: ^7.0.0
         version: 7.0.0
+      '@netlify/types':
+        specifier: ^4.0.0
+        version: 4.0.0
       '@netlify/vite-plugin':
         specifier: ^3.2.0
         version: 3.2.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)
@@ -6011,6 +6014,12 @@ importers:
       astro:
         specifier: workspace:*
         version: link:../../../../../../../../astro
+
+  packages/integrations/netlify/test/functions/fixtures/netlify-server:
+    dependencies:
+      '@astrojs/netlify':
+        specifier: workspace:*
+        version: link:../../../..
 
   packages/integrations/netlify/test/functions/fixtures/redirects:
     dependencies:
