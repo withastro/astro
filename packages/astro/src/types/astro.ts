@@ -5,7 +5,7 @@ import type { TSConfig } from '../core/config/tsconfig.js';
 import type { AstroLogger, AstroLoggerLevel } from '../core/logger/core.js';
 import type { AstroPreferences } from '../preferences/index.js';
 import type { AstroComponentFactory } from '../runtime/server/index.js';
-import type { GetStaticPaths } from './public/common.js';
+import type { GetCacheKey, GetStaticPaths } from './public/common.js';
 import type { AstroConfig } from './public/config.js';
 import type { ContentEntryType, DataEntryType } from './public/content.js';
 import type {
@@ -87,6 +87,7 @@ export interface ComponentInstance {
 	partial?: boolean;
 	prerender?: boolean;
 	getStaticPaths?: GetStaticPaths;
+	getCacheKey?: GetCacheKey;
 }
 
 export interface RoutesList {
