@@ -82,6 +82,13 @@ function resolveAssetPlaceholders(graph: ModuleGraph, code: string): string {
 }
 
 /**
+ * Module `meta` key carrying compiled CSS captured during `transform` in the
+ * prerender build. Storing it on module metadata instead of a closure map lets
+ * persistent bundler caches replay it without re-running `transform`.
+ */
+const COMPILED_CSS_META_KEY = 'astroIncrementalCompiledCss';
+
+/**
  * Hash a sorted set of module ids together with each module's compiled output.
  * Hashing the transformed `code` from the bundle (rather than the source file on
  * disk) reflects what actually ships and covers virtual modules, which have no
@@ -95,16 +102,13 @@ function resolveAssetPlaceholders(graph: ModuleGraph, code: string): string {
  * the full output of any CSS preprocessor (Sass partials, Less imports,
  * `additionalData`, etc.) rather than just the entry file on disk (#17974).
  */
-function hashModules(
-	graph: ModuleGraph,
-	sortedIds: string[],
-	compiledCss: Map<string, string>,
-): string {
+function hashModules(graph: ModuleGraph, sortedIds: string[]): string {
 	const hasher = crypto.createHash('sha256');
 	for (const id of sortedIds) {
 		hasher.update(id);
 		hasher.update('\n');
-		const code = graph.getModuleInfo(id)?.code;
+		const info = graph.getModuleInfo(id);
+		const code = info?.code;
 		if (code != null && code.length > 0) {
 			hasher.update(resolveAssetPlaceholders(graph, code));
 		} else if (CSS_LANGS_RE.test(id)) {
@@ -113,8 +117,8 @@ function hashModules(
 			// transform, which includes resolved preprocessor imports (#17974).
 			// Fall back to the raw source file for modules the transform hook
 			// did not see (e.g. virtual CSS modules).
-			const compiled = compiledCss.get(id);
-			if (compiled != null) {
+			const compiled = info?.meta?.[COMPILED_CSS_META_KEY];
+			if (typeof compiled === 'string') {
 				hasher.update(resolveAssetPlaceholders(graph, compiled));
 			} else {
 				try {
@@ -135,10 +139,7 @@ function hashModules(
  * Strongly connected components collapse cycles into a DAG, whose hashes can be
  * folded into every importer without walking shared dependencies again for each root.
  */
-function createTransitiveGraphCache(
-	graph: HashableModuleGraph,
-	compiledCss: Map<string, string> = new Map<string, string>(),
-): TransitiveGraphCache {
+function createTransitiveGraphCache(graph: HashableModuleGraph): TransitiveGraphCache {
 	const modules = new Map<string, HashableModuleInfo | null>();
 	const dependencies = new Map<string, string[]>();
 	const excludedModules = new Set<string>();
@@ -232,7 +233,7 @@ function createTransitiveGraphCache(
 	const ready = unresolvedDependencies.flatMap((count, index) => (count === 0 ? [index] : []));
 	for (const componentIndex of ready) {
 		const hasher = crypto.createHash('sha256');
-		hasher.update(hashModules(graph, components[componentIndex], compiledCss));
+		hasher.update(hashModules(graph, components[componentIndex]));
 		const dependencyHashes = [...componentDependencies[componentIndex]]
 			.map((dependencyIndex) => componentHashes.get(dependencyIndex)!)
 			.sort();
@@ -463,12 +464,6 @@ export function foldBundleOutputs(
  * render modules sit behind `content-data`-pruned bridges.
  */
 export function pluginIncremental(internals: BuildInternals, root: URL): VitePlugin {
-	// Compiled CSS captured during transform, keyed by module id. Preprocessor
-	// output (Sass, Less, etc.) includes resolved partials and additionalData,
-	// so hashing it instead of the raw source detects changes in transitive
-	// preprocessor dependencies that are invisible to the Vite module graph.
-	const compiledCss = new Map<string, string>();
-
 	return {
 		name: '@astro/plugin-incremental',
 		applyToEnvironment(environment) {
@@ -477,13 +472,22 @@ export function pluginIncremental(internals: BuildInternals, root: URL): VitePlu
 				environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client
 			);
 		},
-		transform(code, id) {
-			if (
-				this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender &&
-				CSS_LANGS_RE.test(id)
-			) {
-				compiledCss.set(id, code);
-			}
+		transform: {
+			filter: {
+				id: CSS_LANGS_RE,
+			},
+			handler(code, id) {
+				if (
+					this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender &&
+					CSS_LANGS_RE.test(id)
+				) {
+					return {
+						meta: {
+							[COMPILED_CSS_META_KEY]: code,
+						},
+					};
+				}
+			},
 		},
 		generateBundle() {
 			if (this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.client) {
@@ -491,7 +495,7 @@ export function pluginIncremental(internals: BuildInternals, root: URL): VitePlu
 				return;
 			}
 
-			const transitiveGraph = createTransitiveGraphCache(this, compiledCss);
+			const transitiveGraph = createTransitiveGraphCache(this);
 			const hashes = new Map<string, string>();
 			const serverIslandComponents = new Set<string>();
 			for (const id of this.getModuleIds()) {
