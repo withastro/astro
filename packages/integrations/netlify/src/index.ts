@@ -4,7 +4,9 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { emptyDir } from '@astrojs/internal-helpers/fs';
 import { createRedirectsFromAstroRoutes, printAsRedirects } from '@astrojs/underscore-redirects';
+import type { Config as EdgeFunctionConfig } from '@netlify/edge-functions';
 import type { Config as FunctionConfig } from '@netlify/functions';
+import type { Config as ServerConfig } from '@netlify/server';
 import type { FunctionContext, ServerContext } from '@netlify/types';
 import netlifyVitePlugin, { type NetlifyPluginOptions } from '@netlify/vite-plugin';
 import type {
@@ -338,26 +340,18 @@ export type NetlifyFunctionOptions = { type: 'functions' } & DistributivePick<
 	'excludedPath' | 'memory' | 'rateLimit' | 'region' | 'vcpu'
 >;
 
-export interface NetlifyEdgeMiddlewareOptions {
-	type: 'edge';
-	/** URL paths the middleware doesn't run on, besides the ones the adapter always excludes. */
-	excludedPath?: `/${string}` | `/${string}`[];
-	/** What happens when the middleware throws: `'fail'` (default), `'bypass'`, or a path to rewrite to. */
-	onError?: 'fail' | 'bypass' | `/${string}`;
-	rateLimit?: FunctionConfig['rateLimit'];
-}
+export type NetlifyEdgeMiddlewareOptions = { type: 'edge' } & Pick<
+	EdgeFunctionConfig,
+	'onError' | 'rateLimit'
+> & {
+		/** URL paths the middleware doesn't run on, besides the ones the adapter always excludes. */
+		excludedPath?: EdgeFunctionConfig['excludedPath'];
+	};
 
-export interface NetlifyServerOptions {
-	type: 'server';
-	/** URL paths the server doesn't handle, using the same syntax as function paths. */
-	excludedPath?: string | string[];
-	/** Airport code of the region the server runs in. Netlify defaults to `'cmh'`. */
-	region?: 'cmh' | 'fra';
-	/** How many instances the server runs. Netlify defaults to `min: 0` and the plan's highest `max`. */
-	scale?: { min?: number; max?: number };
-	/** Size of the instances the server runs on. Netlify defaults to `'small'`. */
-	size?: 'small' | 'medium' | 'large';
-}
+export type NetlifyServerOptions = { type: 'server' } & Pick<
+	ServerConfig,
+	'excludedPath' | 'region' | 'scale' | 'size'
+>;
 
 export default function netlifyIntegration(
 	integrationConfig?: NetlifyIntegrationConfig,

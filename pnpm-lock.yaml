@@ -5929,9 +5929,15 @@ importers:
       '@netlify/blobs':
         specifier: ^11.1.13
         version: 11.1.13(supports-color@10.2.2)
+      '@netlify/edge-functions':
+        specifier: ^5.0.0
+        version: 5.0.0
       '@netlify/functions':
         specifier: ^7.0.0
         version: 7.0.0
+      '@netlify/server':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@netlify/types':
         specifier: ^4.0.0
         version: 4.0.0
@@ -10599,6 +10605,10 @@ packages:
     resolution: {integrity: sha512-OGPI1E8hjKcmXejKvzf/t7KQAcZjS1YqNujL9sohLC3iD2kWu8I0p0Athgk4lGjvner4BWegqBfuYLaPL5RveQ==}
     engines: {node: '>=22.12.0'}
 
+  '@netlify/edge-functions@5.0.0':
+    resolution: {integrity: sha512-Wy+Au3f8lCA3z9GmTmJAKOLwgyw4uMzLAO2dt4JQ2MkIJwR0LZEGMUfePmS1FYicGk8SFqNRLT0n6gKXpBj3+A==}
+    engines: {node: '>=22.12.0'}
+
   '@netlify/functions-dev@2.0.21':
     resolution: {integrity: sha512-c2NBtf2wZoQBWRsIyDZKjqtyiJv3KgBUp5UipK2ldzAAhzQXt8gfwuHUa3YQjZreMeNdpvwirb71YHgY2cWZ5Q==}
     engines: {node: '>=22.12.0'}
@@ -10653,6 +10663,10 @@ packages:
 
   '@netlify/server-dev@0.1.10':
     resolution: {integrity: sha512-YLy/fAEcpyDL+QF7NxGI8QKVg1dYAL5H85qpv76ngyGhZlO1Hy3juwlujQdGMIjwKizVQg2bg6egNEfIl1BrgQ==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/server@0.2.0':
+    resolution: {integrity: sha512-3HEh1bpe6ysiqFkbJYSqCawunUmxC1aKAMpxrDE4veSwstQc02sO+zxU++5q5DlgYzTbQLXNfQwx7ngwbfWZOg==}
     engines: {node: '>=22.12.0'}
 
   '@netlify/serverless-functions-api@2.24.0':
@@ -20483,6 +20497,10 @@ snapshots:
     dependencies:
       '@netlify/types': 3.3.1
 
+  '@netlify/edge-functions@5.0.0':
+    dependencies:
+      '@netlify/types': 4.0.0
+
   '@netlify/functions-dev@2.0.21(bare-buffer@3.7.3)(supports-color@10.2.2)':
     dependencies:
       '@netlify/blobs': 11.1.12(supports-color@10.2.2)
@@ -20576,6 +20594,14 @@ snapshots:
       '@netlify/dev-utils': 6.1.1
       '@netlify/serverless-functions-api': 2.24.0
       get-port: 7.2.0
+
+  '@netlify/server@0.2.0':
+    dependencies:
+      '@netlify/types': 4.0.0
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@netlify/serverless-functions-api@2.24.0':
     dependencies:
