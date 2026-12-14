@@ -111,6 +111,9 @@ export class StaticPaths {
 			metadata: metadata && {
 				staticImages: metadata.staticImages,
 				referencedImages: metadata.referencedImages,
+				...(metadata.contentEntryKeys.length > 0
+					? { contentEntryKeys: metadata.contentEntryKeys }
+					: {}),
 			},
 		};
 	}
