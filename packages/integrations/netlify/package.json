@@ -42,11 +42,11 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/underscore-redirects": "workspace:^",
-    "@netlify/blobs": "^11.1.12",
+    "@netlify/blobs": "^11.1.13",
     "@netlify/functions": "^6.2.0",
-    "@netlify/vite-plugin": "^3.1.0",
+    "@netlify/vite-plugin": "^3.2.0",
     "@vercel/nft": "^1.11.22",
-    "rolldown": "~1.4.0",
+    "rolldown": "~1.5.0",
     "tinyglobby": "^0.2.17",
     "vite": "^8.4.2"
   },
