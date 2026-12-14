@@ -610,9 +610,6 @@ export default function netlifyIntegration(
 			},
 			json: (input) => Response.json(input),
 			log: console.info,
-			next: () => {
-				throw new Error('`context.next` is not implemented for serverless functions');
-			},
 			get params(): never {
 				throw new Error("context.params don't contain any usable content in Astro.");
 			},
