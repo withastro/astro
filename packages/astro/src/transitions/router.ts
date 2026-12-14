@@ -182,23 +182,30 @@ function runScripts() {
 	// This is not true for inline module scripts, which are deferred but still executed in order.
 	// inline module scripts cannot be awaited for with onload.
 	// Thus to be able to wait for the execution of all scripts, we make sure that the last inline module script
-	// is always followed by an external module script
+	// is always followed by an external module script.
+	// That script is this module's own URL: it is already in the module map, so it is neither fetched nor run
+	// again, and a Content-Security-Policy that allowed the router by source allows it, where a data: URL is
+	// often blocked. When the router is inlined into the page, import.meta.url is the page, so use data: there.
 	for (const script of document.getElementsByTagName('script')) {
 		script.dataset.astroExec === undefined &&
 			script.getAttribute('type') === 'module' &&
 			(needsWaitForInlineModuleScript = script.getAttribute('src') === null);
 	}
-	needsWaitForInlineModuleScript &&
-		document.body.insertAdjacentHTML(
-			'beforeend',
-			`<script type="module" src="data:application/javascript,"/>`,
-		);
+	if (needsWaitForInlineModuleScript) {
+		const src = /\.[cm]?js$/.test(new URL(import.meta.url).pathname)
+			? import.meta.url
+			: 'data:application/javascript,';
+		document.body.insertAdjacentHTML('beforeend', `<script type="module" src="${src}"></script>`);
+	}
 
 	for (const script of document.getElementsByTagName('script')) {
 		if (script.dataset.astroExec === '') continue;
 		const type = script.getAttribute('type');
 		if (type && type !== 'module' && type !== 'text/javascript') continue;
 		const newScript = document.createElement('script');
+		// Scripts created by the DOM run as soon as they are ready. Module scripts on a loaded page run in
+		// document order, so keep that order; otherwise the external script above can load first.
+		if (type === 'module') newScript.async = false;
 		newScript.innerHTML = script.innerHTML;
 		for (const attr of script.attributes) {
 			if (attr.name === 'src') {
