@@ -5,7 +5,7 @@ import { useId } from 'preact/hooks';
 import { renderToString } from 'preact-render-to-string';
 import { withIslandMask } from '../../dist/island-mask.js';
 
-function UseId() {
+function UseId(_props: Record<string, never>) {
 	const first = useId();
 	const second = useId();
 	return h('p', { 'data-first': first, 'data-second': second });
