@@ -741,12 +741,19 @@ if (inBrowser) {
 				}
 			});
 		} else {
-			// Without the Navigation API, `popstate` is the only signal that an entry was left.
-			// A `pushState()` by another script fires nothing, so the position of the router entry it
-			// leaves is not recorded and Back restores the one saved in its `history.state`.
+			// Without the Navigation API, `popstate` is the only event fired when an entry is left.
+			// A `pushState()` by another script fires nothing, so the first scroll after it is the
+			// earliest sign that the router's entry was left. `lastScrollPosition` still holds the
+			// position seen on that entry. The router's own `pushState()` advances
+			// `currentHistoryIndex` with the new entry, so it never matches here. See #19069.
 			addEventListener(
 				'scroll',
 				() => {
+					if (onRouterEntry && history.state?.index !== currentHistoryIndex) {
+						scrollPositions.set(currentHistoryIndex, lastScrollPosition);
+						onRouterEntry = false;
+						return;
+					}
 					lastScrollPosition = { scrollX, scrollY };
 				},
 				{ passive: true },
