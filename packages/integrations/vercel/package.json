@@ -40,10 +40,10 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/functions": "^3.12.2",
+    "@vercel/functions": "^3.13.0",
     "@vercel/nft": "^1.11.22",
-    "@vercel/routing-utils": "^6.6.1",
-    "rolldown": "~1.4.0",
+    "@vercel/routing-utils": "^6.6.2",
+    "rolldown": "~1.5.0",
     "tinyglobby": "^0.2.17"
   },
   "peerDependencies": {

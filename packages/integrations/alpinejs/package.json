@@ -37,7 +37,7 @@
     "alpinejs": "^3.0.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
     "vite": "^8.4.2"

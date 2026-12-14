@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "astro": "^7.5.1",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "sharp": "^0.35.0"
   },
   "engines": {
