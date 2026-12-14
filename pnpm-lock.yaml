@@ -690,7 +690,7 @@ importers:
         version: 1.1.0
       unstorage:
         specifier: ^1.17.6
-        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)(@vercel/functions@3.13.0)
+        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)
       verkit:
         specifier: ^0.5.0
         version: 0.5.0
@@ -6703,8 +6703,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1(react@19.3.1)(svelte@5.60.2)(vue@3.5.47)
       '@vercel/functions':
-        specifier: ^3.13.0
-        version: 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
+        specifier: ^4.0.0
+        version: 4.0.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
       '@vercel/nft':
         specifier: ^1.11.22
         version: 1.11.22(supports-color@10.2.2)
@@ -12127,16 +12127,16 @@ packages:
       vue-router:
         optional: true
 
-  '@vercel/cli-config@0.5.0':
-    resolution: {integrity: sha512-ERn+yBAmw/SpMRZnA1CAIUxG2RfA+KbQqLtN41AltXxZSyTDVHfXoZprmXrCVIEQmYdWOQ7grmfyESTAS+K7yA==}
+  '@vercel/cli-config@0.5.1':
+    resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
 
-  '@vercel/cli-exec@1.1.0':
-    resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
-    engines: {node: '>= 18'}
+  '@vercel/cli-exec@2.0.0':
+    resolution: {integrity: sha512-qB5O22IFMCOV5AC783P0SSIzn6+MNM8WJYkxDZP8TkAtn/sH03aJovyhRHMPk578kD8A/3RTJmCG4iSyB3JrPg==}
+    engines: {node: '>= 22'}
 
-  '@vercel/functions@3.13.0':
-    resolution: {integrity: sha512-Hp0vWFhFGyOPQxtbXFeFIaE1YfY3VBgUD8M5rANGlNF6+E1JuED3nzir56mSWccyTbI8xXOSkp78WTHd3Ds3gg==}
-    engines: {node: '>= 20'}
+  '@vercel/functions@4.0.0':
+    resolution: {integrity: sha512-83eeOMVx2yL9fPUzQljXuqYsU+tOwbfbyhFk1CsYL2Uq7L/oDgUz9IuHsrQtOoin+rkxdF4kSwkZaISPR8BQkg==}
+    engines: {node: '>= 22'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
       ws: '>=8'
@@ -12156,9 +12156,9 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@vercel/oidc@5.1.0':
-    resolution: {integrity: sha512-u7jSyOM33gBbBtkEqJ5zt3Nwgzb9g1tupcHiWCYO4D9UugJKS/H6y2xnZoeWJAS5kWMXy6cwOJlfi0bvTgwLtA==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc@6.0.0':
+    resolution: {integrity: sha512-xO3ya5a7JiX5YxKbt36U1l5tEEvAEqTLjz6xwpugo17EBEU3lStln3BUG1+RYVIbGWgpS96nGLM+XGdAfcnDLw==}
+    engines: {node: '>= 22'}
 
   '@vercel/routing-utils@6.6.2':
     resolution: {integrity: sha512-1oc/cxtSf8v/LXxvHhdMGCqSXSBLhkyCxd2fXNoGYJ/nk9VRtyQvfFkREYdUU+C4Dyi5rgcx6+Kznv6ooGndZg==}
@@ -21847,18 +21847,18 @@ snapshots:
       svelte: 5.60.2(@typescript-eslint/types@8.75.0)
       vue: 3.5.47(typescript@6.0.3)
 
-  '@vercel/cli-config@0.5.0':
+  '@vercel/cli-config@0.5.1':
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
 
-  '@vercel/cli-exec@1.1.0':
+  '@vercel/cli-exec@2.0.0':
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.13.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)':
+  '@vercel/functions@4.0.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)':
     dependencies:
-      '@vercel/oidc': 5.1.0
+      '@vercel/oidc': 6.0.0
     optionalDependencies:
       '@aws-sdk/credential-provider-web-identity': 3.972.92
       ws: 8.23.1
@@ -21901,10 +21901,10 @@ snapshots:
       - rollup
       - supports-color
 
-  '@vercel/oidc@5.1.0':
+  '@vercel/oidc@6.0.0':
     dependencies:
-      '@vercel/cli-config': 0.5.0
-      '@vercel/cli-exec': 1.1.0
+      '@vercel/cli-config': 0.5.1
+      '@vercel/cli-exec': 2.0.0
 
   '@vercel/routing-utils@6.6.2':
     dependencies:
@@ -24514,7 +24514,7 @@ snapshots:
       sharp: 0.35.5(@types/node@22.20.7)
       srvx: 1.0.8
     optionalDependencies:
-      unstorage: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)(@vercel/functions@3.13.0)
+      unstorage: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)
     transitivePeerDependencies:
       - '@types/node'
 
@@ -27867,7 +27867,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)(@vercel/functions@3.13.0):
+  unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -27880,7 +27880,6 @@ snapshots:
     optionalDependencies:
       '@azure/identity': 4.14.1(supports-color@10.2.2)
       '@netlify/blobs': 11.1.13(supports-color@10.2.2)
-      '@vercel/functions': 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
