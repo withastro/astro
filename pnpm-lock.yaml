@@ -5930,8 +5930,8 @@ importers:
         specifier: ^11.1.13
         version: 11.1.13(supports-color@10.2.2)
       '@netlify/functions':
-        specifier: ^6.2.0
-        version: 6.2.0
+        specifier: ^7.0.0
+        version: 7.0.0
       '@netlify/vite-plugin':
         specifier: ^3.2.0
         version: 3.2.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)
@@ -10550,6 +10550,10 @@ packages:
     resolution: {integrity: sha512-465pszTiI4m5b+K92Akg3F2Bh59FQWWV5jPEOwDdwcWdsCRwWkYlzhFD5kJc9mFGj8snaQ0SShFEK+BVJxM3bw==}
     engines: {node: '>=22.12.0'}
 
+  '@netlify/cache@4.2.3':
+    resolution: {integrity: sha512-Eq7bvmzKSziajdxx5p33PgV/Kcj5ggSjagWthttjMBd/Uyn5exCuR6ZNhuRy9yG09rv3fo29K5O9DNQS9Vs/2A==}
+    engines: {node: '>=22.12.0'}
+
   '@netlify/config@25.7.0':
     resolution: {integrity: sha512-I37jzaTzqo+9pL9ys97q2m8B5icPodipPYrlBm7Maa1mlMZsmgYE3gkbCqI3yunJEhtj6n4EdluSGFWlMWXUvQ==}
     engines: {node: '>=22.12.0'}
@@ -10594,8 +10598,8 @@ packages:
     resolution: {integrity: sha512-JTBCeefjypHueU+wlemiXSA69ZIaYw3dPOqOSDxLEZ7F0Pu3vZM+21GeIvJwjwbHMPKzzCpepmFSVK5YJ9AMDg==}
     engines: {node: '>=22.12.0'}
 
-  '@netlify/functions@6.2.0':
-    resolution: {integrity: sha512-aKbKyplGEHyXaemjXK/wFtomwduWfgXw5Ai4L0DL8muxMgFe0SP9McKO+cXSntoOosR6P7a7tnKG7piWYK9Cpg==}
+  '@netlify/functions@7.0.0':
+    resolution: {integrity: sha512-TcpE0urAcxrIhsgjav6nU/VN6cxrYDoCB/Etwi5HL9UDIQ3NTiaSRdsavxJn/N/CY+/dmqpPKQhFtTxB0S2y2g==}
     engines: {node: '>=22.12.0'}
 
   '@netlify/headers-parser@10.1.1':
@@ -10656,6 +10660,10 @@ packages:
 
   '@netlify/types@3.3.1':
     resolution: {integrity: sha512-LwPy3VpwMTETniJEgLr67yP8Rt8eORZaQ/NwVXhOOkv9q1F2SANSoJbfkhEmyLpwQ/aoPTAi0bULBDlFHXwEQA==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/types@4.0.0':
+    resolution: {integrity: sha512-3bGJwWDkGCoPCO1n2o6cwVc9v6YDBXF+2u3VFyWjuWz3oayheeLvWCWjHcq+pURm3QoXwyv7crYO6veRbCPdQw==}
     engines: {node: '>=22.12.0'}
 
   '@netlify/vite-plugin@3.2.0':
@@ -20353,6 +20361,10 @@ snapshots:
     dependencies:
       '@netlify/runtime-utils': 3.1.0
 
+  '@netlify/cache@4.2.3':
+    dependencies:
+      '@netlify/runtime-utils': 3.1.0
+
   '@netlify/config@25.7.0':
     dependencies:
       '@netlify/api': 15.1.6
@@ -20498,10 +20510,10 @@ snapshots:
       '@netlify/cache': 4.2.2
       '@netlify/types': 3.3.1
 
-  '@netlify/functions@6.2.0':
+  '@netlify/functions@7.0.0':
     dependencies:
-      '@netlify/cache': 4.2.2
-      '@netlify/types': 3.3.1
+      '@netlify/cache': 4.2.3
+      '@netlify/types': 4.0.0
 
   '@netlify/headers-parser@10.1.1':
     dependencies:
@@ -20574,6 +20586,8 @@ snapshots:
   '@netlify/types@2.8.0': {}
 
   '@netlify/types@3.3.1': {}
+
+  '@netlify/types@4.0.0': {}
 
   '@netlify/vite-plugin@3.2.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)':
     dependencies:

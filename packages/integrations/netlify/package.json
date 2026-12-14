@@ -43,7 +43,7 @@
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/underscore-redirects": "workspace:^",
     "@netlify/blobs": "^11.1.13",
-    "@netlify/functions": "^6.2.0",
+    "@netlify/functions": "^7.0.0",
     "@netlify/vite-plugin": "^3.2.0",
     "@vercel/nft": "^1.11.22",
     "rolldown": "~1.5.0",
