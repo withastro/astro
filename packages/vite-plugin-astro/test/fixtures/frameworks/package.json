@@ -17,7 +17,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.1",
-    "preact": "^11.3.0",
+    "preact": "^11.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "solid-js": "^2.0.5",
