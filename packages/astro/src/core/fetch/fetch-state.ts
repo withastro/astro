@@ -56,6 +56,9 @@ import { getServerIslands } from '../server-islands/mappings.js';
 
 const slotValuesSymbol = Symbol('astro.slotValues');
 
+/** Captures the body of each `<script>` element in an HTML string. */
+const INLINE_SCRIPT_RE = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
+
 type AstroSlotValues = {
 	[slotValuesSymbol]: Record<string, any> | null;
 };
@@ -467,6 +470,15 @@ export class FetchState implements AstroFetchState {
 			for (const script of scripts) {
 				if (!isInlineCspHeadContent(script)) continue;
 				extraScriptHashes.push(await generateCspDigest(script.children, cspAlgorithm));
+			}
+			// Renderer hydration scripts (e.g. Solid's `_$HY` bootstrap) are inlined into the body, but
+			// with streaming the CSP header is sent before the body renders, so hash them up front.
+			for (const renderer of renderers) {
+				const hydrationScript = renderer.ssr.renderHydrationScript?.();
+				if (!hydrationScript) continue;
+				for (const [, content] of hydrationScript.matchAll(INLINE_SCRIPT_RE)) {
+					if (content) extraScriptHashes.push(await generateCspDigest(content, cspAlgorithm));
+				}
 			}
 		}
 
