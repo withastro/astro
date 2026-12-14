@@ -24,6 +24,45 @@ describe('CSP', () => {
 		assert.ok(meta.attr('content')!.includes(`'${styleDigest}'`));
 	});
 
+	it('should not include other pages inline style hashes in style-src', async () => {
+		fixture = await loadFixture({
+			root: './fixtures/csp/',
+			outDir: './dist/csp-inline-per-page/',
+			build: {
+				inlineStylesheets: 'always',
+			},
+		});
+		await fixture.build();
+
+		const indexHtml = await fixture.readFile('/index.html');
+		const $index = cheerio.load(indexHtml);
+		const indexStyleDigest = await generateCspDigest($index('style').text(), 'SHA-256');
+		const indexCsp = $index('meta[http-equiv="Content-Security-Policy"]').attr('content')!;
+
+		const inlineHtml = await fixture.readFile('/inline/index.html');
+		const $inline = cheerio.load(inlineHtml);
+		const inlineStyleDigest = await generateCspDigest($inline('style').text(), 'SHA-256');
+		const inlineCsp = $inline('meta[http-equiv="Content-Security-Policy"]').attr('content')!;
+
+		assert.notEqual(indexStyleDigest, inlineStyleDigest);
+		assert.ok(
+			indexCsp.includes(`'${indexStyleDigest}'`),
+			'/index.html includes its own style hash',
+		);
+		assert.ok(
+			!indexCsp.includes(`'${inlineStyleDigest}'`),
+			'/index.html should not include /inline/index.html style hash',
+		);
+		assert.ok(
+			inlineCsp.includes(`'${inlineStyleDigest}'`),
+			'/inline/index.html includes its own style hash',
+		);
+		assert.ok(
+			!inlineCsp.includes(`'${indexStyleDigest}'`),
+			'/inline/index.html should not include /index.html style hash',
+		);
+	});
+
 	it('should generate hashes and directives for fonts', async () => {
 		fixture = await loadFixture({
 			root: './fixtures/csp-fonts/',
