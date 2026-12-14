@@ -1,5 +1,13 @@
 # @astrojs/preact-renderer
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [[`5219908`](https://github.com/withastro/astro/commit/5219908e0f09d31097b98c5952d5b341fe091709), [`cf2f22c`](https://github.com/withastro/astro/commit/cf2f22cb764aba6e9b0ee0156cb0c5ee84b4e20f), [`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`169c2fa`](https://github.com/withastro/astro/commit/169c2fad35545fa9b78b25cc2e4841c0a797b2fb), [`46ac10f`](https://github.com/withastro/astro/commit/46ac10f52e6665e3b9fb9319cc4a96c33b5e2172), [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/runtime@0.1.4
+  - @astrojs/internal-helpers@0.14.0
+
 ## 0.1.4
 
 ### Patch Changes

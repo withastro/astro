@@ -1,6 +1,6 @@
 {
   "name": "astro",
-  "version": "7.4.14",
+  "version": "7.5.0",
   "description": "Astro is a modern site builder with web best practices, performance, and DX front-of-mind.",
   "type": "module",
   "author": "withastro",
@@ -68,6 +68,7 @@
     "./content/fields": "./dist/content/fields.js",
     "./content/runtime": "./dist/content/runtime.js",
     "./content/runtime-assets": "./dist/content/runtime-assets.js",
+    "./content/storage-driver-tests": "./dist/content/storage-driver-tests.js",
     "./debug": "./components/Debug.astro",
     "./package.json": "./package.json",
     "./zod": "./dist/zod.js",
@@ -125,7 +126,7 @@
     "test:integration": "astro-scripts test \"test/*.test.ts\" --parallel --strip-types"
   },
   "dependencies": {
-    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/compiler-rs": "^0.6.0",
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/markdown-satteri": "workspace:^",
     "@astrojs/runtime": "workspace:^",
@@ -280,6 +281,7 @@
       "./content/fields": "./dist/content/fields.js",
       "./content/runtime": "./dist/content/runtime.js",
       "./content/runtime-assets": "./dist/content/runtime-assets.js",
+      "./content/storage-driver-tests": "./dist/content/storage-driver-tests.js",
       "./debug": "./components/Debug.astro",
       "./package.json": "./package.json",
       "./zod": "./dist/zod.js",

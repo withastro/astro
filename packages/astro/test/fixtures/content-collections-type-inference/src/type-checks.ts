@@ -120,3 +120,30 @@ const _unknownReference = referenceField('nope', 'an-id');
 const _unknownIsNever: IsNever<typeof _unknownReference> = true;
 const _knownReference = referenceField('legacy', 'an-id');
 const _knownIsNotNever: IsNever<typeof _knownReference> = false;
+
+// ============================================================================
+// Case 4: getCollection() with a query object
+// ============================================================================
+
+async function _queryChecks() {
+	const withoutContent = await getCollection({ name: 'legacy', content: false });
+	const _title: string = withoutContent[0].data.title;
+	// @ts-expect-error - entries read with `content: false` have no `body`
+	withoutContent[0].body;
+
+	const filtered = await getCollection({
+		name: 'legacy',
+		filter: (entry) => entry.data.legacyField,
+	});
+	const _body: string | undefined = filtered[0].body;
+
+	const narrowed = await getCollection({
+		name: 'legacy',
+		content: false,
+		filter: (entry): entry is typeof entry & { id: 'first' } => entry.id === 'first',
+	});
+	const _id: 'first' = narrowed[0].id;
+
+	// @ts-expect-error - read options are only accepted in the query object
+	await getCollection('legacy', undefined, { content: false });
+}

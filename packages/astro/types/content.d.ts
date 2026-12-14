@@ -133,6 +133,22 @@ declare module 'astro:content' {
 			}
 		: never;
 
+	/** A collection entry read with `{ content: false }`, without `body` and `rendered`. */
+	export type CollectionEntryWithoutContent<C extends CollectionKey> = Omit<
+		CollectionEntry<C>,
+		'body' | 'rendered'
+	>;
+
+	export interface ContentProject {}
+
+	/** Requires `experimental.collectionStorageDrivers`. */
+	export type ReadEntryOptions = ContentProject extends { collectionStorageDrivers: true }
+		? {
+				/** When `false`, entries are returned without `body` and `rendered`, and can't be passed to `render()`. */
+				content?: boolean;
+			}
+		: { content?: never };
+
 	export type ReferenceDataEntry<
 		C extends CollectionKey,
 		E extends string = string,
@@ -143,6 +159,35 @@ declare module 'astro:content' {
 		id: string;
 	};
 
+	export function getCollection<
+		C extends CollectionKey,
+		E extends CollectionEntryWithoutContent<C>,
+	>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter: (entry: CollectionEntryWithoutContent<C>) => entry is E;
+			content: false;
+		},
+	): Promise<E[]>;
+	export function getCollection<C extends CollectionKey>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter?: (entry: CollectionEntryWithoutContent<C>) => unknown;
+			content: false;
+		},
+	): Promise<CollectionEntryWithoutContent<C>[]>;
+	export function getCollection<C extends CollectionKey, E extends CollectionEntry<C>>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter: (entry: CollectionEntry<C>) => entry is E;
+		},
+	): Promise<E[]>;
+	export function getCollection<C extends CollectionKey>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter?: (entry: CollectionEntry<C>) => unknown;
+		},
+	): Promise<CollectionEntry<C>[]>;
 	export function getCollection<C extends CollectionKey, E extends CollectionEntry<C>>(
 		collection: C,
 		filter?: (entry: CollectionEntry<C>) => entry is E,
@@ -154,16 +199,78 @@ declare module 'astro:content' {
 
 	export function getEntry<C extends CollectionKey, E extends string = string>(
 		entry: ReferenceDataEntry<C, E>,
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C> | undefined>;
+	export function getEntry<C extends CollectionKey, E extends string = string>(
+		collection: C,
+		id: E,
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C> | undefined>;
+	export function getEntry<C extends CollectionKey, E extends string = string>(
+		entry: ReferenceDataEntry<C, E>,
+		options?: ReadEntryOptions,
 	): Promise<CollectionEntry<C>>;
 	export function getEntry<C extends CollectionKey, E extends string = string>(
 		collection: C,
 		id: E,
+		options?: ReadEntryOptions,
 	): Promise<CollectionEntry<C> | undefined>;
 
 	/** Resolve an array of entry references from the same collection */
 	export function getEntries<C extends CollectionKey>(
 		entries: ReferenceDataEntry<C>[],
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C>[]>;
+	export function getEntries<C extends CollectionKey>(
+		entries: ReferenceDataEntry<C>[],
+		options?: ReadEntryOptions,
 	): Promise<CollectionEntry<C>[]>;
+
+	type InferDescriptors<T> = T extends { descriptors?: infer D extends object } ? D : {};
+	type LoaderDescriptors<T> = T extends { loader: infer L } ? InferDescriptors<L> : {};
+	// The config's descriptors override the loader's with the same key. The index signature lets
+	// code read a key on every collection, including those that don't set it.
+	type MergeDescriptors<T> = ([T] extends [never]
+		? unknown
+		: Omit<LoaderDescriptors<T>, keyof InferDescriptors<T>> & InferDescriptors<T>) & {
+		[key: string]: import('astro').JSONValue | undefined;
+	};
+	export type InferCollectionMetadata<
+		TConfig,
+		TType extends 'build-time' | 'live',
+	> = TConfig extends {
+		collections: infer TCollections;
+	}
+		? {
+				[C in keyof TCollections & string]: {
+					name: C;
+					type: TType;
+					loader: { name: string };
+					descriptors: MergeDescriptors<Extract<TCollections[C], { loader: unknown }>>;
+				};
+			}[keyof TCollections & string]
+		: never;
+
+	/**
+	 * Facts about a collection of the project, never its entries, with one variant for each
+	 * collection, and its exact `name` and `descriptors`. Pass `name` to `getCollection()` or
+	 * `getLiveCollection()`, depending on `type`. Code that runs outside the project, like
+	 * integrations and Markdown plugins, uses `AnyCollectionMetadata` from `astro` instead.
+	 */
+	export type CollectionMetadata = ContentProject extends { metadata: infer M }
+		? M
+		: import('astro').AnyCollectionMetadata;
+	/**
+	 * The metadata of the collections that have the descriptors `D`, and optionally the type `T`.
+	 * Use it in a type guard, to narrow the result of `getCollectionsMetadata()` with `filter()`.
+	 */
+	export type CollectionMetadataWith<
+		D extends import('astro').CollectionDescriptors,
+		T extends CollectionMetadata['type'] = CollectionMetadata['type'],
+	> = import('astro').ExtractCollectionMetadata<CollectionMetadata, D, T>;
+
+	/** Returns the metadata of every collection of the project, build-time then live, without loading entries. Requires `experimental.collectionMetadata`. */
+	export function getCollectionsMetadata(): Promise<CollectionMetadata[]>;
 
 	export function render<C extends CollectionKey>(entry: CollectionEntry<C>): Promise<RenderResult>;
 	export function render<C extends LiveCollectionKey>(

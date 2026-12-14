@@ -190,7 +190,8 @@ async function writeSkewProtectionConfig(config: AstroConfig) {
 		return; // Skip if not deploying to Netlify
 	}
 
-	const patterns = ['/_actions/.*', '/_server-islands/.*', '.*\\.(html)$'];
+	const serverIslandPrefix = `${config.base.replace(/\/$/, '')}${config.serverIslands.routePrefix}`;
+	const patterns = ['/_actions/.*', `${escapeRegex(serverIslandPrefix)}.*`, '.*\\.(html)$'];
 	if (!config.build.assetsPrefix) {
 		patterns.push(`/${config.build.assets}/.*`);
 	}

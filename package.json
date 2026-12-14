@@ -76,7 +76,7 @@
     "publint": "^0.3.25",
     "rolldown": "~1.4.0",
     "tinyglobby": "^0.2.17",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "valibot": "^1.6.0",

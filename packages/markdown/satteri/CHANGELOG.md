@@ -1,5 +1,21 @@
 # @astrojs/markdown-satteri
 
+## 0.5.0
+
+### Minor Changes
+
+- [#18633](https://github.com/withastro/astro/pull/18633) [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f) Thanks [@ematipico](https://github.com/ematipico)! - Adds the metadata of the content collection being rendered to the data of Markdown plugins. This requires enabling the experimental `collectionMetadata` flag in Astro.
+  
+  See the [experimental collection metadata docs](https://docs.astro.build/en/reference/experimental-flags/collection-metadata/) for more information.
+
+### Patch Changes
+
+- [#18880](https://github.com/withastro/astro/pull/18880) [`84925f5`](https://github.com/withastro/astro/commit/84925f5f45f82c72da1f31ef03c14e34620564e0) Thanks [@ajth-in](https://github.com/ajth-in)! - Fixes MDX hydration directives such as `client:load` failing when a component is used before its `import` statement
+
+- [#18805](https://github.com/withastro/astro/pull/18805) [`48cd88a`](https://github.com/withastro/astro/commit/48cd88a363460f6c9f77cc9929a23ddd9364ece5) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes text after a colon (e.g. `12:30`, `16:9`, `key:value`) disappearing when `features.directive` is enabled. Text directives that no plugin handles are now kept as plain text
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd)]:
+  - @astrojs/internal-helpers@0.14.0
+
 ## 0.4.10
 
 ### Patch Changes

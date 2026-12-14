@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/node",
   "description": "Deploy your site to a Node.js server",
-  "version": "11.1.15",
+  "version": "11.2.0",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -36,7 +36,7 @@
     "send": "^1.2.1"
   },
   "peerDependencies": {
-    "astro": "^7.2.1"
+    "astro": "^7.5.0"
   },
   "devDependencies": {
     "@fastify/middie": "^9.4.0",

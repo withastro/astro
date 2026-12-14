@@ -157,6 +157,7 @@ export default function astro(options: AstroPluginOptions = {}, cli?: AstroPlugi
 					}),
 					componentAssetsPlugin({
 						renderers,
+						getRoot: () => api.config.root,
 						getRenderConfig: () => ({
 							compressHTML: api.config.compressHTML,
 							site: api.config.site,
