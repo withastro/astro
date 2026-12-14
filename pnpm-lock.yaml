@@ -690,7 +690,7 @@ importers:
         version: 1.1.0
       unstorage:
         specifier: ^1.17.6
-        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.13.0)
+        version: 1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)(@vercel/functions@3.13.0)
       verkit:
         specifier: ^0.5.0
         version: 0.5.0
@@ -2399,8 +2399,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       hast-util-select:
-        specifier: ^6.0.5
-        version: 6.0.5
+        specifier: ^7.0.0
+        version: 7.0.0
       rehype-slug:
         specifier: ^6.0.0
         version: 6.0.0
@@ -10618,10 +10618,6 @@ packages:
     resolution: {integrity: sha512-E7XkEj/lv9HNf/MGDi+W54D2w+zZHq+uBSg9PTeIxwPAe4ArD9tW+r24P+NgdnQLfSz5NH5uhRJTpULoEFQL1A==}
     engines: {node: '>=22.12.0'}
 
-  '@netlify/otel@7.0.9':
-    resolution: {integrity: sha512-woLrznx8rRqrjQu2V2BvK9pf9JbPjIj+685/FI/CuZfjZ8aIwIVJhsLPUgVnlAWq5aSBh3J6GH+vA5RjSZjW/g==}
-    engines: {node: '>=22.12.0'}
-
   '@netlify/redirect-matcher@0.8.0':
     resolution: {integrity: sha512-NXutsxuP1dd4uqj7MiS0r0eYuRuAuIuzTo/2eGN9HCOG2iwekFAT2eAgBBdY2bPtpHGlog8H7EnoIzEp98GbDg==}
     engines: {node: '>=22.12.0'}
@@ -12444,11 +12440,6 @@ packages:
     peerDependencies:
       acorn: ^6.0.0 || ^7.0.0 || ^8.0.0
 
-  acorn@8.19.0:
-    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
-    engines: {node: '>=0.4.0'}
-    hasBin: true
-
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
     engines: {node: '>=0.4.0'}
@@ -12741,8 +12732,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  bcp-47-match@2.0.3:
-    resolution: {integrity: sha512-JtTezzbAibu8G0R9op9zb3vcWZd9JF6M0xOYGPn0fNCd7wOpRB1mU2mH9T8gaBGbAAyIIVgB2G7xG0GP98zMAQ==}
+  bcp-47-match@3.0.0:
+    resolution: {integrity: sha512-uwPxc1+D4ARZZXFRL5PDUv4QwUXVTXM58FarV9lL0I1iOmSBqWEaRyjxYHtDAb5ine+cOmX2WxqJAz1JRQ8yyQ==}
 
   better-ajv-errors@1.2.0:
     resolution: {integrity: sha512-UW+IsFycygIo7bclP9h5ugkNH8EjCSgqyFB/yQ4Hqqa1OEYDtb0uFIkYE0b6+CjkgJYVM5UKI/pJPxjYe9EZlA==}
@@ -14150,8 +14141,8 @@ packages:
   hast-util-raw@9.2.1:
     resolution: {integrity: sha512-8P0PLAr5C7xCRb+tkhUTV4v6OSNcnccKwjBkH/r19R5CkVCgTWlv4vmTkxFH1CVCA2UJOvOPQdBBMC3c6qnuOg==}
 
-  hast-util-select@6.0.5:
-    resolution: {integrity: sha512-ZNcxJY2vHcvXLL4Puy/EGP69IzL5XkWZyyri4UFA2fCCy1i3GIr426zXwnIcAvam8abQerGQML6m8F9F2A3e2g==}
+  hast-util-select@7.0.0:
+    resolution: {integrity: sha512-xhohcC8E9WFUjpqCT9JvaMK45nAzVIAPfpXpZXo2yez6Djx2hJVwVxPWWHbsd311M20Fd3sK+3pvf/qf9y2iYw==}
 
   hast-util-to-estree@3.1.3:
     resolution: {integrity: sha512-48+B/rJWAp0jamNbAAf9M7Uf//UVqAoMmgXhBdxTDJLGKY+LRnZ99qcG+Qjl5HfMpYNzS5v4EAwVEF34LeAj7w==}
@@ -20345,7 +20336,7 @@ snapshots:
   '@netlify/blobs@11.1.12(supports-color@10.2.2)':
     dependencies:
       '@netlify/dev-utils': 6.1.1
-      '@netlify/otel': 7.0.9(supports-color@10.2.2)
+      '@netlify/otel': 7.0.10(supports-color@10.2.2)
       '@netlify/runtime-utils': 3.1.0
     transitivePeerDependencies:
       - supports-color
@@ -20448,7 +20439,7 @@ snapshots:
   '@netlify/edge-bundler@16.2.0':
     dependencies:
       '@import-maps/resolve': 2.0.0
-      acorn: 8.19.0
+      acorn: 8.19.2
       ajv: 8.20.0
       ajv-errors: 3.0.0(ajv@8.20.0)
       better-ajv-errors: 1.2.0(ajv@8.20.0)
@@ -20540,16 +20531,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@netlify/otel@7.0.9(supports-color@10.2.2)':
-    dependencies:
-      '@opentelemetry/api': 1.9.1
-      '@opentelemetry/core': 2.12.0(@opentelemetry/api@1.9.1)
-      '@opentelemetry/instrumentation': 0.223.2(@opentelemetry/api@1.9.1)(supports-color@10.2.2)
-      '@opentelemetry/resources': 2.12.0(@opentelemetry/api@1.9.1)
-      '@opentelemetry/sdk-trace-node': 2.12.0(@opentelemetry/api@1.9.1)
-    transitivePeerDependencies:
-      - supports-color
-
   '@netlify/redirect-matcher@0.8.0': {}
 
   '@netlify/redirect-parser@16.1.1':
@@ -20569,7 +20550,7 @@ snapshots:
 
   '@netlify/runtime@5.0.17(supports-color@10.2.2)':
     dependencies:
-      '@netlify/blobs': 11.1.12(supports-color@10.2.2)
+      '@netlify/blobs': 11.1.13(supports-color@10.2.2)
       '@netlify/cache': 4.2.2
       '@netlify/runtime-utils': 3.1.0
       '@netlify/types': 3.3.1
@@ -20597,7 +20578,7 @@ snapshots:
   '@netlify/vite-plugin@3.2.0(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)':
     dependencies:
       '@netlify/dev': 5.2.5(@types/node@22.20.7)(bare-buffer@3.7.3)(supports-color@10.2.2)(unstorage@1.17.6)
-      '@netlify/dev-utils': 6.1.1
+      '@netlify/dev-utils': 6.1.2
       dedent: 1.7.2
       vite: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
@@ -21387,9 +21368,9 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
+  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.2)':
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
 
   '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.2)':
     dependencies:
@@ -21870,8 +21851,8 @@ snapshots:
     dependencies:
       '@mapbox/node-pre-gyp': 2.0.3(supports-color@10.2.2)
       '@rollup/pluginutils': 5.5.1
-      acorn: 8.19.0
-      acorn-import-attributes: 1.9.5(acorn@8.19.0)
+      acorn: 8.19.2
+      acorn-import-attributes: 1.9.5(acorn@8.19.2)
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
@@ -21889,8 +21870,8 @@ snapshots:
     dependencies:
       '@mapbox/node-pre-gyp': 2.0.3(supports-color@10.2.2)
       '@rollup/pluginutils': 5.5.1
-      acorn: 8.19.0
-      acorn-import-attributes: 1.9.5(acorn@8.19.0)
+      acorn: 8.19.2
+      acorn-import-attributes: 1.9.5(acorn@8.19.2)
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
@@ -22327,15 +22308,13 @@ snapshots:
       mime-types: 3.0.2
       negotiator: 1.1.0
 
-  acorn-import-attributes@1.9.5(acorn@8.19.0):
+  acorn-import-attributes@1.9.5(acorn@8.19.2):
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
 
   acorn-jsx@5.3.2(acorn@8.19.2):
     dependencies:
       acorn: 8.19.2
-
-  acorn@8.19.0: {}
 
   acorn@8.19.2: {}
 
@@ -22639,7 +22618,7 @@ snapshots:
 
   baseline-browser-mapping@2.11.40: {}
 
-  bcp-47-match@2.0.3: {}
+  bcp-47-match@3.0.0: {}
 
   better-ajv-errors@1.2.0(ajv@8.20.0):
     dependencies:
@@ -24245,11 +24224,11 @@ snapshots:
       web-namespaces: 2.0.1
       zwitch: 2.0.4
 
-  hast-util-select@6.0.5:
+  hast-util-select@7.0.0:
     dependencies:
       '@types/hast': 3.0.5
       '@types/unist': 3.0.3
-      bcp-47-match: 2.0.3
+      bcp-47-match: 3.0.0
       comma-separated-tokens: 2.0.3
       css-selector-parser: 3.3.0
       devlop: 1.1.0
@@ -24257,7 +24236,7 @@ snapshots:
       hast-util-has-property: 3.0.0
       hast-util-to-string: 3.0.1
       hast-util-whitespace: 3.0.0
-      nth-check: 2.1.1
+      nth-check: 3.0.1
       property-information: 7.2.0
       space-separated-tokens: 2.0.2
       unist-util-visit: 5.2.0
@@ -27471,9 +27450,9 @@ snapshots:
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
-      '@sveltejs/acorn-typescript': 1.0.13(acorn@8.19.0)
+      '@sveltejs/acorn-typescript': 1.0.13(acorn@8.19.2)
       '@types/estree': 1.0.11
-      acorn: 8.19.0
+      acorn: 8.19.2
       aria-query: 5.3.1
       axobject-query: 4.1.0
       clsx: 2.1.1
@@ -27872,21 +27851,6 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.12)(@vercel/functions@3.13.0):
-    dependencies:
-      anymatch: 3.1.3
-      chokidar: 5.0.0
-      destr: 2.0.5
-      h3: 1.15.11
-      lru-cache: 11.5.3
-      node-fetch-native: 1.6.7
-      ofetch: 1.5.1
-      ufo: 1.6.4
-    optionalDependencies:
-      '@azure/identity': 4.14.1(supports-color@10.2.2)
-      '@netlify/blobs': 11.1.12(supports-color@10.2.2)
-      '@vercel/functions': 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
-
   unstorage@1.17.6(@azure/identity@4.14.1)(@netlify/blobs@11.1.13)(@vercel/functions@3.13.0):
     dependencies:
       anymatch: 3.1.3
@@ -27901,7 +27865,6 @@ snapshots:
       '@azure/identity': 4.14.1(supports-color@10.2.2)
       '@netlify/blobs': 11.1.13(supports-color@10.2.2)
       '@vercel/functions': 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.1)
-    optional: true
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
