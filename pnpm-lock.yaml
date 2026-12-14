@@ -7402,8 +7402,8 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
       vscode-languageclient:
-        specifier: ^11.0.1
-        version: 11.0.1
+        specifier: ^12.0.0
+        version: 12.0.0
       vscode-tmgrammar-test:
         specifier: ^0.1.3
         version: 0.1.3
@@ -17436,6 +17436,10 @@ packages:
 
   vscode-languageclient@11.0.1:
     resolution: {integrity: sha512-I/1dN1AVaJfos7d7RJ0uPrK+ikUuOc7a/8uT6MdHjd/mkyXYq7Sw3csgGQpU/cZWPwcl3NsMlbKfHZV+rIRkFw==}
+    engines: {vscode: ^1.91.0}
+
+  vscode-languageclient@12.0.0:
+    resolution: {integrity: sha512-lDxVFl/sr++Mf/v9oY9Kh9Ihh+241zkVijtjJ1Q9w4QSeOkjojKO3Teg5bNPWHZU1zXbaI9/OTcajYjDZUWPEA==}
     engines: {vscode: ^1.91.0}
 
   vscode-languageserver-protocol@3.17.5:
@@ -28118,6 +28122,13 @@ snapshots:
       minimatch: 10.2.6
       semver: 7.8.6
       vscode-languageserver-protocol: 3.18.6
+      vscode-languageserver-textdocument: 1.0.16
+
+  vscode-languageclient@12.0.0:
+    dependencies:
+      minimatch: 11.0.9
+      semver: 7.8.6
+      vscode-languageserver-protocol: 3.18.7
       vscode-languageserver-textdocument: 1.0.16
 
   vscode-languageserver-protocol@3.17.5:
