@@ -6,6 +6,7 @@ declare global {
 		preloads: string[];
 		restoredScrollY?: number;
 		initialScrollRestoration?: ScrollRestoration;
+		cspViolations?: string[];
 		clientSideRouterForTestsParkedHere?: (
 			url: string,
 			options?: { history?: 'auto' | 'replace' | 'push' },
@@ -2137,6 +2138,45 @@ test.describe('View Transitions', () => {
 		await page.click('#click-inline-module');
 		await page.waitForURL('**/inline-module');
 		await page.waitForLoadState('networkidle');
+		expect(lines.join(', '), 'should raise page-load after inline module').toBe(
+			'inline module, page-load',
+		);
+	});
+
+	test('page-load event waits for inlined module scripts under a CSP without data:', async ({
+		page,
+		astro,
+	}) => {
+		await page.route(astro.resolveUrl('/one'), async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				headers: {
+					...response.headers(),
+					'content-security-policy': "script-src 'self' 'unsafe-inline'",
+				},
+			});
+		});
+		const lines: string[] = [];
+		page.on('console', (msg) => {
+			const txt = msg.text();
+			txt.startsWith('[test] ') && lines.push(txt.substring(7));
+		});
+
+		await page.goto(astro.resolveUrl('/one'));
+		await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
+		await page.evaluate(() => {
+			window.cspViolations = [];
+			document.addEventListener('securitypolicyviolation', (e) =>
+				window.cspViolations!.push(`${e.effectiveDirective} ${e.blockedURI}`),
+			);
+		});
+		await page.click('#click-inline-module');
+		await page.waitForURL('**/inline-module');
+		await page.waitForLoadState('networkidle');
+		expect(await page.evaluate(() => window.cspViolations), 'should not violate the CSP').toEqual(
+			[],
+		);
 		expect(lines.join(', '), 'should raise page-load after inline module').toBe(
 			'inline module, page-load',
 		);

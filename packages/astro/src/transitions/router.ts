@@ -188,10 +188,13 @@ function runScripts() {
 			script.getAttribute('type') === 'module' &&
 			(needsWaitForInlineModuleScript = script.getAttribute('src') === null);
 	}
+	// The router's own module URL is already in the module map, so it is neither fetched nor
+	// evaluated again, and a CSP that allowed the router allows it. A `data:` URL is blocked by
+	// policies without `data:` in `script-src`. See https://github.com/withastro/astro/issues/19073
 	needsWaitForInlineModuleScript &&
 		document.body.insertAdjacentHTML(
 			'beforeend',
-			`<script type="module" src="data:application/javascript,"/>`,
+			`<script type="module" src="${import.meta.url}"/>`,
 		);
 
 	for (const script of document.getElementsByTagName('script')) {
@@ -199,6 +202,10 @@ function runScripts() {
 		const type = script.getAttribute('type');
 		if (type && type !== 'module' && type !== 'text/javascript') continue;
 		const newScript = document.createElement('script');
+		// Scripts created with createElement are async by default, so module scripts would run as
+		// soon as they are ready instead of in document order, and the wait script could load
+		// before the inline module scripts it follows. An `async` attribute copied below still applies.
+		newScript.async = false;
 		newScript.innerHTML = script.innerHTML;
 		for (const attr of script.attributes) {
 			if (attr.name === 'src') {
