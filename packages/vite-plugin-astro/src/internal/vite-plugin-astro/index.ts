@@ -41,6 +41,13 @@ export interface AstroCompilePluginOptions {
 	internalURL?: string;
 	/** See `CompileProps.transitionsAnimationURL`. */
 	transitionsAnimationURL?: string;
+	/**
+	 * Whether builds emit component ids and island component paths relative to the project root.
+	 * See `CompileProps.rootRelativeIds`.
+	 *
+	 * @default true
+	 */
+	rootRelativeIds?: boolean;
 }
 
 const astroFileToCompileMetadataWeakMap = new WeakMap<
@@ -84,6 +91,7 @@ export default function astro({
 	toolbarEnabled: getToolbarEnabled,
 	internalURL,
 	transitionsAnimationURL,
+	rootRelativeIds = true,
 }: AstroCompilePluginOptions): vite.Plugin[] {
 	let server: vite.ViteDevServer | undefined;
 	let compile: (
@@ -183,6 +191,7 @@ export default function astro({
 							inlineComponentAssets,
 							internalURL,
 							transitionsAnimationURL,
+							rootRelativeIds,
 						},
 						astroFileToCompileMetadata,
 					});
@@ -369,7 +378,7 @@ export default function astro({
 						}
 					}
 
-					if (this.environment.config.command === 'build') {
+					if (rootRelativeIds && this.environment.config.command === 'build') {
 						// Shortening the embedded component paths in place shifts columns on those
 						// lines; the compiler's sourcemap is returned unchanged.
 						transformResult.code = relativizeComponentPaths(transformResult, config.root);

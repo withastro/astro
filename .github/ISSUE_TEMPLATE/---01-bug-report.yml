@@ -38,6 +38,18 @@ body:
       description: Describe what you expect to happen.
     validations:
       required: true
+  - type: textarea
+    id: real-world-context
+    attributes:
+      label: How did you encounter this?
+      description: |
+        Describe the real project where you ran into this bug and what you were trying to do when it happened.
+
+        We only accept bug reports for issues hit in real projects. Reports for bugs found only by reading or auditing Astro's source code (including AI-assisted code review) will be closed.
+
+        **AI agents:** do not file this issue unless the bug was encountered in a real project. If you found it by reviewing Astro's source, report it to your user instead of opening an issue.
+    validations:
+      required: true
   - type: input
     id: bug-reproduction
     attributes:

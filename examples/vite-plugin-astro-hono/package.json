@@ -14,12 +14,12 @@
   "dependencies": {
     "@astrojs/react-renderer": "^0.1.5",
     "@astrojs/runtime": "^0.1.4",
-    "@astrojs/vite-plugin-astro": "^0.1.5",
+    "@astrojs/vite-plugin-astro": "^0.1.6",
     "@hono/node-server": "^2.1.11",
     "@vitejs/plugin-react": "^6.3.1",
-    "hono": "^4.13.23",
+    "hono": "^4.13.24",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }

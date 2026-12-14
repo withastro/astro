@@ -38,13 +38,13 @@
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/solid-js-renderer": "workspace:^",
     "@solidjs/vite-plugin": "^3.0.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "devDependencies": {
-    "@solidjs/web": "^2.0.4",
+    "@solidjs/web": "^2.0.5",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
-    "solid-js": "^2.0.4"
+    "solid-js": "^2.0.5"
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.0",
