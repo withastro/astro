@@ -10,7 +10,7 @@ const app = createApp();
 export function createHandler({ notFoundContent }: { notFoundContent: string | undefined }) {
 	return async function handler(
 		request: Request,
-		// `ServerContext` is an alias of `FunctionContext` today; the union covers them diverging.
+		// eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- `ServerContext` is an alias of `FunctionContext` today; the union covers them diverging.
 		context: FunctionContext | ServerContext,
 	): Promise<Response> {
 		const routeData = app.match(request);

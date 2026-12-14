@@ -28,7 +28,7 @@ const { version: packageVersion } = JSON.parse(
 
 export interface NetlifyLocals {
 	netlify: {
-		// `ServerContext` is an alias of `FunctionContext` today, the union covers them diverging.
+		// eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- `ServerContext` is an alias of `FunctionContext` today, the union covers them diverging.
 		context: FunctionContext | ServerContext;
 	};
 }

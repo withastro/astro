@@ -21,7 +21,7 @@ async function readFrameworksConfig() {
 
 async function readServerConfig() {
 	const source = await readFile(serverEntry, 'utf8');
-	const match = source.match(/export const config = ([\s\S]*);\s*$/);
+	const match = /export const config = ([\s\S]*);\s*$/.exec(source);
 	assert.ok(match, 'the server entry exports a config');
 	return JSON.parse(match[1]);
 }
