@@ -287,8 +287,8 @@ importers:
         specifier: ^7.5.1
         version: link:../../packages/astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -312,13 +312,13 @@ importers:
         version: link:../../packages/integrations/preact
       '@preact/signals':
         specifier: ^2.12.0
-        version: 2.12.0(preact@11.2.0)
+        version: 2.12.0(preact@11.3.0)
       astro:
         specifier: ^7.5.1
         version: link:../../packages/astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   examples/framework-react:
     dependencies:
@@ -494,8 +494,8 @@ importers:
         specifier: ^7.5.1
         version: link:../../packages/astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   examples/with-nanostores:
     dependencies:
@@ -504,7 +504,7 @@ importers:
         version: link:../../packages/integrations/preact
       '@nanostores/preact':
         specifier: ^1.1.1
-        version: 1.1.1(nanostores@1.5.5)(preact@11.2.0)
+        version: 1.1.1(nanostores@1.5.5)(preact@11.3.0)
       astro:
         specifier: ^7.5.1
         version: link:../../packages/astro
@@ -512,8 +512,8 @@ importers:
         specifier: ^1.5.5
         version: 1.5.5
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   examples/with-tailwindcss:
     dependencies:
@@ -900,8 +900,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/astro-envs:
     dependencies:
@@ -952,8 +952,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1025,8 +1025,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1121,8 +1121,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/error-cyclic:
     dependencies:
@@ -1133,8 +1133,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/error-sass:
     dependencies:
@@ -1169,8 +1169,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1196,8 +1196,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../integrations/preact
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
     devDependencies:
       astro:
         specifier: workspace:*
@@ -1215,8 +1215,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/i18n:
     dependencies:
@@ -1233,8 +1233,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1273,8 +1273,8 @@ importers:
   packages/astro/e2e/fixtures/namespaced-component:
     dependencies:
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
     devDependencies:
       '@astrojs/mdx':
         specifier: workspace:*
@@ -1292,8 +1292,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1335,8 +1335,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1378,8 +1378,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1421,8 +1421,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1464,8 +1464,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1507,8 +1507,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1575,8 +1575,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/preact-component:
     dependencies:
@@ -1590,8 +1590,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/preact-lazy-component:
     dependencies:
@@ -1605,8 +1605,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/e2e/fixtures/prefetch:
     dependencies:
@@ -1671,8 +1671,8 @@ importers:
   packages/astro/e2e/fixtures/react19-preact-hook-error:
     dependencies:
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2124,8 +2124,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/astro-check-errors:
     dependencies:
@@ -2184,8 +2184,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       svelte:
         specifier: ^5.60.2
         version: 5.60.2(@typescript-eslint/types@8.75.0)
@@ -2336,8 +2336,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/astro-get-static-paths:
     dependencies:
@@ -2546,8 +2546,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2573,8 +2573,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/build-assets:
     dependencies:
@@ -2585,8 +2585,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/build-concurrency:
     dependencies:
@@ -2696,8 +2696,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2711,8 +2711,8 @@ importers:
   packages/astro/test/fixtures/component-library-shared:
     dependencies:
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3356,8 +3356,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       svelte:
         specifier: ^5.60.2
         version: 5.60.2(@typescript-eslint/types@8.75.0)
@@ -3464,8 +3464,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/i18n-client-import:
     dependencies:
@@ -3527,8 +3527,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/incremental-build-client-only:
     dependencies:
@@ -3632,8 +3632,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3941,8 +3941,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/preact-compat-component/packages/react-lib:
     dependencies:
@@ -3957,13 +3957,13 @@ importers:
         version: link:../../../../integrations/preact
       '@preact/signals':
         specifier: 2.12.0
-        version: 2.12.0(preact@11.2.0)
+        version: 2.12.0(preact@11.3.0)
       astro:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/prerender-conflict-dynamic-dynamic:
     dependencies:
@@ -4038,8 +4038,8 @@ importers:
         specifier: 'workspace:'
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/remote-css:
     dependencies:
@@ -4170,8 +4170,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/slots-react:
     dependencies:
@@ -4377,8 +4377,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/static-build:
     dependencies:
@@ -4392,8 +4392,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/astro/test/fixtures/static-build-code-component:
     dependencies:
@@ -4419,8 +4419,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -5479,8 +5479,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../../astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/integrations/markdoc/test/fixtures/headings:
     dependencies:
@@ -5611,8 +5611,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../../astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/integrations/markdoc/test/fixtures/render-with-config:
     dependencies:
@@ -5825,8 +5825,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../../astro
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/integrations/mdx/test/fixtures/mdx-namespace:
     dependencies:
@@ -6333,7 +6333,7 @@ importers:
         version: link:../../renderers/preact
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)
     devDependencies:
       astro:
         specifier: workspace:*
@@ -6342,8 +6342,8 @@ importers:
         specifier: workspace:*
         version: link:../../../scripts
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
 
   packages/integrations/react:
     dependencies:
@@ -7559,23 +7559,23 @@ importers:
         version: link:../../runtime
       '@preact/signals':
         specifier: ^2.12.0
-        version: 2.12.0(preact@11.2.0)
+        version: 2.12.0(preact@11.3.0)
       preact-render-to-string:
         specifier: ^6.8.4
-        version: 6.8.4(preact@11.2.0)
+        version: 6.8.4(preact@11.3.0)
     devDependencies:
       '@astrojs/vite-plugin-astro':
         specifier: workspace:*
         version: link:../../vite-plugin-astro
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)
       astro-scripts:
         specifier: workspace:*
         version: link:../../../scripts
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       vite:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -7593,10 +7593,10 @@ importers:
         version: link:../../../../../vite-plugin-astro
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       vite:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -7950,7 +7950,7 @@ importers:
         version: link:../../../../renderers/vue
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
+        version: 2.10.6(@babel/core@7.29.17)(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
         version: 3.0.1(@babel/core@7.29.17)(@solidjs/web@2.0.5)(solid-js@2.0.5)(vite@8.4.2)
@@ -7967,8 +7967,8 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1(vite@8.4.2)(vue@3.5.47)
       preact:
-        specifier: ^11.2.0
-        version: 11.2.0(preact-render-to-string@6.8.4)
+        specifier: ^11.3.0
+        version: 11.3.0(preact-render-to-string@6.8.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -16069,8 +16069,8 @@ packages:
     peerDependencies:
       preact: '>=10 || >= 11.0.0-0'
 
-  preact@11.2.0:
-    resolution: {integrity: sha512-/HfHI/7N84e6GrWBJ3J280z3mLaRJiDcSvj/A+y/4AbLnND/1UlGHe1sR6oYuTGwId0nP7dqDU9OnLxMPZ7xBg==}
+  preact@11.3.0:
+    resolution: {integrity: sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==}
     peerDependencies:
       preact-render-to-string: '>=6.7.0'
     peerDependenciesMeta:
@@ -20348,10 +20348,10 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@nanostores/preact@1.1.1(nanostores@1.5.5)(preact@11.2.0)':
+  '@nanostores/preact@1.1.1(nanostores@1.5.5)(preact@11.3.0)':
     dependencies:
       nanostores: 1.5.5
-      preact: 11.2.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.4)
 
   '@napi-rs/image-android-arm64@1.16.1':
     optional: true
@@ -21170,12 +21170,12 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@preact/preset-vite@2.10.6(@babel/core@7.29.17)(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)':
+  '@preact/preset-vite@2.10.6(@babel/core@7.29.17)(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@babel/plugin-transform-react-jsx': 7.29.17(@babel/core@7.29.17)(supports-color@10.2.2)
       '@babel/plugin-transform-react-jsx-development': 7.29.17(@babel/core@7.29.17)(supports-color@10.2.2)
-      '@prefresh/vite': 2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)
+      '@prefresh/vite': 2.4.12(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)
       '@rollup/pluginutils': 5.6.1
       babel-plugin-transform-hook-names: 1.0.2(@babel/core@7.29.17)
       debug: 4.4.3(supports-color@10.2.2)
@@ -21191,29 +21191,29 @@ snapshots:
 
   '@preact/signals-core@1.15.0': {}
 
-  '@preact/signals@2.12.0(preact@11.2.0)':
+  '@preact/signals@2.12.0(preact@11.3.0)':
     dependencies:
       '@preact/signals-core': 1.15.0
-      preact: 11.2.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.4)
 
   '@prefresh/babel-plugin@0.5.4(@babel/core@7.29.17)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
 
-  '@prefresh/core@1.5.11(preact@11.2.0)':
+  '@prefresh/core@1.5.11(preact@11.3.0)':
     dependencies:
-      preact: 11.2.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.4)
 
   '@prefresh/utils@1.2.1': {}
 
-  '@prefresh/vite@2.4.12(preact@11.2.0)(supports-color@10.2.2)(vite@8.4.2)':
+  '@prefresh/vite@2.4.12(preact@11.3.0)(supports-color@10.2.2)(vite@8.4.2)':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@prefresh/babel-plugin': 0.5.4(@babel/core@7.29.17)
-      '@prefresh/core': 1.5.11(preact@11.2.0)
+      '@prefresh/core': 1.5.11(preact@11.3.0)
       '@prefresh/utils': 1.2.1
       '@rollup/pluginutils': 4.2.1
-      preact: 11.2.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.4)
       vite: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
@@ -26598,13 +26598,13 @@ snapshots:
 
   powershell-utils@0.2.1: {}
 
-  preact-render-to-string@6.8.4(preact@11.2.0):
+  preact-render-to-string@6.8.4(preact@11.3.0):
     dependencies:
-      preact: 11.2.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.4)
 
-  preact@11.2.0(preact-render-to-string@6.8.4):
+  preact@11.3.0(preact-render-to-string@6.8.4):
     optionalDependencies:
-      preact-render-to-string: 6.8.4(preact@11.2.0)
+      preact-render-to-string: 6.8.4(preact@11.3.0)
 
   precinct@12.3.2(supports-color@10.2.2):
     dependencies:
