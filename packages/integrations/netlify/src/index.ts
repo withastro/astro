@@ -28,6 +28,7 @@ const { version: packageVersion } = JSON.parse(
 
 export interface NetlifyLocals {
 	netlify: {
+		// `ServerContext` is an alias of `FunctionContext` today, the union covers them diverging.
 		context: FunctionContext | ServerContext;
 	};
 }
@@ -182,8 +183,7 @@ async function writeNetlifyFrameworkConfig(
 		JSON.stringify({
 			images: { remote_images: remoteImages },
 			headers,
-			// Set here rather than in the server entry's config, because Netlify Build
-			// versions before 37.10.0 fail on an unknown key there but ignore one here.
+			// Netlify Build before 37.10.0 fails on unknown keys in the server entry's config.
 			...(hasServer && { server: { generator: `@astrojs/netlify@${packageVersion}` } }),
 		}),
 	);
@@ -316,10 +316,8 @@ export interface NetlifyIntegrationConfig {
 	 *
 	 * - `'functions'` (default): a Netlify Function.
 	 * - `{ type: 'functions', ...settings }`: a Netlify Function, with [its settings](https://docs.netlify.com/build/functions/get-started/).
-	 * - `'server'`: [Netlify Server](https://docs.netlify.com/build/server/), a long-lived Node.js process,
-	 *   so module-level state, such as connection pools and caches, is kept between requests.
-	 *   The server is emitted through the Frameworks API, so the project must not have its own
-	 *   server entry file in `netlify/server/`, or Netlify fails the build.
+	 * - `'server'`: [Netlify Server](https://docs.netlify.com/build/server/), a long-lived Node.js process.
+	 *   The project must not have its own server entry in `netlify/server/`.
 	 * - `{ type: 'server', ...settings }`: Netlify Server, with [its settings](https://docs.netlify.com/build/server/configuration/).
 	 *   Each setting given here takes precedence over the same setting in the `[server]` section of `netlify.toml`.
 	 *
@@ -405,8 +403,7 @@ export default function netlifyIntegration(
 
 	const ssrBuildDir = () => new URL('./.netlify/build/', rootDir);
 	const ssrOutputDir = () => new URL('./.netlify/v1/functions/ssr/', rootDir);
-	// Netlify Build looks for the server entry file at the root of this directory, so the
-	// traced code goes in a subdirectory where its files can't be mistaken for an entry.
+	// Netlify Build looks for the server entry at this directory's root, so traced code goes below it.
 	const serverEntryDir = () => new URL('./.netlify/v2/server/', rootDir);
 	const serverOutputDir = () => new URL('./astro/', serverEntryDir());
 	const middlewareOutputDir = () => new URL('.netlify/v1/edge-functions/middleware/', rootDir);
@@ -451,9 +448,7 @@ export default function netlifyIntegration(
 			assets,
 		});
 		if (finalBuildOutput !== 'static') {
-			// The SSR function (`path: '/*'` with `preferStatic`) and Netlify Server both receive
-			// every request that no static file matches, so rewrites to on-demand rendering are
-			// redundant. Astro renders those routes, including their redirects, itself.
+			// On-demand rendering already receives every request that no static file matches.
 			redirects.definitions = redirects.definitions.filter(
 				(definition) => definition.target !== fallback,
 			);
@@ -534,9 +529,8 @@ export default function netlifyIntegration(
 				new URL('./server.mjs', serverOutputDir()),
 				`import { createHandler } from './${handler}';\n\nexport default createHandler(${JSON.stringify({ notFoundContent })});\n`,
 			);
-			// Netlify bundles the server entry together with everything it imports statically,
-			// which moves that code and breaks lookups relative to its own module. Importing the
-			// traced output by URL keeps it where it was traced.
+			// A dynamic import keeps Netlify from bundling the traced output, which would break
+			// its module-relative lookups.
 			await writeFile(
 				new URL('./index.mjs', serverEntryDir()),
 				`const { default: handler } = await import(new URL('./astro/server.mjs', import.meta.url).href);
@@ -883,7 +877,8 @@ export const config = ${JSON.stringify({ ...serverSettings, includedFiles: ['ast
 				await writeRedirects(routes, dir, finalBuildOutput, assets);
 				logger.info('Emitted _redirects');
 
-				if (finalBuildOutput !== 'static') {
+				const hasOnDemandRendering = finalBuildOutput !== 'static';
+				if (hasOnDemandRendering) {
 					let notFoundContent = undefined;
 					try {
 						notFoundContent = await readFile(new URL('./404.html', dir), 'utf8');
@@ -908,7 +903,7 @@ export const config = ${JSON.stringify({ ...serverSettings, includedFiles: ['ast
 					_config,
 					staticHeadersMap,
 					logger,
-					useNetlifyServer && finalBuildOutput !== 'static',
+					useNetlifyServer && hasOnDemandRendering,
 				);
 				await writeSkewProtectionConfig(_config);
 			},

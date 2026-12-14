@@ -19,8 +19,6 @@ async function readFrameworksConfig() {
 	return JSON.parse(await readFile(frameworksConfig, 'utf8'));
 }
 
-// Node caches modules by URL, so each describe imports a handler from a path no earlier describe
-// has imported. The others read the build output instead.
 async function readServerConfig() {
 	const source = await readFile(serverEntry, 'utf8');
 	const match = source.match(/export const config = ([\s\S]*);\s*$/);
