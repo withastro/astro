@@ -204,7 +204,7 @@
     "eol": "^0.10.0",
     "expect-type": "^1.4.0",
     "fs-fixture": "^2.16.2",
-    "hono": "^4.13.24",
+    "hono": "^5.0.1",
     "node-mocks-http": "^1.18.1",
     "parse-srcset": "^1.0.2",
     "rehype-autolink-headings": "^7.1.0",
