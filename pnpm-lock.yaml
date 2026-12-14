@@ -184,8 +184,8 @@ importers:
         specifier: ^7.5.1
         version: link:../../packages/astro
       hono:
-        specifier: ^4.13.24
-        version: 4.13.24
+        specifier: ^5.0.1
+        version: 5.0.1
 
   examples/basics:
     dependencies:
@@ -456,13 +456,13 @@ importers:
         version: link:../../packages/vite-plugin-astro
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.1)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(@rolldown/plugin-babel@0.3.2)(oxc-transform-react@0.158.0)(vite@8.4.2)
       hono:
-        specifier: ^4.13.24
-        version: 4.13.24
+        specifier: ^5.0.1
+        version: 5.0.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -750,8 +750,8 @@ importers:
         specifier: ^2.16.2
         version: 2.16.2
       hono:
-        specifier: ^4.13.24
-        version: 4.13.24
+        specifier: ^5.0.1
+        version: 5.0.1
       node-mocks-http:
         specifier: ^1.18.1
         version: 1.18.1(@types/express@5.0.6)(@types/node@22.20.7)
@@ -4906,8 +4906,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../../astro
       hono:
-        specifier: ^4.13.24
-        version: 4.13.24
+        specifier: ^5.0.1
+        version: 5.0.1
     devDependencies:
       cf:
         specifier: ^1.1.0
@@ -14214,6 +14214,10 @@ packages:
     resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
+  hono@5.0.1:
+    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+    engines: {node: '>=22.12.0'}
+
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
 
@@ -19696,6 +19700,10 @@ snapshots:
     dependencies:
       hono: 4.13.24
 
+  '@hono/node-server@2.1.11(hono@5.0.1)':
+    dependencies:
+      hono: 5.0.1
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -24380,6 +24388,8 @@ snapshots:
   he@1.2.0: {}
 
   hono@4.13.24: {}
+
+  hono@5.0.1: {}
 
   hookable@5.5.3: {}
 
