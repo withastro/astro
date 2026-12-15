@@ -71,8 +71,11 @@ export async function ensureModulesLoaded(
 		)
 			continue;
 
-		// If this module hasn't been transformed yet, fetch it to populate its importedModules
-		if (!imp.transformResult) {
+		// If this module hasn't been transformed yet, fetch it to populate its importedModules.
+		// Modules invalidated since their last transform keep their importedModules and are skipped:
+		// transforming them here would make Vite answer a module runner holding an older copy
+		// `{ cache: true }`, so the runner would keep running stale code (#19078).
+		if (!imp.transformResult && !imp.lastInvalidationTimestamp && !imp.lastHMRTimestamp) {
 			try {
 				await env.fetchModule(imp.id);
 			} catch {
