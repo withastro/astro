@@ -1,0 +1,19 @@
+---
+import Button from "./Button.astro";
+---
+
+<style>
+  .SpecialButton {
+    color: blue;
+  }
+
+  .SpecialButton:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+</style>
+
+<Button class="SpecialButton" popovertarget="navigation">Navigation</Button>
+<nav id="navigation" popover aria-label="Page navigation">
+  <slot />
+</nav>
