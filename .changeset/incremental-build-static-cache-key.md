@@ -2,6 +2,6 @@
 'astro': patch
 ---
 
-Adds `getCacheKey()` export support for prerendered static pages and static endpoints when `experimental.incrementalBuild` is enabled.
+Adds support for `getCacheKey()` export for prerendered static pages and endpoints when `experimental.incrementalBuild` is enabled.
 
-Static routes and endpoints can export a synchronous or asynchronous `getCacheKey()` function returning a `string | number` to participate in incremental build caching, or `undefined` to opt out for that build.
+The `getCacheKey()` function can be synchronous or asynchronous. Return a string or a number to make the route cacheable, or `undefined` to skip caching for the current build.
