@@ -23,6 +23,8 @@ export interface PnpmBuildApproval {
  * `ERR_PNPM_IGNORED_BUILDS` when a new dependency has an unapproved build script.
  *
  * - pnpm v11.23+: pass `--allow-build=<pkg>`, which pnpm merges into the existing `allowBuilds`.
+ *   pnpm rejects the flag (`ERR_PNPM_OVERRIDING_IGNORED_BUILT_DEPENDENCIES`) for packages that
+ *   `allowBuilds` explicitly sets to `false`, so those are approved through the config instead.
  * - pnpm v11.0–v11.22: `--allow-build` replaces the existing `allowBuilds` map rather than merging
  *   into it, so the packages are merged into the existing map via `pnpm config set` instead.
  * - Older or unknown versions: nothing. They don't fail on unapproved builds and may not support
@@ -45,26 +47,45 @@ export async function getPnpmBuildApproval(
 	const [major, minor] = ((await getVersion()) ?? '').split('.').map((n) => Number.parseInt(n, 10));
 	if (!(major >= 11)) return { flags: [] };
 	if (major > 11 || minor >= 23) {
-		return { flags: packages.map((name) => `--allow-build=${name}`) };
+		const config = await getAllowBuildsConfig(runPnpm);
+		const existing = parseAllowBuilds(config.current);
+		if (!packages.some((name) => existing[name] === false)) {
+			return { flags: packages.map((name) => `--allow-build=${name}`) };
+		}
+		return { flags: [], approve: () => mergeAllowBuildsConfig(packages, runPnpm, config) };
 	}
 	return { flags: [], approve: () => mergeAllowBuildsConfig(packages, runPnpm) };
 }
 
-/** Adds `packages` to the `allowBuilds` setting of the pnpm workspace, keeping existing entries. */
-async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Promise<void> {
+interface AllowBuildsConfig {
+	/** Arguments that target the pnpm config holding `allowBuilds`. */
+	scope: string[];
+	/** Output of `pnpm config get allowBuilds --json`. */
+	current: string;
+}
+
+/** Reads the `allowBuilds` setting of the pnpm workspace. */
+async function getAllowBuildsConfig(runPnpm: RunPnpm): Promise<AllowBuildsConfig> {
 	// `allowBuilds` lives in the workspace root's `pnpm-workspace.yaml`. `--workspace-root` targets
 	// it from nested packages, but errors outside a workspace. In that case, pnpm creates
 	// `pnpm-workspace.yaml` in the current directory.
 	// - `pnpm config get/set`: https://pnpm.io/cli/config
 	// - `--workspace-root`: https://pnpm.io/pnpm-cli#-w---workspace-root
-	let scope: string[] = ['--workspace-root'];
-	let current: string;
 	try {
-		current = await runPnpm([...scope, 'config', 'get', 'allowBuilds', '--json']);
+		const scope = ['--workspace-root'];
+		return { scope, current: await runPnpm([...scope, 'config', 'get', 'allowBuilds', '--json']) };
 	} catch {
-		scope = [];
-		current = await runPnpm(['config', 'get', 'allowBuilds', '--json']);
+		return { scope: [], current: await runPnpm(['config', 'get', 'allowBuilds', '--json']) };
 	}
+}
+
+/** Adds `packages` to the `allowBuilds` setting of the pnpm workspace, keeping existing entries. */
+async function mergeAllowBuildsConfig(
+	packages: string[],
+	runPnpm: RunPnpm,
+	config?: AllowBuildsConfig,
+): Promise<void> {
+	const { scope, current } = config ?? (await getAllowBuildsConfig(runPnpm));
 	const merged = mergeAllowBuilds(current, packages);
 	await runPnpm([
 		...scope,
@@ -80,14 +101,20 @@ async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Pro
 
 /** Merges `packages` as approved into the JSON output of `pnpm config get allowBuilds --json`. */
 export function mergeAllowBuilds(current: string, packages: string[]): Record<string, unknown> {
+	const merged = parseAllowBuilds(current);
+	for (const name of packages) merged[name] = true;
+	return merged;
+}
+
+/** Parses the JSON output of `pnpm config get allowBuilds --json`, ignoring invalid output. */
+function parseAllowBuilds(current: string): Record<string, unknown> {
 	let existing: unknown;
 	try {
 		existing = JSON.parse(current);
 	} catch {}
-	const merged: Record<string, unknown> =
-		existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {};
-	for (const name of packages) merged[name] = true;
-	return merged;
+	return existing && typeof existing === 'object' && !Array.isArray(existing)
+		? { ...existing }
+		: {};
 }
 
 /** Returns the version of the `pnpm` binary run in `cwd`, or `undefined` if it can't be determined. */

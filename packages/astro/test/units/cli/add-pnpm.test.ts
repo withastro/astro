@@ -12,11 +12,42 @@ describe('astro add with pnpm', () => {
 			const approval = await getPnpmBuildApproval(
 				['react', '@astrojs/cloudflare'],
 				async () => version,
-				noPnpm,
+				async () => '{\n  "esbuild": false\n}\n',
 			);
 			assert.deepEqual(approval.flags, ['--allow-build=workerd'], version);
 			assert.equal(approval.approve, undefined, version);
 		}
+	});
+
+	// pnpm v11.23+ rejects `--allow-build` with ERR_PNPM_OVERRIDING_IGNORED_BUILT_DEPENDENCIES
+	// for packages explicitly set to `false` in `allowBuilds`.
+	it('approves workerd via the allowBuilds config when it is explicitly ignored with pnpm v11.23+', async () => {
+		const calls: string[][] = [];
+		const approval = await getPnpmBuildApproval(
+			['@astrojs/cloudflare'],
+			async () => '11.29.1',
+			async (args) => {
+				calls.push(args);
+				return args.includes('get') ? '{\n  "esbuild": false,\n  "workerd": false\n}\n' : '';
+			},
+		);
+		assert.deepEqual(approval.flags, []);
+		assert.equal(calls.length, 1, 'config is only changed once approve() is called');
+
+		await approval.approve!();
+		assert.deepEqual(calls, [
+			['--workspace-root', 'config', 'get', 'allowBuilds', '--json'],
+			[
+				'--workspace-root',
+				'config',
+				'set',
+				'--location',
+				'project',
+				'allowBuilds',
+				'{"esbuild":false,"workerd":true}',
+				'--json',
+			],
+		]);
 	});
 
 	it('does not approve builds for pnpm versions before v11 or unknown versions', async () => {
