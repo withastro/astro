@@ -1,12 +1,15 @@
+import path from 'node:path';
 import type { BuildOptions, ResolvedConfig, Plugin as VitePlugin, Rolldown } from 'vite';
 import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
+import { isBuildableCSSRequest } from '../../../vite-plugin-astro-server/util.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
 import { getPageDataByViteID, getPageDatasByClientOnlyID } from '../internal.js';
 import type { PageBuildData, StaticBuildOptionsInput, StylesheetAsset } from '../types.js';
+import { cleanChunkName } from '../util.js';
 import { normalizeEntryId } from './plugin-component-entry.js';
 import { shouldInlineAsset } from './util.js';
 
@@ -29,17 +32,14 @@ interface PluginOptions {
 	buildOptions: StaticBuildOptionsInput;
 }
 
-function isBuildCssBoundary(id: string, ctx: { getModuleInfo: Rolldown.GetModuleInfo }): boolean {
-	if (isPropagatedAssetBoundary(id)) return true;
-	const info = ctx.getModuleInfo(id);
-	if (!info || !moduleIsTopLevelPage(info)) return false;
-	const allImporters = info.importers.concat(info.dynamicImporters);
-	const hasNonVirtualPageImporter = allImporters.some(
-		(importer) => !importer.includes(VIRTUAL_PAGE_RESOLVED_MODULE_ID),
-	);
-	// Pages imported by non-virtual modules (e.g. partials imported by other pages)
-	// should propagate CSS transitively instead of acting as hard page boundaries.
-	return !hasNonVirtualPageImporter;
+function isBuildCssBoundary(id: string): boolean {
+	// Stop at propagated asset boundaries and virtual page entries: above a virtual page
+	// entry sit `virtual:astro:pages` and `virtual:astro:manifest`, which runtime modules
+	// such as `astro:i18n` and `astro:config/server` import. Stopping at the virtual entry
+	// lets pages imported by other pages (e.g. partials or locale wrappers) propagate CSS
+	// to their importers without leaking into unrelated routes.
+	// https://github.com/withastro/astro/issues/18762
+	return isPropagatedAssetBoundary(id) || id.startsWith(VIRTUAL_PAGE_RESOLVED_MODULE_ID);
 }
 
 function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
@@ -219,9 +219,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					// Only walk up for dependencies that are CSS
 					if (!isCSSRequest(id)) continue;
 
-					const parentModuleInfos = getParentExtendedModuleInfos(id, this, (importer) =>
-						isBuildCssBoundary(importer, this),
-					);
+					const parentModuleInfos = getParentExtendedModuleInfos(id, this, isBuildCssBoundary);
 					for (const { info: pageInfo, depth, order } of parentModuleInfos) {
 						if (isPropagatedAssetBoundary(pageInfo.id)) {
 							const propagatedCss = (moduleIdToPropagatedCss[pageInfo.id] ??= new Set());
@@ -240,6 +238,155 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 							}
 						}
 					}
+				}
+			}
+		},
+	};
+
+	// Keeps server/prerender CSS modules grouped by their owning routes and propagated asset
+	// boundaries so co-chunked pages do not merge unrelated stylesheets into a single
+	// `vite:css-post` asset. https://github.com/withastro/astro/issues/18762
+	const cssGroupByEnv = new Map<string, Map<string, string>>();
+	const getOrCreateEnvCssGroup = (envName: string): Map<string, string> => {
+		let map = cssGroupByEnv.get(envName);
+		if (!map) {
+			map = new Map();
+			cssGroupByEnv.set(envName, map);
+		}
+		return map;
+	};
+	const serverCssIsolationPlugin: VitePlugin = {
+		name: 'astro:rollup-plugin-isolate-server-css',
+
+		applyToEnvironment(environment) {
+			return (
+				environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr ||
+				environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender
+			);
+		},
+
+		outputOptions(outputOptions) {
+			const envName = this.environment?.name;
+			if (!envName) return;
+			if (this.environment.config.build.cssCodeSplit === false) return;
+			if (
+				outputOptions.codeSplitting === false ||
+				outputOptions.inlineDynamicImports ||
+				outputOptions.manualChunks
+			) {
+				return;
+			}
+
+			const cssModuleToGroup = getOrCreateEnvCssGroup(envName);
+
+			const createCssGroup = (
+				existingGroups: Rolldown.CodeSplittingGroup[] | undefined,
+			): Rolldown.CodeSplittingGroup => {
+				let maxPriority = 0;
+				for (const group of existingGroups ?? []) {
+					if (typeof group.priority === 'number' && group.priority > maxPriority) {
+						maxPriority = group.priority;
+					}
+				}
+				return {
+					debugName: 'astro-server-css',
+					name: (id: string) => cssModuleToGroup.get(id) ?? null,
+					test: (id: string) => cssModuleToGroup.has(id),
+					priority: maxPriority + 1,
+					minSize: 0,
+					minModuleSize: 0,
+					minShareCount: 1,
+				};
+			};
+
+			// Respect deprecated `advancedChunks` when configured without `codeSplitting`,
+			// since setting `codeSplitting` causes Rolldown to ignore `advancedChunks`.
+			if (outputOptions.advancedChunks && outputOptions.codeSplitting === undefined) {
+				const existingGroups = outputOptions.advancedChunks.groups;
+				return {
+					...outputOptions,
+					advancedChunks: {
+						...outputOptions.advancedChunks,
+						groups: [createCssGroup(existingGroups), ...(existingGroups ?? [])],
+					},
+				};
+			}
+
+			const codeSplitting =
+				typeof outputOptions.codeSplitting === 'object' ? outputOptions.codeSplitting : {};
+			const existingGroups = codeSplitting.groups;
+			return {
+				...outputOptions,
+				codeSplitting: {
+					...codeSplitting,
+					groups: [createCssGroup(existingGroups), ...(existingGroups ?? [])],
+				},
+			};
+		},
+
+		buildEnd() {
+			const envName = this.environment?.name;
+			if (!envName) return;
+			if (this.environment.config.build.cssCodeSplit === false) return;
+			const cssModuleToGroup = getOrCreateEnvCssGroup(envName);
+			cssModuleToGroup.clear();
+
+			const ownerKeyToCssIds = new Map<string, { cssIds: string[]; singlePageId?: string }>();
+			let hasUnownedCss = false;
+			for (const id of this.getModuleIds()) {
+				if (!isChunkStylesheetRequest(id)) continue;
+
+				const owners = new Set<string>();
+				let pageCount = 0;
+				let singlePageId: string | undefined;
+
+				for (const { info } of getParentExtendedModuleInfos(id, this, isBuildCssBoundary)) {
+					if (isPropagatedAssetBoundary(info.id)) {
+						owners.add(`p:${info.id}`);
+					} else if (moduleIsTopLevelPage(info)) {
+						const pageData = getPageDataByViteID(internals, info.id);
+						if (pageData && isRenderedByServerEnvironment(pageData, envName)) {
+							const pageOwner = `r:${pageData.moduleSpecifier}`;
+							if (!owners.has(pageOwner)) {
+								owners.add(pageOwner);
+								pageCount++;
+								singlePageId = info.id;
+							}
+						}
+					}
+				}
+
+				if (owners.size === 0) {
+					hasUnownedCss = true;
+					continue;
+				}
+				const ownerKey = Array.from(owners).sort().join('\n');
+				let entry = ownerKeyToCssIds.get(ownerKey);
+				if (!entry) {
+					entry = {
+						cssIds: [],
+						singlePageId: pageCount === 1 && owners.size === 1 ? singlePageId : undefined,
+					};
+					ownerKeyToCssIds.set(ownerKey, entry);
+				}
+				entry.cssIds.push(id);
+			}
+
+			if (ownerKeyToCssIds.size === 0 || (ownerKeyToCssIds.size === 1 && !hasUnownedCss)) {
+				return;
+			}
+
+			const usedNames = new Set<string>();
+			for (const { cssIds, singlePageId } of ownerKeyToCssIds.values()) {
+				const baseName = cleanChunkName(getCssGroupBaseName(singlePageId ?? cssIds[0]));
+				let groupName = baseName;
+				let suffix = 2;
+				while (usedNames.has(groupName)) {
+					groupName = `${baseName}-${suffix++}`;
+				}
+				usedNames.add(groupName);
+				for (const cssId of cssIds) {
+					cssModuleToGroup.set(cssId, groupName);
 				}
 			}
 		},
@@ -388,10 +535,24 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 	};
 
-	return [cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
+	return [cssBuildPlugin, serverCssIsolationPlugin, singleCssPlugin, inlineStylesheetsPlugin];
 }
 
 /***** UTILITY FUNCTIONS *****/
+
+const urlOrWorkerRE = /[?&](?:url|worker|sharedworker)(?:&|$)/;
+
+function isChunkStylesheetRequest(id: string): boolean {
+	return isBuildableCSSRequest(id) && !urlOrWorkerRE.test(id);
+}
+
+function getCssGroupBaseName(id: string): string {
+	const cleanId = id.split('?', 1)[0];
+	const base = path.posix.basename(cleanId.replaceAll('\\', '/'));
+	const ext = path.posix.extname(base);
+	const stem = ext ? base.slice(0, -ext.length) : base;
+	return stem || 'style';
+}
 
 /**
  * Renames an emitted asset in the bundle and updates every chunk's Vite metadata
