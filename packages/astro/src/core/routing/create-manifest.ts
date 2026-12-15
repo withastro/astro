@@ -168,6 +168,10 @@ function createFileBasedRoutes(
 			if (basename[0] === '.' && basename !== '.well-known') {
 				continue;
 			}
+			// Type declarations have no runtime code, so they can't be endpoints.
+			if (!isDir && basename.endsWith('.d.ts')) {
+				continue;
+			}
 			if (!isDir && !validPageExtensions.has(ext) && !validEndpointExtensions.has(ext)) {
 				if (invalidPotentialPages.has(ext)) {
 					logger.warn(
@@ -312,6 +316,10 @@ function createRoutesFromEntriesByDir(
 				continue;
 			}
 			if (basename[0] === '.' && basename !== '.well-known') {
+				continue;
+			}
+			// Type declarations have no runtime code, so they can't be endpoints.
+			if (!isDir && basename.endsWith('.d.ts')) {
 				continue;
 			}
 			if (!isDir && !validPageExtensions.has(ext) && !validEndpointExtensions.has(ext)) {
