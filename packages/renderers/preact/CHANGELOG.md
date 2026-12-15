@@ -1,5 +1,11 @@
 # @astrojs/preact-renderer
 
+## 0.1.6
+
+### Patch Changes
+
+- [#19061](https://github.com/withastro/astro/pull/19061) [`92e75ab`](https://github.com/withastro/astro/commit/92e75abb84820c3882dadfc02afe98b7bae371b2) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `useId()` returning the same IDs in every Preact island when using Preact 11.3
+
 ## 0.1.5
 
 ### Patch Changes
