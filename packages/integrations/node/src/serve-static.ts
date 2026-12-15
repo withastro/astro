@@ -155,9 +155,13 @@ export function createStaticHandler(
 			pathname = prependForwardSlash(app.removeBase(pathname));
 
 			const normalizedPathname = path.posix.normalize(pathname);
+			// `send` percent-decodes the path before resolving it, so `%2e%2e` segments
+			// collapse there and not in `normalizedPathname`. Path-based rules are
+			// checked against the decoded path, which names the file that is served.
+			const resolvedPathname = resolveSendPathname(normalizedPathname);
 			const stream = send(req, normalizedPathname, {
 				root: client,
-				dotfiles: normalizedPathname.startsWith('/.well-known/') ? 'allow' : 'deny',
+				dotfiles: resolvedPathname?.startsWith('/.well-known/') ? 'allow' : 'deny',
 				// When build.format is 'file' or 'preserve', pages are output as
 				// `page.html` instead of `page/index.html`. Tell `send` to try
 				// appending `.html` so that clean URLs like `/about` resolve to
@@ -195,7 +199,7 @@ export function createStaticHandler(
 			// in the `headers` event ensures error responses (e.g. 412) are never
 			// sent with immutable cache headers, which would poison CDN caches.
 			stream.on('stream', () => {
-				if (normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`)) {
+				if (resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`)) {
 					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 				}
 			});
@@ -215,6 +219,24 @@ function htmlFileToRoutePathname(pth: string) {
 		? pth.slice(0, -'/index.html'.length)
 		: pth.slice(0, -'.html'.length);
 	return prependForwardSlash(withoutExtension);
+}
+
+/**
+ * Returns the path that `send` resolves for `pathname`: percent-decoded, with
+ * backslashes treated as separators, and with dot segments collapsed.
+ *
+ * Returns `undefined` when `pathname` is not valid percent-encoding. `send`
+ * rejects such paths with a 400, so no file is served for them.
+ */
+function resolveSendPathname(pathname: string): string | undefined {
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(pathname);
+	} catch {
+		return undefined;
+	}
+	// On Windows, `send` normalizes with `path.win32`, which also splits on `\`.
+	return path.posix.normalize(decoded.replaceAll('\\', '/'));
 }
 
 function prependForwardSlash(pth: string) {
