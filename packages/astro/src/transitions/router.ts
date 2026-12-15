@@ -94,6 +94,17 @@ let onRouterEntry = false;
 let lastScrollPosition: ScrollPosition = { scrollX: 0, scrollY: 0 };
 const supportsNavigationApi = inBrowser && 'navigation' in window;
 
+// Source of the script appended after inline module scripts to detect when they have run.
+// The router's own module URL is already in the module map, so it is neither fetched nor
+// evaluated again, and a CSP that allowed the router allows it, whereas a `data:` URL is blocked
+// by policies without `data:` in `script-src`. See https://github.com/withastro/astro/issues/19073
+// When the router chunk is inlined into the page, `import.meta.url` is the document's base URL,
+// which would fetch the page as a module, so the `data:` URL is used instead.
+const waitScriptSrc =
+	inBrowser && import.meta.url !== document.baseURI
+		? import.meta.url
+		: 'data:application/javascript,';
+
 // sessionStorage keeps the map across a reload or a return from another document, with one key
 // per index sequence.
 // It can be unavailable (e.g. blocked storage), in which case `history.state` is the only fallback.
@@ -188,14 +199,8 @@ function runScripts() {
 			script.getAttribute('type') === 'module' &&
 			(needsWaitForInlineModuleScript = script.getAttribute('src') === null);
 	}
-	// The router's own module URL is already in the module map, so it is neither fetched nor
-	// evaluated again, and a CSP that allowed the router allows it. A `data:` URL is blocked by
-	// policies without `data:` in `script-src`. See https://github.com/withastro/astro/issues/19073
 	needsWaitForInlineModuleScript &&
-		document.body.insertAdjacentHTML(
-			'beforeend',
-			`<script type="module" src="${import.meta.url}"/>`,
-		);
+		document.body.insertAdjacentHTML('beforeend', `<script type="module" src="${waitScriptSrc}"/>`);
 
 	for (const script of document.getElementsByTagName('script')) {
 		if (script.dataset.astroExec === '') continue;
