@@ -12,6 +12,7 @@ import {
 } from '../../../dist/runtime/server/index.js';
 import type { SSRLoadedRenderer, SSRManifestCSP } from '../../../dist/types/public/internal.js';
 import type { TestPipeline } from '../test-utils.ts';
+import type { MiddlewareHandler } from '../../../dist/types/public/common.js';
 import type { AstroLogger } from '../../../dist/core/logger/core.js';
 import { createBasicPipeline, renderThroughMiddleware, SpyLogger } from '../test-utils.ts';
 
@@ -41,6 +42,7 @@ type CspTestConfig = {
 	streaming?: boolean;
 	shouldInjectCspMetaTags?: boolean;
 	renderers?: SSRLoadedRenderer[];
+	onRequest?: MiddlewareHandler;
 };
 
 function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): TestPipeline {
@@ -63,6 +65,7 @@ function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): Te
 		...(config.renderers ? { renderers: config.renderers } : {}),
 		manifest: {
 			shouldInjectCspMetaTags: config.shouldInjectCspMetaTags ?? true,
+			...(config.onRequest ? { middleware: async () => ({ onRequest: config.onRequest }) } : {}),
 			csp: {
 				cspDestination: config.cspDestination,
 				algorithm: config.algorithm || 'SHA-256',
@@ -391,6 +394,29 @@ describe('CSP Rendering', () => {
 				content.includes("img-src 'self' https://images.cdn.example.com"),
 				'Should merge img-src directives',
 			);
+		});
+
+		it('applies CSP values inserted from middleware before next()', async () => {
+			const pipeline = createCspPipeline({
+				onRequest: (context, next) => {
+					context.csp?.insertDirective('img-src https://middleware.example.com');
+					context.csp?.insertScriptResource('https://scripts.middleware.example.com');
+					context.csp?.insertScriptHash('sha256-middlewareScriptHash');
+					context.csp?.insertStyleResource('https://styles.middleware.example.com');
+					context.csp?.insertStyleHash('sha256-middlewareStyleHash');
+					return next();
+				},
+			});
+
+			const { html } = await renderPage(SimplePage, pipeline);
+			const $ = cheerio.load(html);
+			const csp = parseCsp($('meta[http-equiv="Content-Security-Policy"]').attr('content')!);
+
+			assert.deepEqual(csp.get('img-src'), ['https://middleware.example.com']);
+			assert.ok(csp.get('script-src')!.includes('https://scripts.middleware.example.com'));
+			assert.ok(csp.get('script-src')!.includes("'sha256-middlewareScriptHash'"));
+			assert.ok(csp.get('style-src')!.includes('https://styles.middleware.example.com'));
+			assert.ok(csp.get('style-src')!.includes("'sha256-middlewareStyleHash'"));
 		});
 
 		it('includes hashes inserted by components rendered after the head in non-streaming renders', async () => {
