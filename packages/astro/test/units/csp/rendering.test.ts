@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
 import { FetchState } from '../../../dist/core/fetch/fetch-state.js';
@@ -9,7 +10,7 @@ import {
 	renderComponent,
 	renderHead,
 } from '../../../dist/runtime/server/index.js';
-import type { SSRManifestCSP } from '../../../dist/types/public/internal.js';
+import type { SSRLoadedRenderer, SSRManifestCSP } from '../../../dist/types/public/internal.js';
 import type { TestPipeline } from '../test-utils.ts';
 import type { AstroLogger } from '../../../dist/core/logger/core.js';
 import { createBasicPipeline, renderThroughMiddleware, SpyLogger } from '../test-utils.ts';
@@ -39,6 +40,7 @@ type CspTestConfig = {
 	styleAttrHashes?: string[];
 	streaming?: boolean;
 	shouldInjectCspMetaTags?: boolean;
+	renderers?: SSRLoadedRenderer[];
 };
 
 function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): TestPipeline {
@@ -58,6 +60,7 @@ function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): Te
 	return createBasicPipeline({
 		...(logger ? { logger } : {}),
 		...(config.streaming !== undefined ? { streaming: config.streaming } : {}),
+		...(config.renderers ? { renderers: config.renderers } : {}),
 		manifest: {
 			shouldInjectCspMetaTags: config.shouldInjectCspMetaTags ?? true,
 			csp: {
@@ -517,6 +520,31 @@ describe('CSP Rendering', () => {
 
 			const meta = $('meta[http-equiv="Content-Security-Policy"]');
 			assert.equal(meta.attr('content'), undefined, 'Should not have CSP meta tag');
+		});
+
+		it('includes renderer hydration script hashes in the streamed CSP header', async () => {
+			const hydrationScript = 'window._$HY={};';
+			const pipeline = createCspPipeline({
+				cspDestination: 'header',
+				streaming: true,
+				renderers: [
+					{
+						name: 'test-renderer',
+						ssr: {
+							check: async () => false,
+							renderToStaticMarkup: async () => ({ html: '' }),
+							renderHydrationScript: () => `<script>${hydrationScript}</script><!--xs-->`,
+						},
+					},
+				],
+			});
+
+			const { response } = await renderPage(SimplePage, pipeline, false);
+
+			const header = response.headers.get('content-security-policy');
+			assert.ok(header, 'Should have CSP header');
+			const digest = createHash('sha256').update(hydrationScript).digest('base64');
+			assert.ok(header.includes(`'sha256-${digest}'`), 'Header should include hydration hash');
 		});
 
 		it('should serve CSP via headers when the adapter handles static headers', async () => {
