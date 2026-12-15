@@ -173,7 +173,6 @@ describe('CSP Rendering', () => {
 
 		it('does not hash empty children on external stylesheets and scripts', async () => {
 			const pipeline = createCspPipeline();
-			const { setEnvironment } = await import('../../../dist/core/environment/index.js');
 			const { productionEnvironment } = await import(
 				'../../../dist/core/environment/production.js'
 			);
