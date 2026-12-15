@@ -58,7 +58,7 @@ describe('pluginCSS propagated asset deduplication', () => {
 			indexPage.component,
 			indexPage,
 			indexPage.moduleSpecifier,
-			new URL('file:///src/pages/index.astro'),
+			new URL(indexPage.component, settings.config.root),
 		);
 
 		const boxId = '/src/Box.svelte';
