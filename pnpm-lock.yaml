@@ -5929,9 +5929,18 @@ importers:
       '@netlify/blobs':
         specifier: ^11.1.13
         version: 11.1.13(supports-color@10.2.2)
+      '@netlify/edge-functions':
+        specifier: ^5.0.0
+        version: 5.0.0
       '@netlify/functions':
         specifier: ^7.0.0
         version: 7.0.0
+      '@netlify/server':
+        specifier: ^0.2.0
+        version: 0.2.1
+      '@netlify/types':
+        specifier: ^4.0.0
+        version: 4.0.0
       '@netlify/vite-plugin':
         specifier: ^3.2.0
         version: 3.2.0(@types/node@22.20.8)(bare-buffer@3.7.4)(supports-color@10.2.2)(unstorage@1.17.6)(vite@8.4.2)
@@ -6011,6 +6020,12 @@ importers:
       astro:
         specifier: workspace:*
         version: link:../../../../../../../../astro
+
+  packages/integrations/netlify/test/functions/fixtures/netlify-server:
+    dependencies:
+      '@astrojs/netlify':
+        specifier: workspace:*
+        version: link:../../../..
 
   packages/integrations/netlify/test/functions/fixtures/redirects:
     dependencies:
@@ -10780,6 +10795,10 @@ packages:
 
   '@netlify/server-dev@0.1.12':
     resolution: {integrity: sha512-ewn3KvZkhRaFnjoGD3NOa7lobkyCHVQO92IBhAxGp6Em2zHxn1IeCC5CyMnY55gNDK6IgqH6l0gMewnBxHE9jg==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/server@0.2.1':
+    resolution: {integrity: sha512-CapCGBYuxEeshweuSNddnzkB7qLSlJ+7HltNatfUR78c4vO1bP6qUSSJE+N4BssNSMNdxE3lB61pZw6YCTQAdw==}
     engines: {node: '>=22.12.0'}
 
   '@netlify/serverless-functions-api@2.24.0':
@@ -20763,6 +20782,14 @@ snapshots:
       '@netlify/dev-utils': 6.1.2
       '@netlify/serverless-functions-api': 2.24.0
       get-port: 7.2.0
+
+  '@netlify/server@0.2.1':
+    dependencies:
+      '@netlify/types': 4.0.0
+      ws: 8.23.2
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@netlify/serverless-functions-api@2.24.0':
     dependencies:
