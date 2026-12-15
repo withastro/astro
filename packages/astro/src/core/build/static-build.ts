@@ -88,9 +88,11 @@ function extractRelevantChunks(
 /**
  * Vite resolves module ids to real paths, but `config.root` keeps the spelling the project was
  * started from: a symlink or junction, or a different casing on Windows and macOS. Page ids are
- * matched against Rollup module ids, so they must be real paths too.
+ * matched against Rollup module ids, so they must be real paths too, unless
+ * `vite.resolve.preserveSymlinks` keeps the ids as they were written.
  */
-function resolveRealModuleURL(url: URL): URL {
+function resolveRealModuleURL(url: URL, preserveSymlinks: boolean): URL {
+	if (preserveSymlinks) return url;
 	try {
 		return pathToFileURL(fs.realpathSync.native(fileURLToPath(url)));
 	} catch {
@@ -105,9 +107,11 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 	// Build internals needed by the CSS plugin
 	const internals = createBuildInternals();
 
+	const preserveSymlinks = settings.config.vite?.resolve?.preserveSymlinks === true;
 	for (const pageData of Object.values(allPages)) {
 		const astroModuleURL = resolveRealModuleURL(
 			new URL('./' + pageData.component, settings.config.root),
+			preserveSymlinks,
 		);
 		const astroModuleId = prependForwardSlash(pageData.component);
 
