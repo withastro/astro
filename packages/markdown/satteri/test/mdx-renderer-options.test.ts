@@ -73,6 +73,57 @@ describe('satteri createMdxRenderer with optimize', () => {
 	});
 });
 
+describe('satteri createMdxRenderer with malformed percent-encoding in image URLs', () => {
+	it('imports local images and leaves remote ones as they are', async () => {
+		const renderer = await satteri().createMdxRenderer!(SHARED, {
+			optimize: false,
+			srcDir: SRC_DIR,
+		});
+		const { code } = await renderer.process(
+			'![a](./100%.png) ![b](./100%20%.png) ![c](./%C3.png) ![d](https://other.org/badge-100%-green.svg)\n',
+			PAGE_PATH,
+			{},
+		);
+
+		assert.match(code, /import __0_\w+ from "\.\/100%\.png";/);
+		assert.match(code, /import __1_\w+ from "\.\/100 %\.png";/);
+		assert.match(code, /import __2_\w+ from "\.\/%C3\.png";/);
+		assert.match(code, /src: "https:\/\/other\.org\/badge-100%25-green\.svg"/);
+	});
+});
+
+describe('satteri createMdxRenderer with image URLs that are not valid UTF-8 escapes', () => {
+	const encodedPaths = [
+		['./100%-%C3.png', './100%-%C3.png'],
+		['./café-%C3.png', './café-%C3.png'],
+		['./caf%C3%A9%C3.png', './café%C3.png'],
+	];
+
+	for (const [url, imported] of encodedPaths) {
+		it(`imports the local image \`${url}\``, async () => {
+			const renderer = await satteri().createMdxRenderer!(SHARED, {
+				optimize: false,
+				srcDir: SRC_DIR,
+			});
+			const { code } = await renderer.process(`![a](${url})\n`, PAGE_PATH, {});
+
+			assert.ok(code.includes(`from "${imported}";`));
+		});
+	}
+
+	it('does not import an unparseable http(s) URL', async () => {
+		const renderer = await satteri().createMdxRenderer!(SHARED, {
+			optimize: false,
+			srcDir: SRC_DIR,
+		});
+		const { code } = await renderer.process('![bad](https://exam%ple.com/a.png)\n', PAGE_PATH, {});
+
+		assert.doesNotMatch(code, /import __\d+_/);
+		assert.doesNotMatch(code, /astro-image/);
+		assert.match(code, /src: "https:\/\/exam%ple\.com\/a\.png"/);
+	});
+});
+
 describe('satteri createMdxRenderer with `features.directive`', () => {
 	it('keeps text after colons that no plugin handles as a directive', async () => {
 		const renderer = await satteri({ features: { directive: true } }).createMdxRenderer!(SHARED, {

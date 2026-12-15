@@ -8,6 +8,7 @@ import {
 	ASTRO_IMAGE_IMPORT,
 	USES_ASTRO_IMAGE_FLAG,
 } from '@astrojs/internal-helpers/mdx';
+import { safeDecodeURI } from '../safe-decode-uri.js';
 import { jsToTreeNode } from './utils.js';
 
 function createArrayAttribute(name: string, values: (string | number)[]): MdxJsxAttribute {
@@ -82,7 +83,7 @@ export function rehypeImageToComponent() {
 		visit(tree, 'element', (node, index, parent) => {
 			if (node.tagName !== 'img' || !node.properties.src) return;
 
-			const src = decodeURI(String(node.properties.src));
+			const src = safeDecodeURI(String(node.properties.src));
 
 			const isLocalImage = file.data.astro?.localImagePaths?.includes(src);
 			const isRemoteImage = file.data.astro?.remoteImagePaths?.includes(src);
