@@ -1334,6 +1334,16 @@ export class FetchState implements AstroFetchState {
 		this.apiContext = null;
 	}
 
+	/**
+	 * Drops the current SSR result and any queued CSP operations. Used when
+	 * a user-triggered rewrite re-runs middleware, so the second pass queues
+	 * its `context.csp` calls against the render of the new route.
+	 */
+	resetRenderResult(): void {
+		this.result = undefined;
+		this.#pendingCspOperations = [];
+	}
+
 	resetResponseMetadata(): void {
 		this.responseRouteType = undefined;
 		this.skipErrorReroute = false;

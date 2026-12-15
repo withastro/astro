@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import { getEnvironment, setEnvironment } from '../../../dist/core/environment/index.js';
 import { FetchState } from '../../../dist/core/fetch/fetch-state.js';
 import {
 	createComponent,
@@ -417,6 +418,55 @@ describe('CSP Rendering', () => {
 			assert.ok(csp.get('script-src')!.includes("'sha256-middlewareScriptHash'"));
 			assert.ok(csp.get('style-src')!.includes('https://styles.middleware.example.com'));
 			assert.ok(csp.get('style-src')!.includes("'sha256-middlewareStyleHash'"));
+		});
+
+		it('applies middleware CSP values for the rewritten route after Astro.rewrite()', async () => {
+			const pipeline = createCspPipeline({
+				onRequest: (context, next) => {
+					const name = context.url.pathname === '/admin' ? 'admin' : 'index';
+					context.csp?.insertScriptResource(`https://${name}.example.com`);
+					return next();
+				},
+			});
+			const AdminPage = createComponent(() => {
+				return render`<html>
+		<head>${renderHead()}</head>
+		<body>${maybeRenderHead()}<h1>Admin</h1></body>
+	</html>`;
+			});
+			const RewritingPage = createComponent((result: any) => {
+				return result.createAstro({}, {}).rewrite('/admin');
+			});
+			const adminRoute = {
+				type: 'page' as const,
+				route: '/admin',
+				pathname: '/admin',
+				component: 'src/pages/admin.astro',
+				params: [] as string[],
+				segments: [] as any[],
+				pattern: /^\/admin$/ as RegExp,
+				distURL: [] as URL[],
+				prerender: true,
+				fallbackRoutes: [] as any[],
+				isIndex: false,
+				origin: 'project' as const,
+			};
+			setEnvironment(pipeline.manifest, {
+				...getEnvironment(pipeline.manifest),
+				tryRewrite: async () => ({
+					routeData: adminRoute as any,
+					componentInstance: { default: AdminPage } as any,
+					newUrl: new URL('http://localhost/admin'),
+					pathname: '/admin',
+				}),
+			});
+
+			const { html } = await renderPage(RewritingPage, pipeline);
+			const $ = cheerio.load(html);
+			const csp = parseCsp($('meta[http-equiv="Content-Security-Policy"]').attr('content')!);
+
+			assert.ok(csp.get('script-src')!.includes('https://admin.example.com'));
+			assert.ok(!csp.get('script-src')!.includes('https://index.example.com'));
 		});
 
 		it('includes hashes inserted by components rendered after the head in non-streaming renders', async () => {
