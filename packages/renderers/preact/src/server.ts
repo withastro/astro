@@ -1,5 +1,5 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
-import { Component as BaseComponent, h, type VNode } from 'preact';
+import { Component as BaseComponent, h, isValidElement, type VNode } from 'preact';
 import { renderToStringAsync } from 'preact-render-to-string';
 import { getContext, incrementIslandId } from './context.js';
 import { withIslandMask } from './island-mask.js';
@@ -25,6 +25,17 @@ function getFilter(opts: RendererOptions | undefined) {
 	return filter;
 }
 
+/**
+ * Whether a component's return value is something Preact renders: nothing, a Preact vnode, or an
+ * array of those. Used to trust an empty render, since Preact also renders a React element (which
+ * isn't a valid Preact element, even with `preact/compat`) to an empty string.
+ */
+function isPreactOutput(value: unknown): boolean {
+	if (value == null || typeof value === 'boolean') return true;
+	if (Array.isArray(value)) return value.every(isPreactOutput);
+	return isValidElement(value);
+}
+
 async function check(
 	this: RendererContext,
 	Component: any,
@@ -45,19 +56,40 @@ async function check(
 		return BaseComponent.isPrototypeOf(Component);
 	}
 
+	// When the user's include/exclude filter matched, it can break the tie for components
+	// that legitimately render nothing. The trial render still decides everything else.
+	// See https://github.com/withastro/astro/issues/19077
+	const filterMatched = filter != null && componentUrl != null;
+	let returned: unknown;
+	let Tested = Component;
+	if (filterMatched) {
+		// Record what the component returns, so an empty render of Preact output can be told
+		// apart from one caused by output Preact can't render (e.g. a React element).
+		Tested = function (this: unknown, ...args: unknown[]) {
+			returned = Component.apply(this, args);
+			return returned;
+		};
+		Tested.defaultProps = Component.defaultProps;
+		Tested.contextType = Component.contextType;
+	}
+
 	useConsoleFilter();
 
 	try {
-		const { html } = await renderToStaticMarkup.call(this, Component, props, children, undefined);
+		const { html } = await renderToStaticMarkup.call(this, Tested, props, children, undefined);
 		if (typeof html !== 'string') {
 			return false;
 		}
 
 		// There are edge cases (SolidJS) where Preact *might* render a string,
 		// but components would be <undefined></undefined>
-		// It also might render an empty string.
-		return html === '' ? false : !html.includes('<undefined>');
-	} catch {
+		// It also might render an empty string, which is only trusted when the filter matched
+		// and the component returned Preact output (e.g. `null`, or a fragment that renders nothing).
+		if (html === '') return filterMatched && isPreactOutput(returned);
+		return !html.includes('<undefined>');
+	} catch (e) {
+		// Surface the component's own error if no other renderer claims it.
+		if (filterMatched) throw e;
 		return false;
 	} finally {
 		finishUsingConsoleFilter();
