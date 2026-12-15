@@ -8,6 +8,7 @@ describe('ISR', () => {
 	before(async () => {
 		fixture = await loadFixture({
 			root: './fixtures/isr/',
+			serverIslands: { routePrefix: '/app/islands.v1/' },
 		});
 		await fixture.build({});
 	});
@@ -21,6 +22,7 @@ describe('ISR', () => {
 			bypassToken: '1c9e601d-9943-4e7c-9575-005556d774a8',
 			allowQuery: ['x_astro_path', 'x_astro_path_token'],
 			passQuery: true,
+			exposeErrBody: true,
 		});
 	});
 
@@ -60,7 +62,7 @@ describe('ISR', () => {
 				dest: '_render',
 			},
 			{
-				src: '^/_server-islands/([^/]+?)/?$',
+				src: '^/app/islands\\.v1/([^/]+?)/?$',
 				dest: '_render',
 			},
 			{

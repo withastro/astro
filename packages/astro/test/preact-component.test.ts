@@ -84,27 +84,12 @@ describe('Preact component', () => {
 		assert.equal($('.pragma-comment-tsx').length, 1);
 	});
 
-	// In moving over to Vite, the jsx-runtime import is now obscured. TODO: update the method of finding this.
-	it.skip('Uses the new JSX transform', async () => {
-		const html = await fixture.readFile('/pragma-comment/index.html');
-
-		// Grab the imports
-		const exp = /import\("(.+?)"\)/g;
-		let match: RegExpExecArray | null;
-		let componentUrl: string | undefined;
-		while ((match = exp.exec(html))) {
-			if (match[1].includes('PragmaComment.js')) {
-				componentUrl = match[1];
-				break;
-			}
-		}
-		// @ts-expect-error: this test is currently skipped and its type isn't worth fixing right now
-		const component = await fixture.fetch(componentUrl).then((res) => res.text());
-		// @ts-expect-error: this test is currently skipped and its type isn't worth fixing right now
-		const jsxRuntime = component.imports.filter((i) => i.specifier.includes('jsx-runtime'));
-
-		// test 1: preact/jsx-runtime is used for the component
-		assert.ok(jsxRuntime);
+	it('uses the Preact automatic JSX runtime', async (t) => {
+		const devServer = await fixture.startDevServer();
+		t.after(() => devServer.stop());
+		const response = await fixture.fetch('/src/components/PragmaComment.jsx');
+		assert.equal(response.status, 200);
+		assert.match(await response.text(), /from ["'][^"']*preact[_/]jsx-(?:dev-)?runtime/);
 	});
 
 	it('Can use shared signals between islands', async () => {

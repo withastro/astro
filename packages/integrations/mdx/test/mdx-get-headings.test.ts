@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import { parseHTML } from 'linkedom';
@@ -31,20 +32,14 @@ describe('MDX getHeadings', () => {
 		assert.equal(h3Ids.includes('subsection-2'), true);
 	});
 
-	it('generates correct getHeadings() export', async () => {
+	it('generates correct getHeadings() export', async (t) => {
 		const { headingsByPage } = JSON.parse(await fixture.readFile('/pages.json'));
-		// TODO: make this a snapshot test :)
-		assert.equal(
-			JSON.stringify(headingsByPage['./test.mdx']),
-			JSON.stringify([
-				{ depth: 1, slug: 'heading-test', text: 'Heading test' },
-				{ depth: 2, slug: 'section-1', text: 'Section 1' },
-				{ depth: 3, slug: 'subsection-1', text: 'Subsection 1' },
-				{ depth: 3, slug: 'subsection-2', text: 'Subsection 2' },
-				{ depth: 2, slug: 'section-2', text: 'Section 2' },
-				{ depth: 2, slug: 'picture-', text: '<Picture />' },
-				{ depth: 3, slug: '-sacrebleu--', text: '« Sacrebleu ! »' },
-			]),
+		t.assert.fileSnapshot(
+			headingsByPage['./test.mdx'],
+			fileURLToPath(new URL('./mdx-get-headings.snapshot.json', import.meta.url)),
+			{
+				serializers: [(value) => JSON.stringify(value, null, 2) + '\n'],
+			},
 		);
 	});
 

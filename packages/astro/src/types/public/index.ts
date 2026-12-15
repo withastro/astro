@@ -23,6 +23,22 @@ export type {
 } from '../../assets/types.js';
 export type { ContainerRenderer } from '../../container/index.js';
 export type {
+	CollectionStorageDescriptor,
+	CollectionStorageDriver,
+	CollectionStorageDriverFactory,
+	CollectionStorageHandle,
+	CollectionStorageReader,
+	CollectionStorageSnapshot,
+	CollectionStorageWriter,
+	StoredEntry,
+} from '../../content/storage.js';
+export type {
+	CollectionDescriptors,
+	AnyCollectionMetadata,
+	ExtractCollectionMetadata,
+	JSONValue,
+} from '../../content/metadata.js';
+export type {
 	AssetsPrefix,
 	NodeAppHeadersJson,
 	RouteInfo,

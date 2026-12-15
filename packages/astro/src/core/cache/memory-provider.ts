@@ -433,6 +433,13 @@ const memoryProvider = ((config): CacheProvider => {
 	 */
 	const varyMap = new Map<string, string[]>();
 
+	/**
+	 * Full cache keys (including any Vary suffix) with a background revalidation
+	 * in flight. Stale hits for these keys serve the stale entry without starting
+	 * another render, so each entry is revalidated at most once at a time.
+	 */
+	const revalidating = new Set<string>();
+
 	return {
 		name: 'memory',
 
@@ -467,57 +474,65 @@ const memoryProvider = ((config): CacheProvider => {
 						// SWR: serve stale, trigger background revalidation.
 						// The promise is intentionally not awaited — it runs in the
 						// background on the long-lived server process and updates the
-						// cache entry for subsequent requests.
-						next()
-							.then(async (freshResponse) => {
-								const cdnCC = freshResponse.headers.get('CDN-Cache-Control');
-								const { maxAge: newMaxAge, swr: newSwr } = parseCdnCacheControl(cdnCC);
-								if (newMaxAge > 0) {
-									if (isErrorPageReroute(freshResponse)) {
-										cache.delete(key);
-										return;
-									}
-									if (hasSetCookieHeader(freshResponse)) {
-										warnSkippedSetCookie(context.logger, requestUrl);
-										return;
-									}
-									const uncacheableVary = getUncacheableVaryHeader(freshResponse);
-									if (uncacheableVary) {
-										cache.delete(key);
-										warnSkippedVary(context.logger, requestUrl, uncacheableVary);
-										return;
-									}
-									const newTags = parseCacheTags(freshResponse.headers.get('Cache-Tag'));
-									const newEntry = await serializeResponse(
-										freshResponse,
-										context.request,
-										newMaxAge,
-										newSwr,
-										newTags,
-									);
-									if (newEntry.vary) {
-										// Update Vary map if the response changed its Vary headers
-										varyMap.set(primaryKey, newEntry.vary);
-										cache.set(key, newEntry);
-									} else {
-										// The response stopped varying: un-learn the previous Vary
-										// headers and store under the primary key, so every variant
-										// hits the revalidated entry.
-										varyMap.delete(primaryKey);
-										if (key !== primaryKey) {
+						// cache entry for subsequent requests. Only one revalidation per
+						// key runs at a time; other stale hits just serve the stale entry
+						// until it settles.
+						if (!revalidating.has(key)) {
+							revalidating.add(key);
+							next()
+								.then(async (freshResponse) => {
+									const cdnCC = freshResponse.headers.get('CDN-Cache-Control');
+									const { maxAge: newMaxAge, swr: newSwr } = parseCdnCacheControl(cdnCC);
+									if (newMaxAge > 0) {
+										if (isErrorPageReroute(freshResponse)) {
 											cache.delete(key);
+											return;
 										}
-										cache.set(primaryKey, newEntry);
+										if (hasSetCookieHeader(freshResponse)) {
+											warnSkippedSetCookie(context.logger, requestUrl);
+											return;
+										}
+										const uncacheableVary = getUncacheableVaryHeader(freshResponse);
+										if (uncacheableVary) {
+											cache.delete(key);
+											warnSkippedVary(context.logger, requestUrl, uncacheableVary);
+											return;
+										}
+										const newTags = parseCacheTags(freshResponse.headers.get('Cache-Tag'));
+										const newEntry = await serializeResponse(
+											freshResponse,
+											context.request,
+											newMaxAge,
+											newSwr,
+											newTags,
+										);
+										if (newEntry.vary) {
+											// Update Vary map if the response changed its Vary headers
+											varyMap.set(primaryKey, newEntry.vary);
+											cache.set(key, newEntry);
+										} else {
+											// The response stopped varying: un-learn the previous Vary
+											// headers and store under the primary key, so every variant
+											// hits the revalidated entry.
+											varyMap.delete(primaryKey);
+											if (key !== primaryKey) {
+												cache.delete(key);
+											}
+											cache.set(primaryKey, newEntry);
+										}
 									}
-								}
-							})
-							.catch((error) => {
-								context.logger.warn(
-									`Background revalidation failed for ${requestUrl.pathname}${requestUrl.search}: ${String(
-										error,
-									)}`,
-								);
-							});
+								})
+								.catch((error) => {
+									context.logger.warn(
+										`Background revalidation failed for ${requestUrl.pathname}${requestUrl.search}: ${String(
+											error,
+										)}`,
+									);
+								})
+								.finally(() => {
+									revalidating.delete(key);
+								});
+						}
 
 						const response = createResponseFromCacheEntry(cached);
 						response.headers.set('X-Astro-Cache', 'STALE');

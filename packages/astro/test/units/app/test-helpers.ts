@@ -66,6 +66,7 @@ export function createManifest({
 		allowedDomains: undefined,
 		actionBodySizeLimit,
 		serverIslandBodySizeLimit: 1024 * 1024,
+		serverIslandRoutePrefix: '/_server-islands/',
 		sessionConfig: undefined,
 		cacheDir: rootDir,
 		srcDir: rootDir,

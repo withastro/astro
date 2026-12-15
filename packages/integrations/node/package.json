@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/node",
   "description": "Deploy your site to a Node.js server",
-  "version": "11.1.14",
+  "version": "11.2.0",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -36,18 +36,18 @@
     "send": "^1.2.1"
   },
   "peerDependencies": {
-    "astro": "^7.2.1"
+    "astro": "^7.5.0"
   },
   "devDependencies": {
-    "@fastify/middie": "^9.3.6",
-    "@fastify/static": "^10.1.10",
+    "@fastify/middie": "^9.4.0",
+    "@fastify/static": "^11.0.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.10.6",
     "@types/send": "^1.2.1",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
     "cheerio": "1.2.0",
-    "devalue": "^6.0.3",
+    "devalue": "^6.0.4",
     "express": "^5.3.0",
     "fastify": "^5.12.8",
     "node-mocks-http": "^1.18.1"

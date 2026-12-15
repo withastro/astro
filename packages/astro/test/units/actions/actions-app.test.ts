@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as devalue from 'devalue';
 import { z } from 'zod';
-import { defineAction } from '../../../dist/actions/runtime/server.js';
+import { defineAction, getActionContext } from '../../../dist/actions/runtime/server.js';
 import { ActionError } from '../../../dist/actions/runtime/client.js';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
 import { createTestApp, createPage, createRouteData } from '../mocks.ts';
@@ -654,6 +654,100 @@ describe('Actions RPC middleware handling', () => {
 		assert.equal(res.headers.get('Content-Type'), 'application/json+devalue');
 		const data = devalue.parse(await res.text());
 		assert.equal('safe' in data, true);
+	});
+});
+
+describe('Actions name gating in middleware', () => {
+	const ran: string[] = [];
+	const seenNames: string[] = [];
+	const app = createTestApp(
+		[
+			createPage(noopPage, { route: '/test' }),
+			{
+				routeData: actionRouteData,
+				module: (async () => ({
+					page: () => import('../../../dist/actions/runtime/entrypoints/route.js'),
+				})) as any,
+			},
+		],
+		{
+			actions: () => ({
+				server: {
+					admin: {
+						deleteUser: defineAction({
+							handler: async () => {
+								ran.push('admin.deleteUser');
+								return { deleted: true };
+							},
+						}),
+					},
+					'with[bracket]': defineAction({
+						handler: async () => 'bracket',
+					}),
+				},
+			}),
+			actionBodySizeLimit: 1024 * 1024,
+			middleware: async () => ({
+				onRequest: async (ctx: any, next: any) => {
+					const { action } = getActionContext(ctx);
+					if (action) seenNames.push(action.name);
+					if (action?.name.startsWith('admin.')) {
+						return new Response('Forbidden', { status: 403 });
+					}
+					return next();
+				},
+			}),
+		},
+	);
+
+	async function post(path: string) {
+		ran.length = 0;
+		seenNames.length = 0;
+		return app.render(
+			new Request(`http://example.com${path}`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: '{}',
+			}),
+		);
+	}
+
+	it('blocks an RPC action by name', async () => {
+		const res = await post('/_actions/admin.deleteUser');
+		assert.equal(res.status, 403);
+		assert.deepEqual(ran, []);
+	});
+
+	it('blocks a form action by name', async () => {
+		const res = await post('/test?_action=admin.deleteUser');
+		assert.equal(res.status, 403);
+		assert.deepEqual(ran, []);
+	});
+
+	it('does not run a form action whose name is percent-encoded again', async () => {
+		const res = await post('/test?_action=%2561dmin.deleteUser');
+		assert.deepEqual(seenNames, ['%61dmin.deleteUser']);
+		assert.equal(res.status, 404);
+		assert.deepEqual(ran, []);
+	});
+
+	it('does not run an RPC action whose name is percent-encoded again', async () => {
+		const res = await post('/_actions/%2561dmin.deleteUser');
+		assert.equal(res.status, 404);
+		assert.deepEqual(ran, []);
+	});
+
+	it('does not run an RPC action reached through a path that stops decoding early', async () => {
+		const res = await post('/_actions/%25/_actions/%2561dmin.deleteUser');
+		assert.equal(res.status, 404);
+		assert.deepEqual(ran, []);
+	});
+
+	it('reports the RPC name as the client encoded it', async () => {
+		const res = await post('/_actions/with%5Bbracket%5D');
+		assert.equal(res.status, 200);
+		assert.deepEqual(seenNames, ['with%5Bbracket%5D']);
+		assert.equal(devalue.parse(await res.text()), 'bracket');
 	});
 });
 

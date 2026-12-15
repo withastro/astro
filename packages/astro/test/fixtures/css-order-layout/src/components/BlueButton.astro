@@ -1,17 +1,19 @@
 ---
 import Button from "./Button.astro";
-
-/*
-TODO:
-- Improve keyboard navigation / focus handling ref: https://w3c.github.io/aria-practices/examples/disclosure/disclosure-navigation.html
- */
 ---
 
 <style>
   .SpecialButton {
     color: blue;
   }
+
+  .SpecialButton:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 </style>
 
-<div>This button should be blue</div>
-<Button class="SpecialButton" />
+<Button class="SpecialButton" popovertarget="navigation">Navigation</Button>
+<nav id="navigation" popover aria-label="Page navigation">
+  <slot />
+</nav>

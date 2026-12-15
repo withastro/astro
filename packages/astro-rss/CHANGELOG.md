@@ -1,5 +1,11 @@
 # @astrojs/rss
 
+## 4.0.20
+
+### Patch Changes
+
+- [#18834](https://github.com/withastro/astro/pull/18834) [`13bdce7`](https://github.com/withastro/astro/commit/13bdce78bf417e16d7067f53be742190324708a1) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `customData` rewriting numeric-looking text values, such as `<itunes:episode>007</itunes:episode>` being output as `<itunes:episode>7</itunes:episode>`
+
 ## 4.0.19
 
 ### Patch Changes

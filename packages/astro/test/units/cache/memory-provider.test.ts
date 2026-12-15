@@ -515,6 +515,117 @@ describe('memory-provider SWR', () => {
 		assert.equal(await res3.text(), 'fresh-body');
 	});
 
+	it('starts only one background revalidation per entry while one is in flight', async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
+		t.after(() => mock.timers.reset());
+		const provider = createProvider();
+		const url = 'http://localhost/page';
+		await provider.onRequest!(
+			makeContext(makeRequest(url)),
+			makeNext({ maxAge: 1, swr: 60, body: 'stale-body' }),
+		);
+
+		t.mock.timers.tick(2_000);
+		let renders = 0;
+		let finishRender!: () => void;
+		const rendered = new Promise<void>((resolve) => {
+			finishRender = resolve;
+		});
+		const slowNext = async () => {
+			renders++;
+			await rendered;
+			return makeNext({ maxAge: 60, body: 'fresh-body' })();
+		};
+
+		const responses = await Promise.all(
+			Array.from({ length: 20 }, () =>
+				provider.onRequest!(makeContext(makeRequest(url)), slowNext),
+			),
+		);
+		for (const res of responses) {
+			assert.equal(res.headers.get('X-Astro-Cache'), 'STALE');
+			assert.equal(await res.text(), 'stale-body');
+		}
+		assert.equal(renders, 1);
+
+		finishRender();
+		await new Promise((r) => setTimeout(r, 0));
+
+		const res = await provider.onRequest!(
+			makeContext(makeRequest(url)),
+			makeNext({ maxAge: 60, body: 'should-not-see' }),
+		);
+		assert.equal(res.headers.get('X-Astro-Cache'), 'HIT');
+		assert.equal(await res.text(), 'fresh-body');
+		assert.equal(renders, 1);
+	});
+
+	it('starts a new background revalidation after a failed one settles', async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
+		t.after(() => mock.timers.reset());
+		const provider = createProvider();
+		const url = 'http://localhost/page';
+		await provider.onRequest!(
+			makeContext(makeRequest(url)),
+			makeNext({ maxAge: 1, swr: 60, body: 'stale-body' }),
+		);
+
+		t.mock.timers.tick(2_000);
+		let renders = 0;
+		const failingNext = async (): Promise<Response> => {
+			renders++;
+			throw new Error('render failed');
+		};
+		const warn = mock.fn<(message: string) => void>();
+
+		const res1 = await provider.onRequest!(makeContext(makeRequest(url), warn), failingNext);
+		assert.equal(res1.headers.get('X-Astro-Cache'), 'STALE');
+		await new Promise((r) => setTimeout(r, 0));
+		assert.equal(renders, 1);
+		assert.equal(warn.mock.callCount(), 1);
+
+		const res2 = await provider.onRequest!(makeContext(makeRequest(url), warn), failingNext);
+		assert.equal(res2.headers.get('X-Astro-Cache'), 'STALE');
+		await new Promise((r) => setTimeout(r, 0));
+		assert.equal(renders, 2);
+	});
+
+	it('revalidates entries for different Vary values independently', async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
+		t.after(() => mock.timers.reset());
+		const provider = createProvider();
+		const url = 'http://localhost/page';
+		for (const lang of ['en', 'fr']) {
+			await provider.onRequest!(
+				makeContext(makeRequest(url, { 'Accept-Language': lang })),
+				makeNext({ maxAge: 1, swr: 60, body: lang, headers: { Vary: 'Accept-Language' } }),
+			);
+		}
+
+		t.mock.timers.tick(2_000);
+		const rendered: string[] = [];
+		let finishRender!: () => void;
+		const done = new Promise<void>((resolve) => {
+			finishRender = resolve;
+		});
+		const nextFor = (lang: string) => async () => {
+			rendered.push(lang);
+			await done;
+			return makeNext({ maxAge: 60, body: lang, headers: { Vary: 'Accept-Language' } })();
+		};
+
+		for (const lang of ['en', 'fr', 'en', 'fr']) {
+			const res = await provider.onRequest!(
+				makeContext(makeRequest(url, { 'Accept-Language': lang })),
+				nextFor(lang),
+			);
+			assert.equal(res.headers.get('X-Astro-Cache'), 'STALE');
+		}
+		assert.deepEqual(rendered, ['en', 'fr']);
+		finishRender();
+		await new Promise((r) => setTimeout(r, 0));
+	});
+
 	it('removes stale entries when revalidation returns an uncacheable Vary header', async (t) => {
 		t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
 		t.after(() => mock.timers.reset());
