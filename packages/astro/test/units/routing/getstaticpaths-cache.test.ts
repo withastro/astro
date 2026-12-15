@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it, beforeEach } from 'node:test';
 import type { ComponentInstance } from '../../../dist/types/astro.js';
 import { getProps } from '../../../dist/core/render/index.js';
-import { RouteCache, callGetStaticPaths } from '../../../dist/core/render/route-cache.js';
+import {
+	RouteCache,
+	callGetStaticPaths,
+	findPathItemByKey,
+} from '../../../dist/core/render/route-cache.js';
 import { stringifyParams } from '../../../dist/core/routing/params.js';
 import { SpyLogger } from '../test-utils.ts';
-import { dynamicPart, makeRoute } from './test-helpers.ts';
+import { dynamicPart, makeRoute, staticPart } from './test-helpers.ts';
 
 function mod(overrides: Partial<ComponentInstance>): ComponentInstance {
 	return overrides as ComponentInstance;
@@ -277,5 +281,46 @@ describe('getStaticPaths caching behavior', () => {
 			logger.logs.filter((log) => log.message.includes('route cache overwritten')).length,
 			0,
 		);
+	});
+
+	it('resolves paths even when routes share getStaticPaths array', async () => {
+		const shared = [{ params: { id: 'a' } }, { params: { id: 'b' } }];
+		const getStaticPaths = async () => shared;
+		const indexRoute = makeRoute({
+			segments: [[dynamicPart('id')]],
+			trailingSlash: 'never',
+			route: '/[id]',
+			pathname: undefined,
+			prerender: true,
+		});
+		const nestedRoute = makeRoute({
+			segments: [[dynamicPart('id')], [staticPart('nested')]],
+			trailingSlash: 'never',
+			route: '/[id]/nested',
+			pathname: undefined,
+			prerender: true,
+		});
+		const options = { routeCache, ssr: false, base: '/', trailingSlash: 'never' as const };
+
+		const indexPaths = await callGetStaticPaths({
+			...options,
+			mod: mod({ getStaticPaths }),
+			route: indexRoute,
+		});
+		const nestedPaths = await callGetStaticPaths({
+			...options,
+			mod: mod({ getStaticPaths }),
+			route: nestedRoute,
+		});
+
+		assert.equal(
+			findPathItemByKey(indexPaths, { id: 'a' }, indexRoute, logger, 'never'),
+			shared[0],
+		);
+		assert.equal(
+			findPathItemByKey(nestedPaths, { id: 'a' }, nestedRoute, logger, 'never'),
+			shared[0],
+		);
+		assert.equal('keyed' in shared, false);
 	});
 });

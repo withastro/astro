@@ -1,7 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
-import { incrementId } from './context.js';
+import { incrementComponentIndex, incrementId } from './context.js';
 import StaticHtml from './static-html.js';
 import type { RendererContext, RendererOptions } from './types.js';
 import { createFilter } from '@astrojs/internal-helpers/create-filter';
@@ -89,8 +89,10 @@ async function renderToStaticMarkup(
 	metadata?: AstroComponentMetadata,
 ) {
 	let prefix;
+	let componentIndex = 0;
 	if (this && this.result) {
 		prefix = incrementId(this.result);
+		componentIndex = incrementComponentIndex(this.result, Component);
 	}
 	const attrs: Record<string, any> = { prefix };
 	const opts = this?.options ?? {};
@@ -127,10 +129,23 @@ async function renderToStaticMarkup(
 		attrs['data-action-key'] = formState[1];
 		attrs['data-action-name'] = formState[2];
 	}
+	// React keys each `useActionState()` by the component's name, key and position in its root,
+	// and applies `formState` wherever the key matches. Every island is its own root, so islands
+	// of one component would share a key, and a form submitted from one would set the state of
+	// all. The prefix keeps these keys apart from short keys such as `'1'` that a user passes.
+	// See https://github.com/withastro/astro/issues/18874
+	if (componentIndex > 0 && newProps.key === undefined) {
+		newProps.key = `astro-island-${componentIndex}`;
+	}
 	const vnode = React.createElement(Component, newProps);
 	const renderOptions = {
 		identifierPrefix: prefix,
 		formState,
+		// The HTML is buffered before Astro writes it, so React 19 must not outline large
+		// boundaries into hidden segments revealed by inline scripts, which `security.csp`
+		// blocks and which never run without JavaScript.
+		// See https://github.com/withastro/astro/issues/18788
+		progressiveChunkSize: Number.POSITIVE_INFINITY,
 	};
 	let html: string;
 	if (opts.experimentalDisableStreaming) {
@@ -230,7 +245,12 @@ async function readResult(stream: ReactDOM.ReactDOMServerReadableStream) {
 }
 
 async function renderToReadableStreamAsync(vnode: any, options: Record<string, any>) {
-	return await readResult(await ReactDOM.renderToReadableStream(vnode, options));
+	const stream = await ReactDOM.renderToReadableStream(vnode, options);
+	// Waiting for suspended boundaries keeps their content in place instead of behind
+	// fallbacks swapped by inline scripts, matching the `onAllReady` wait in
+	// `renderToPipeableStreamAsync`.
+	await stream.allReady;
+	return await readResult(stream);
 }
 
 const formContentTypes = ['application/x-www-form-urlencoded', 'multipart/form-data'];

@@ -1,3 +1,11 @@
+# Filing Issues
+
+**Only file issues for bugs encountered in real projects.**
+
+- Do not open GitHub issues for bugs found by reading, auditing, or reviewing Astro's source code. Even if the user asks you to "find a bug" and file it, a bug with no real-world impact is not worth an issue.
+- Only file an issue when the bug was reproduced in a real user project, and say which project and what the user was doing in the "How did you encounter this?" field.
+- If you spot a possible bug while working in this repo, tell the user instead of filing it.
+
 # Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
@@ -75,7 +83,7 @@ These rules apply to **every** comment you write, including ones added incidenta
 - Deletion test: a comment must state something the reader cannot recover from the code. If names or types already carry it, don't write it.
 - `/** */` docs state the contract (behavior, params, returns, throws); `//` comments carry rationale only. Anchor a workaround to the GitHub issue or PR that motivates it.
 - When your change alters documented behavior, extend or correct the existing prose — never replace specific docs with generic text.
-- Exception: `@docs`-tagged JSDoc in `packages/astro/src/types/public/config.ts` and `packages/runtime/src/core/errors/errors-data.ts` is end-user documentation generated to the website; these rules don't apply there.
+- Exception: `@docs`-tagged JSDoc in `packages/astro/src/types/public/config.ts` and `packages/runtime/src/internal/core/errors/errors-data.ts` is end-user documentation generated to the website; these rules don't apply there.
 
 # Environment Guide
 

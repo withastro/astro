@@ -190,7 +190,8 @@ async function writeSkewProtectionConfig(config: AstroConfig) {
 		return; // Skip if not deploying to Netlify
 	}
 
-	const patterns = ['/_actions/.*', '/_server-islands/.*', '.*\\.(html)$'];
+	const serverIslandPrefix = `${config.base.replace(/\/$/, '')}${config.serverIslands.routePrefix}`;
+	const patterns = ['/_actions/.*', `${escapeRegex(serverIslandPrefix)}.*`, '.*\\.(html)$'];
 	if (!config.build.assetsPrefix) {
 		patterns.push(`/${config.build.assets}/.*`);
 	}
@@ -609,9 +610,6 @@ export default function netlifyIntegration(
 			},
 			json: (input) => Response.json(input),
 			log: console.info,
-			next: () => {
-				throw new Error('`context.next` is not implemented for serverless functions');
-			},
 			get params(): never {
 				throw new Error("context.params don't contain any usable content in Astro.");
 			},

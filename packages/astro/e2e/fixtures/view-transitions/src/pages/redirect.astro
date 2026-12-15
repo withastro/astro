@@ -1,10 +1,7 @@
 ---
-const myURL = Astro.request.url;
-const redirectTo = (myURL.startsWith("http://localhost")
-? myURL.replace("http://localhost","http://127.0.0.1")
-: myURL.replace("http://127.0.0.1", "http://localhost"))
-.replace("redirect","two");
-return Astro.redirect(redirectTo);
+const target = new URL('/two', Astro.url);
+target.hostname = Astro.url.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+return Astro.redirect(target.href);
 ---
 
 <h1>Should not see this</h1>

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +66,8 @@ describe('Content collection type inference', () => {
 		// If any @ts-expect-error is unused (type collapsed to `any` when it shouldn't),
 		// tsc will report an error and this test fails.
 		try {
-			execSync('npx tsc --noEmit', {
+			const tsc = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
+			execFileSync(process.execPath, [tsc, '--noEmit'], {
 				cwd: fixtureRoot,
 				stdio: 'pipe',
 				encoding: 'utf-8',

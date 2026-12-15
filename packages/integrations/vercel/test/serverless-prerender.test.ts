@@ -28,24 +28,16 @@ describe('Serverless prerender', () => {
 	});
 
 	it('outDir is tree-shaken if not needed', { timeout: 30000 }, async () => {
-		const [file] = await fixture.glob(
-			'../.vercel/output/functions/_render.func/packages/vercel/test/fixtures/serverless-prerender/.vercel/output/_functions/pages/_image.astro.mjs',
+		const files = await fixture.glob(
+			'../.vercel/output/functions/_render.func/**/pages/_image.astro.mjs',
 		);
-		try {
-			await fixture.readFile(file);
-			assert.fail();
-		} catch {
-			assert.ok('Function do be three-shaken');
-		}
+		assert.deepEqual(files, []);
 	});
 
-	// TODO: The path here seems to be inconsistent?
-	it.skip('includeFiles work', { timeout: 30000 }, async () => {
-		assert.ok(
-			await fixture.readFile(
-				'../.vercel/output/functions/render.func/packages/vercel/test/fixtures/serverless-prerender/dist/middleware.mjs',
-			),
-		);
+	it('copies includeFiles into the render function', async () => {
+		const files = await fixture.glob('../.vercel/output/functions/_render.func/**/included.js');
+		assert.equal(files.length, 1);
+		assert.equal(await fixture.readFile(files[0]), "'works'");
 	});
 });
 

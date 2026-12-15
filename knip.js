@@ -92,6 +92,12 @@ export default {
 				'@astrojs/markdown-remark',
 			],
 		},
+		'packages/vite-plugin-astro': {
+			entry: [srcEntry, dtsEntry, testEntry],
+			project,
+			// Resolved from the user's project to read the installed Astro version.
+			ignoreDependencies: ['astro'],
+		},
 		'packages/astro-prism': {
 			entry: [srcEntry, dtsEntry, testEntry],
 			project,

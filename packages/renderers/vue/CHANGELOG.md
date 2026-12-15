@@ -1,5 +1,21 @@
 # @astrojs/vue-renderer
 
+## 0.1.4
+
+### Patch Changes
+
+- [#18909](https://github.com/withastro/astro/pull/18909) [`28490a4`](https://github.com/withastro/astro/commit/28490a4d52f4770dd83c9f08bbaca20900197534) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `Cannot read properties of null (reading 'ce')` when server-rendering Vue components that use slots (e.g. reka-ui) in `astro dev` with adapters that pre-bundle server dependencies, such as `@astrojs/cloudflare`
+- Updated dependencies [[`5219908`](https://github.com/withastro/astro/commit/5219908e0f09d31097b98c5952d5b341fe091709), [`cf2f22c`](https://github.com/withastro/astro/commit/cf2f22cb764aba6e9b0ee0156cb0c5ee84b4e20f), [`0da841b`](https://github.com/withastro/astro/commit/0da841b3a6b64041001674b3359cba9638bea16f), [`169c2fa`](https://github.com/withastro/astro/commit/169c2fad35545fa9b78b25cc2e4841c0a797b2fb), [`46ac10f`](https://github.com/withastro/astro/commit/46ac10f52e6665e3b9fb9319cc4a96c33b5e2172), [`71b907d`](https://github.com/withastro/astro/commit/71b907d9164bae053e1062738cd66b97bcce6a02)]:
+  - @astrojs/runtime@0.1.4
+
+## 0.1.3
+
+### Patch Changes
+
+- [#18826](https://github.com/withastro/astro/pull/18826) [`d5af08b`](https://github.com/withastro/astro/commit/d5af08b89ffd1dd0bafe6eb08be8cb7d821a021b) Thanks [@ChrolloKyber](https://github.com/ChrolloKyber)! - Updates homepage URL in `package.json`
+- Updated dependencies [[`d5af08b`](https://github.com/withastro/astro/commit/d5af08b89ffd1dd0bafe6eb08be8cb7d821a021b), [`6159064`](https://github.com/withastro/astro/commit/61590642071f39a193b4d03b2b3bf4110f389ff8), [`791d0ad`](https://github.com/withastro/astro/commit/791d0ad39b4f9a69b581730d49340aa1df2f5201), [`db5e3ec`](https://github.com/withastro/astro/commit/db5e3ec560df8bf81fb5a13f01bd7ca23f302107)]:
+  - @astrojs/runtime@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
