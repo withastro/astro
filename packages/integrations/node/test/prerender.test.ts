@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
 import nodejs from '../dist/index.js';
@@ -183,6 +184,32 @@ describe('Prerendering', () => {
 			const res = await fetch(`http://${server.host}:${server.port}/dogs/unknown`);
 
 			assert.equal(res.status, 404);
+		});
+
+		it('Does not give immutable cache headers to pages reached through encoded dot segments', async () => {
+			// `fetch` would resolve `%2e%2e` itself, so send the raw path with `node:http`.
+			const { statusCode, cacheControl } = await new Promise<{
+				statusCode: number | undefined;
+				cacheControl: string | undefined;
+			}>((resolve, reject) => {
+				http
+					.get(
+						{ host: server.host, port: server.port, path: '/_astro/%2e%2e/two/index.html' },
+						(res) => {
+							res.resume();
+							res.on('end', () =>
+								resolve({
+									statusCode: res.statusCode,
+									cacheControl: res.headers['cache-control'],
+								}),
+							);
+						},
+					)
+					.on('error', reject);
+			});
+
+			assert.equal(statusCode, 200);
+			assert.notEqual(cacheControl, 'public, max-age=31536000, immutable');
 		});
 	});
 
