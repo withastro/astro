@@ -22,6 +22,21 @@ function getFilter(opts: RendererOptions | undefined) {
 	return filter;
 }
 
+function isReactElement(value: any): boolean {
+	return value?.['$$typeof'] === reactTypeof || value?.['$$typeof'] === reactTransitionalTypeof;
+}
+
+/**
+ * Whether a component's return value is nothing, a React element, or an array of those. Used to
+ * claim a component whose include/exclude filter matched even when it doesn't return a single
+ * React element (e.g. `null`).
+ */
+function isReactOutput(value: unknown): boolean {
+	if (value == null || typeof value === 'boolean') return true;
+	if (Array.isArray(value)) return value.every(isReactOutput);
+	return isReactElement(value);
+}
+
 async function check(
 	this: RendererContext,
 	Component: any,
@@ -50,22 +65,30 @@ async function check(
 		return false;
 	}
 
+	// When the user's include/exclude filter matched, it can break the tie for components
+	// that legitimately render nothing. The trial render still decides everything else.
+	// See https://github.com/withastro/astro/issues/19077
+	const filterMatched = filter != null && metadata?.componentUrl != null;
+
 	let isReactComponent = false;
+	let error: unknown;
 	function Tester(...args: Array<any>) {
 		try {
 			const vnode = Component(...args);
-			if (
-				vnode &&
-				(vnode['$$typeof'] === reactTypeof || vnode['$$typeof'] === reactTransitionalTypeof)
-			) {
+			if (isReactElement(vnode) || (filterMatched && isReactOutput(vnode))) {
 				isReactComponent = true;
 			}
-		} catch {}
+		} catch (e) {
+			error = e;
+		}
 
 		return React.createElement('div');
 	}
 
 	await renderToStaticMarkup.call(this, Tester, props, children);
+
+	// Surface the component's own error if no other renderer claims it.
+	if (!isReactComponent && filterMatched && error) throw error;
 
 	return isReactComponent;
 }
