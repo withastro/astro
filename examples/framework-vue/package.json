@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@astrojs/vue": "^7.1.7",
-    "astro": "^7.5.1",
+    "astro": "^7.5.2",
     "vue": "^3.5.47"
   }
 }

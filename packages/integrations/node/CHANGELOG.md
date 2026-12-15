@@ -1,5 +1,11 @@
 # @astrojs/node
 
+## 11.2.1
+
+### Patch Changes
+
+- [#19080](https://github.com/withastro/astro/pull/19080) [`bf9e6f9`](https://github.com/withastro/astro/commit/bf9e6f9c1998e1e03583421ac9fd926bfa93fb3b) Thanks [@astro-factory-author](https://github.com/apps/astro-factory-author)! - Fixes the standalone server applying the `/.well-known/` dotfile rule and the immutable `Cache-Control` header to files reached through percent-encoded dot segments (e.g. `/_astro/%2e%2e/page/`)
+
 ## 11.2.0
 
 ### Minor Changes
