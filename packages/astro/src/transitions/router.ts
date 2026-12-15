@@ -175,6 +175,15 @@ export function getFallback(): Fallback {
 	return 'animate';
 }
 
+// The URL of the script that runScripts() waits for. The router's own URL is already in the module map, so it is
+// neither fetched nor run again, and a Content-Security-Policy that allowed the router by source allows it, where
+// a data: URL is often blocked. That only holds if the browser loaded the router from exactly this URL: if the
+// router is inlined, import.meta.url is the page, and after a redirect it is not the URL in the module map.
+const waitScriptSrc =
+	inBrowser && performance.getEntriesByName(import.meta.url, 'resource').length > 0
+		? import.meta.url
+		: 'data:application/javascript,';
+
 function runScripts() {
 	let wait = Promise.resolve();
 	let needsWaitForInlineModuleScript = false;
@@ -183,19 +192,15 @@ function runScripts() {
 	// inline module scripts cannot be awaited for with onload.
 	// Thus to be able to wait for the execution of all scripts, we make sure that the last inline module script
 	// is always followed by an external module script.
-	// That script is this module's own URL: it is already in the module map, so it is neither fetched nor run
-	// again, and a Content-Security-Policy that allowed the router by source allows it, where a data: URL is
-	// often blocked. When the router is inlined into the page, import.meta.url is the page, so use data: there.
+	// See waitScriptSrc for its URL.
 	for (const script of document.getElementsByTagName('script')) {
 		script.dataset.astroExec === undefined &&
 			script.getAttribute('type') === 'module' &&
 			(needsWaitForInlineModuleScript = script.getAttribute('src') === null);
 	}
 	if (needsWaitForInlineModuleScript) {
-		const src = /\.[cm]?js$/.test(new URL(import.meta.url).pathname)
-			? import.meta.url
-			: 'data:application/javascript,';
-		document.body.insertAdjacentHTML('beforeend', `<script type="module" src="${src}"></script>`);
+		document.body.insertAdjacentHTML('beforeend', '<script type="module"></script>');
+		document.body.lastElementChild!.setAttribute('src', waitScriptSrc);
 	}
 
 	for (const script of document.getElementsByTagName('script')) {
@@ -219,7 +224,11 @@ function runScripts() {
 		newScript.dataset.astroExec = '';
 		script.replaceWith(newScript);
 	}
-	return wait;
+	// When the new page has a modulepreload for the external script, Firefox can fire its load event just before
+	// it runs the inline module scripts, so give those scripts one more task.
+	return needsWaitForInlineModuleScript
+		? wait.then(() => new Promise<void>((r) => setTimeout(r)))
+		: wait;
 }
 
 // Add a new entry to the browser history. This also sets the new page in the browser address bar.
