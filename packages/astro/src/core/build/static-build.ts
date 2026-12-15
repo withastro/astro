@@ -85,6 +85,20 @@ function extractRelevantChunks(
 	return extracted;
 }
 
+/**
+ * Vite resolves module ids to real paths, but `config.root` keeps the spelling the project was
+ * started from: a symlink or junction, or a different casing on Windows and macOS. Page ids are
+ * matched against Rollup module ids, so they must be real paths too.
+ */
+function resolveRealModuleURL(url: URL): URL {
+	try {
+		return pathToFileURL(fs.realpathSync.native(fileURLToPath(url)));
+	} catch {
+		// Not a file on disk (e.g. a built-in route component), so there is nothing to resolve.
+		return url;
+	}
+}
+
 export async function viteBuild(opts: StaticBuildOptionsInput) {
 	const { allPages, settings } = opts;
 
@@ -92,7 +106,9 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 	const internals = createBuildInternals();
 
 	for (const pageData of Object.values(allPages)) {
-		const astroModuleURL = new URL('./' + pageData.component, settings.config.root);
+		const astroModuleURL = resolveRealModuleURL(
+			new URL('./' + pageData.component, settings.config.root),
+		);
 		const astroModuleId = prependForwardSlash(pageData.component);
 
 		// Track the page data in internals
