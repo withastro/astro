@@ -531,7 +531,7 @@ describe('CSP Rendering', () => {
 					{
 						name: 'test-renderer',
 						ssr: {
-							check: () => false,
+							check: async () => false,
 							renderToStaticMarkup: async () => ({ html: '' }),
 							renderHydrationScript: () => `<script>${hydrationScript}</script><!--xs-->`,
 						},
