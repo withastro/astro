@@ -60,6 +60,14 @@ export interface BuildInternals {
 	pagesByHydratedComponent: Map<string, Set<PageBuildData>>;
 
 	/**
+	 * A map of hydrated components, client:only components and scripts to the pages that
+	 * render them outside of any propagated asset boundary (e.g. a content collection entry).
+	 * Pages in `pagesByHydratedComponent`, `pagesByClientOnly` or `pagesByScriptId` that are
+	 * missing here only reach the entry through content that they may never render.
+	 */
+	pagesByDirectClientEntry: Map<string, Set<PageBuildData>>;
+
+	/**
 	 * A map of hydrated components to export names that are discovered during the SSR build.
 	 * These will be used as the top-level entrypoints for the client build.
 	 *
@@ -185,6 +193,7 @@ export function createBuildInternals(): BuildInternals {
 		pagesByClientOnly: new Map(),
 		pagesByScriptId: new Map(),
 		pagesByHydratedComponent: new Map(),
+		pagesByDirectClientEntry: new Map(),
 		propagatedStylesMap: new Map(),
 		discoveredHydratedComponents: new Map(),
 		discoveredClientOnlyComponents: new Map(),
@@ -292,6 +301,42 @@ export function trackHydratedComponentPageDatas(
 		}
 		pageDataSet.add(pageData);
 	}
+}
+
+/**
+ * Tracks hydrated components, client:only components and scripts to the pages that render
+ * them outside of any propagated asset boundary.
+ */
+export function trackDirectClientEntryPageDatas(
+	internals: BuildInternals,
+	pageData: PageBuildData,
+	entryIds: string[],
+) {
+	for (const entryId of entryIds) {
+		let pageDataSet = internals.pagesByDirectClientEntry.get(entryId);
+		if (!pageDataSet) {
+			pageDataSet = new Set<PageBuildData>();
+			internals.pagesByDirectClientEntry.set(entryId, pageDataSet);
+		}
+		pageDataSet.add(pageData);
+	}
+}
+
+/**
+ * Whether the page renders the client entry outside of any propagated asset boundary.
+ * Accepts the same id forms as `getPageDatasByClientOnlyID`.
+ */
+export function isClientEntryDirectlyOnPage(
+	internals: BuildInternals,
+	viteid: ViteID,
+	pageData: PageBuildData,
+): boolean {
+	const ids = [
+		viteid,
+		`/@fs${prependForwardSlash(viteid)}`,
+		`/@fs${prependForwardSlash(removeFileExtension(viteid))}`,
+	];
+	return ids.some((id) => internals.pagesByDirectClientEntry.get(id)?.has(pageData));
 }
 
 export function* getPageDatasByClientOnlyID(

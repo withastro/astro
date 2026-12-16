@@ -1,5 +1,6 @@
 import type { Rolldown } from 'vite';
 
+import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../vite-plugin-pages/const.js';
 
 interface ExtendedModuleInfo {
@@ -95,5 +96,22 @@ export function getTopLevelPageModuleInfos(
 	// module to every page using those runtime modules. https://github.com/withastro/astro/issues/18556
 	return getParentModuleInfos(id, ctx, (importer) =>
 		importer.startsWith(VIRTUAL_PAGE_RESOLVED_MODULE_ID),
+	).filter(moduleIsTopLevelPage);
+}
+
+/**
+ * Like `getTopLevelPageModuleInfos`, but without walking past propagated asset boundaries
+ * (e.g. `post.mdx?astroPropagatedAssets`). Pages above such a boundary only render the module
+ * if they render that content entry, which can't be known at build time.
+ */
+export function getDirectTopLevelPageModuleInfos(
+	id: string,
+	ctx: { getModuleInfo: Rolldown.GetModuleInfo },
+): Rolldown.ModuleInfo[] {
+	return getParentModuleInfos(
+		id,
+		ctx,
+		(importer) =>
+			importer.startsWith(VIRTUAL_PAGE_RESOLVED_MODULE_ID) || isPropagatedAssetBoundary(importer),
 	).filter(moduleIsTopLevelPage);
 }

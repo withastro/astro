@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import path from 'node:path';
 import type { BuildOptions, ResolvedConfig, Plugin as VitePlugin, Rolldown } from 'vite';
 import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
@@ -5,7 +7,11 @@ import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
-import { getPageDataByViteID, getPageDatasByClientOnlyID } from '../internal.js';
+import {
+	getPageDataByViteID,
+	getPageDatasByClientOnlyID,
+	isClientEntryDirectlyOnPage,
+} from '../internal.js';
 import type { PageBuildData, StaticBuildOptionsInput, StylesheetAsset } from '../types.js';
 import { normalizeEntryId } from './plugin-component-entry.js';
 import { shouldInlineAsset } from './util.js';
@@ -66,17 +72,85 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 	function hasServerRenderedCss(
 		pageData: PageBuildData,
 		cssModuleIds: string[],
+		includePropagated: boolean,
 		ctx: { getModuleInfo: Rolldown.GetModuleInfo },
 	): boolean {
 		const pageCssModules = pageToSsrCssModules[pageData.moduleSpecifier];
 		return cssModuleIds.every((id) => {
-			if (!pageCssModules?.has(id) && !propagatedSsrCssModules.has(id)) return false;
+			if (!pageCssModules?.has(id) && !(includePropagated && propagatedSsrCssModules.has(id))) {
+				return false;
+			}
 			const cssScopeTo = ctx.getModuleInfo(id)?.meta?.vite?.cssScopeTo as
 				| [string, string]
 				| undefined;
 			return !cssScopeTo || !!internals.ssrRenderedExports?.get(cssScopeTo[0])?.has(cssScopeTo[1]);
 		});
 	}
+
+	// Client CSS module ID -> name of the CSS-only chunk the planner assigns it to
+	const clientCssChunkNames = new Map<string, string>();
+
+	/**
+	 * Plans how the client build splits CSS. Rolldown chunks modules by the entries
+	 * (islands, scripts) that reach them, but Astro delivers CSS per page, so a chunk's single
+	 * stylesheet can mix CSS a page already has from the server build with CSS it still needs.
+	 * The planner gives every client CSS module a signature: the pages that load it, each marked
+	 * by whether the server build already put it there. Modules with the same signature share one
+	 * CSS-only chunk, so each page either has all of a client stylesheet already or none of it.
+	 * JS chunking is unchanged: the groups only match CSS modules.
+	 */
+	const clientCssPlannerPlugin: VitePlugin = {
+		name: 'astro:rollup-plugin-client-css-planner',
+		applyToEnvironment(environment) {
+			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
+		},
+		buildEnd() {
+			clientCssChunkNames.clear();
+			const bySignature = new Map<string, string[]>();
+			for (const id of this.getModuleIds()) {
+				if (!isCSSRequest(id)) continue;
+				const consumers = new Set<string>();
+				for (const { info } of getParentExtendedModuleInfos(id, this)) {
+					const entryPages = getPagesByClientEntry(info.id, -1, internals);
+					if (
+						entryPages.length === 0 &&
+						info.importers.length === 0 &&
+						info.dynamicImporters.length === 0
+					) {
+						// Entries not attributed to any page (e.g. `injectScript('page')`)
+						consumers.add('\0unattributed');
+					}
+					for (const { pageData, direct } of entryPages) {
+						// Pages that already have the module stay in the signature: a chunk must be
+						// on the server for all of its pages, or for none of them
+						const onServer = hasServerRenderedCss(pageData, [id], !direct, this);
+						consumers.add(`${onServer ? 'server' : 'client'}:${pageData.key}`);
+					}
+				}
+				const signature = [...consumers].sort().join('\n');
+				const ids = bySignature.get(signature);
+				if (ids) ids.push(id);
+				else bySignature.set(signature, [id]);
+			}
+			for (const [signature, ids] of bySignature) {
+				ids.sort();
+				const base = path.parse(ids[0].split('?')[0]).name;
+				const hash = createHash('sha256').update(signature).digest('hex').slice(0, 8);
+				for (const id of ids) clientCssChunkNames.set(id, `${base}-${hash}`);
+			}
+		},
+		outputOptions(outputOptions) {
+			if (outputOptions.codeSplitting === false || outputOptions.inlineDynamicImports === true) {
+				return;
+			}
+			// `clientCssChunkNames` is filled in `buildEnd`, which runs after this hook but before chunking
+			const cssGroup = {
+				test: (id: string) => clientCssChunkNames.has(id),
+				name: (id: string) => clientCssChunkNames.get(id) ?? null,
+			};
+			return { ...outputOptions, ...withCodeSplittingGroup(outputOptions, cssGroup) };
+		},
+	};
 
 	const cssBuildPlugin: VitePlugin = {
 		name: 'astro:rollup-plugin-build-css',
@@ -175,8 +249,8 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 							) {
 								loadedByUnattributedEntry = true;
 							}
-							for (const { pageData, order: cssOrder } of entryPages) {
-								if (hasServerRenderedCss(pageData, cssModuleIds, this)) continue;
+							for (const { pageData, order: cssOrder, direct } of entryPages) {
+								if (hasServerRenderedCss(pageData, cssModuleIds, !direct, this)) continue;
 								appendCSSToPage(pageData, meta, pagesToCss, -1, cssOrder, this.environment.name);
 								for (const cssId of meta.importedCss) cssOnPages.add(cssId);
 							}
@@ -388,10 +462,44 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 	};
 
-	return [cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
+	return [clientCssPlannerPlugin, cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
 }
 
 /***** UTILITY FUNCTIONS *****/
+
+type CodeSplittingOptions = Exclude<Rolldown.OutputOptions['codeSplitting'], boolean | undefined>;
+type CodeSplittingGroup = NonNullable<CodeSplittingOptions['groups']>[number];
+
+/**
+ * Returns output options that put `group` first in `codeSplitting.groups` and keep the user's
+ * chunking. Rolldown ignores `manualChunks` and `advancedChunks` once `codeSplitting` is set, so
+ * they are migrated the way Rolldown migrates them: `advancedChunks` is the old name of
+ * `codeSplitting`, and `manualChunks` becomes a group whose `name` calls it.
+ */
+function withCodeSplittingGroup(
+	options: Rolldown.OutputOptions,
+	group: CodeSplittingGroup,
+): Partial<Rolldown.OutputOptions> {
+	const { manualChunks, advancedChunks } = options as Rolldown.OutputOptions & {
+		advancedChunks?: CodeSplittingOptions;
+	};
+	const base: CodeSplittingOptions =
+		typeof options.codeSplitting === 'object' ? options.codeSplitting : (advancedChunks ?? {});
+	const groups: CodeSplittingGroup[] = [group, ...(base.groups ?? [])];
+	if (typeof manualChunks === 'function' && groups.length === 1) {
+		groups.push({
+			name: (id: string, ctx: { getModuleInfo: Rolldown.GetModuleInfo }) =>
+				manualChunks(id, {
+					getModuleInfo: (moduleId: string) => ctx.getModuleInfo(moduleId),
+				} as any),
+		} as CodeSplittingGroup);
+	}
+	return {
+		codeSplitting: { ...base, groups },
+		manualChunks: undefined,
+		advancedChunks: undefined,
+	} as Partial<Rolldown.OutputOptions>;
+}
 
 /**
  * Renames an emitted asset in the bundle and updates every chunk's Vite metadata
@@ -432,17 +540,23 @@ function getPagesByClientEntry(
 	id: string,
 	order: number,
 	internals: BuildInternals,
-): Array<{ pageData: PageBuildData; order: number }> {
+): Array<{ pageData: PageBuildData; order: number; direct: boolean }> {
 	const entryId = normalizeEntryId(id);
-	const pages: Array<{ pageData: PageBuildData; order: number }> = [];
+	const pages: Array<{ pageData: PageBuildData; order: number; direct: boolean }> = [];
+	const add = (pageData: PageBuildData, pageOrder: number) =>
+		pages.push({
+			pageData,
+			order: pageOrder,
+			direct: isClientEntryDirectlyOnPage(internals, entryId, pageData),
+		});
 	for (const pageData of internals.pagesByHydratedComponent.get(entryId) ?? []) {
-		pages.push({ pageData, order: -1 });
+		add(pageData, -1);
 	}
 	for (const pageData of getPageDatasByClientOnlyID(internals, entryId)) {
-		pages.push({ pageData, order: -1 });
+		add(pageData, -1);
 	}
 	for (const pageData of internals.pagesByScriptId.get(entryId) ?? []) {
-		pages.push({ pageData, order });
+		add(pageData, order);
 	}
 	return pages;
 }

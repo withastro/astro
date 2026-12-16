@@ -1,11 +1,12 @@
 import type { Plugin as VitePlugin } from 'vite';
 import type { PluginMetadata as AstroPluginMetadata } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-astro/types.js';
 import { removeQueryString } from '../../path.js';
-import { getTopLevelPageModuleInfos } from '../graph.js';
+import { getDirectTopLevelPageModuleInfos, getTopLevelPageModuleInfos } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
 import {
 	getPageDataByViteID,
 	trackClientOnlyPageDatas,
+	trackDirectClientEntryPageDatas,
 	trackHydratedComponentPageDatas,
 	trackScriptPageDatas,
 } from '../internal.js';
@@ -57,6 +58,12 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 
 						trackHydratedComponentPageDatas(internals, newPageData, hydratedComponents);
 					}
+					for (const pageInfo of getDirectTopLevelPageModuleInfos(id, this)) {
+						const newPageData = getPageDataByViteID(internals, pageInfo.id);
+						if (!newPageData) continue;
+
+						trackDirectClientEntryPageDatas(internals, newPageData, hydratedComponents);
+					}
 				}
 
 				if (astro.clientOnlyComponents.length) {
@@ -84,6 +91,12 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 
 						trackClientOnlyPageDatas(internals, newPageData, clientOnlys);
 					}
+					for (const pageInfo of getDirectTopLevelPageModuleInfos(id, this)) {
+						const newPageData = getPageDataByViteID(internals, pageInfo.id);
+						if (!newPageData) continue;
+
+						trackDirectClientEntryPageDatas(internals, newPageData, clientOnlys);
+					}
 				}
 
 				// When directly rendering scripts, we don't need to group them together when bundling,
@@ -106,6 +119,12 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 						if (!newPageData) continue;
 
 						trackScriptPageDatas(internals, newPageData, scriptIds);
+					}
+					for (const pageInfo of getDirectTopLevelPageModuleInfos(id, this)) {
+						const newPageData = getPageDataByViteID(internals, pageInfo.id);
+						if (!newPageData) continue;
+
+						trackDirectClientEntryPageDatas(internals, newPageData, scriptIds);
 					}
 				}
 			}
