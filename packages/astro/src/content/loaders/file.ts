@@ -23,7 +23,7 @@ interface FileOptions {
 
 /**
  * Loads entries from a JSON file. The file must contain an array of objects that contain unique `id` fields, or an object with string keys.
- * @param fileName The path to the JSON file to load, relative to the content directory.
+ * @param fileName The path to the file to load, relative to the project root, or an absolute filesystem path.
  * @param options Additional options for the file loader
  */
 export function file(fileName: string, options?: FileOptions): Loader {

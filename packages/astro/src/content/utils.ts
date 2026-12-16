@@ -925,15 +925,16 @@ function posixifyPath(filePath: string) {
 /**
  * Resolves a user-supplied path or URL string against `root`.
  *
- * Absolute filesystem paths are converted with `pathToFileURL()`. Passing them to `new URL(path, root)`
- * is wrong on Windows, because a drive letter such as `C:` is parsed as a URL scheme.
- * Anything else, such as a relative path or a `file:` URL string, is resolved against `root`.
+ * On Windows, a drive-qualified path such as `C:/project/src` is converted with `pathToFileURL()`,
+ * because `new URL(path, root)` parses the drive letter as a URL scheme.
+ * Anything else, such as a relative path, a POSIX absolute path or a `file:` URL string, is resolved
+ * against `root` as before.
  */
 export function resolvePathFromRoot(value: string, root: URL): URL {
-	// On Windows, a path that starts with a single `/` or `\` has no drive, so it keeps resolving against `root`.
-	const isAbsolutePath =
-		path.isAbsolute(value) && (process.platform !== 'win32' || /^([a-zA-Z]:|[\\/]{2})/.test(value));
-	return isAbsolutePath ? pathToFileURL(value) : new URL(value, root);
+	if (process.platform === 'win32' && /^[a-zA-Z]:[\\/]/.test(value)) {
+		return pathToFileURL(value);
+	}
+	return new URL(value, root);
 }
 
 /**
