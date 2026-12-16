@@ -142,7 +142,12 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			}
 		},
 		outputOptions(outputOptions) {
-			if (outputOptions.codeSplitting === false || outputOptions.inlineDynamicImports === true) {
+			// Without CSS code splitting, Vite bundles all CSS into one stylesheet for every page
+			if (
+				!this.environment.config.build.cssCodeSplit ||
+				outputOptions.codeSplitting === false ||
+				outputOptions.inlineDynamicImports === true
+			) {
 				return;
 			}
 			// `clientCssChunkNames` is filled in `buildEnd`, which runs after this hook but before chunking

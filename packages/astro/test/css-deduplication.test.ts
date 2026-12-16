@@ -255,3 +255,25 @@ describe('CSS deduplication with user client chunking', () => {
 		});
 	}
 });
+
+describe('CSS deduplication with cssCodeSplit: false', () => {
+	let fixture: Fixture;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-deduplication/',
+			outDir: './dist/css-code-split-false',
+			vite: { build: { cssCodeSplit: false } },
+		});
+		await fixture.build();
+	});
+
+	// Vite replaces imports of chunks that only held CSS with an `empty css` comment
+	it('does not split client CSS into separate chunks', async () => {
+		const assets = await fixture.readdir('/_astro');
+		for (const file of assets.filter((f) => f.endsWith('.js'))) {
+			const js = await fixture.readFile(`/_astro/${file}`);
+			assert.ok(!js.includes('/* empty css'), `${file} imported a CSS-only chunk`);
+		}
+	});
+});
