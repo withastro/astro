@@ -93,11 +93,7 @@ function extractRelevantChunks(
  * symlink, a Windows junction, or differently cased folder names produces keys
  * that never match the ids the build plugins look pages up by.
  */
-export function resolvePageModuleURL(
-	component: string,
-	root: URL,
-	preserveSymlinks: boolean,
-): URL {
+export function resolvePageModuleURL(component: string, root: URL, preserveSymlinks: boolean): URL {
 	const url = new URL('./' + component, root);
 	if (preserveSymlinks || url.protocol !== 'file:') return url;
 	try {
