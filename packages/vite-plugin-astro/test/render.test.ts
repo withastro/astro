@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createBuilder, createServer, type ViteDevServer } from 'vite';
@@ -58,6 +59,49 @@ async function restore(file: URL, original: string, hmr: ReturnType<typeof recor
 	await waitFor(() => hmr.payloads.length > 0, 'the restored file').catch(() => {});
 	hmr.stop();
 }
+
+describe('render API in dev, when a server environment resolves renderer entrypoints differently', () => {
+	let server: ViteDevServer;
+
+	before(async () => {
+		server = await createServer({
+			root,
+			logLevel: 'silent',
+			server: { port: 0 },
+			plugins: [
+				{
+					// Stands in for the dependency optimizer of a server environment with discovery on
+					// (`@cloudflare/vite-plugin`), which resolves the renderer client entrypoint to a
+					// server prebundle in `node_modules/.vite/deps_ssr/`.
+					name: 'test:server-prebundle',
+					enforce: 'pre',
+					resolveId(id) {
+						if (
+							this.environment.config.consumer === 'server' &&
+							/react-renderer\/.*client/.test(id)
+						) {
+							return path.join(root, 'node_modules/.vite/deps_ssr/renderer-client.js');
+						}
+					},
+				},
+			],
+		});
+		await server.listen();
+	});
+
+	after(async () => {
+		await server.close();
+	});
+
+	it('resolves the renderer-url in the client environment', async () => {
+		const mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
+		const html = await mod.render({ title: 'Hello' });
+		const rendererUrl = getAttribute(html, 'renderer-url');
+		assert.doesNotMatch(rendererUrl, /deps_ssr/);
+		const response = await fetch(new URL(rendererUrl, server.resolvedUrls!.local[0]));
+		assert.equal(response.status, 200, rendererUrl);
+	});
+});
 
 describe('render API in dev', () => {
 	let server: ViteDevServer;

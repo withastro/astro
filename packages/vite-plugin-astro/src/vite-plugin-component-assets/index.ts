@@ -10,6 +10,7 @@ import {
 	type ResolvedConfig,
 	type Rolldown,
 	type ViteBuilder,
+	type ViteDevServer,
 } from 'vite';
 import { PROPAGATED_ASSET_FLAG } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import {
@@ -82,6 +83,7 @@ export default function vitePluginComponentAssets({
 	getRenderConfig,
 }: ComponentAssetsPluginOptions): Plugin {
 	let viteConfig: ResolvedConfig;
+	let devServer: ViteDevServer | undefined;
 	let userRoot = process.cwd();
 	const cssContentCache = new Map<string, string>();
 
@@ -126,6 +128,9 @@ export default function vitePluginComponentAssets({
 		},
 		configResolved(config) {
 			viteConfig = config;
+		},
+		configureServer(server) {
+			devServer = server;
 		},
 
 		async buildApp(builder: ViteBuilder) {
@@ -235,7 +240,13 @@ export async function getComponentAssets(moduleId) {
 				for (const renderer of renderers) {
 					if (!renderer.clientEntrypoint) continue;
 					const entryId = entrypointToId(renderer.clientEntrypoint);
-					const resolved = await this.resolve(entryId);
+					// The browser loads this entrypoint: resolve it in the client environment. A server
+					// environment can resolve it to a server-only file, such as a prebundle in
+					// `.vite/deps_ssr/` when dependency discovery is on (`@cloudflare/vite-plugin`).
+					const client = devServer?.environments.client;
+					const resolved = client
+						? await client.pluginContainer.resolveId(entryId)
+						: await this.resolve(entryId);
 					assets.resolve[rendererSpecifier(renderer.clientEntrypoint)] = toDevUrl(
 						resolved?.id ?? entryId,
 					);
