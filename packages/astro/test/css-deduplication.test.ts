@@ -218,6 +218,15 @@ describe('CSS deduplication with user client chunking', () => {
 				groups: [{ name: vendorReact, minSize: 0, minShareCount: 1 }],
 			},
 		},
+		codeSplittingPriority: {
+			codeSplitting: {
+				groups: [
+					{ name: vendorReact, priority: 20 },
+					// Mixes CSS the server build puts on /chip-static-and-client-only/ with CSS it doesn't
+					{ name: 'chip-styles', test: /[\\/]chip(?:Editor)?\.css$/i, priority: 10 },
+				],
+			},
+		},
 	};
 
 	for (const [option, output] of Object.entries(outputs)) {

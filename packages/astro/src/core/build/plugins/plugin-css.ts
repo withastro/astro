@@ -154,6 +154,9 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			const cssGroup = {
 				test: (id: string) => clientCssChunkNames.has(id),
 				name: (id: string) => clientCssChunkNames.get(id) ?? null,
+				// Rolldown picks groups by priority before array position: outrank the user's groups
+				// so none of them takes a planned CSS module
+				priority: Number.MAX_SAFE_INTEGER,
 				// Override the user's top-level `codeSplitting` limits, which apply to every group
 				// that doesn't set its own and would otherwise drop CSS modules from the plan
 				minSize: 0,
