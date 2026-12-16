@@ -85,6 +85,29 @@ function extractRelevantChunks(
 	return extracted;
 }
 
+/**
+ * Returns the file URL Vite uses as the module id of a page component.
+ *
+ * Unless `resolve.preserveSymlinks` is enabled, Vite resolves module ids to real
+ * paths. Without the same resolution here, a project root reached through a
+ * symlink, a Windows junction, or differently cased folder names produces keys
+ * that never match the ids the build plugins look pages up by.
+ */
+export function resolvePageModuleURL(
+	component: string,
+	root: URL,
+	preserveSymlinks: boolean,
+): URL {
+	const url = new URL('./' + component, root);
+	if (preserveSymlinks || url.protocol !== 'file:') return url;
+	try {
+		return pathToFileURL(fs.realpathSync.native(fileURLToPath(url)));
+	} catch {
+		// Not a file on disk, so there is no real path to resolve.
+		return url;
+	}
+}
+
 export async function viteBuild(opts: StaticBuildOptionsInput) {
 	const { allPages, settings } = opts;
 
@@ -92,7 +115,11 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 	const internals = createBuildInternals();
 
 	for (const pageData of Object.values(allPages)) {
-		const astroModuleURL = new URL('./' + pageData.component, settings.config.root);
+		const astroModuleURL = resolvePageModuleURL(
+			pageData.component,
+			settings.config.root,
+			settings.config.vite?.resolve?.preserveSymlinks ?? false,
+		);
 		const astroModuleId = prependForwardSlash(pageData.component);
 
 		// Track the page data in internals
