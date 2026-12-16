@@ -9,7 +9,7 @@ import type { ContentEntryRenderFunction, ContentEntryType } from '../../types/p
 import * as AstroErrorData from '@astrojs/runtime/_internal/core/errors/errors-data.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { RenderedContent } from '../data-store.js';
-import { getContentEntryIdAndSlug, posixRelative } from '../utils.js';
+import { getContentEntryIdAndSlug, posixRelative, resolvePathFromRoot } from '../utils.js';
 import type { Loader } from './types.js';
 
 interface GenerateIdOptions {
@@ -199,7 +199,7 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 				if (existingEntry && existingEntry.filePath && existingEntry.filePath !== relativePath) {
 					// Check the old file still exists - if not, this is likely a rename and
 					// the unlink event just hasn't been processed yet
-					const oldFilePath = new URL(existingEntry.filePath, config.root);
+					const oldFilePath = resolvePathFromRoot(existingEntry.filePath, config.root);
 					if (existsSync(oldFilePath)) {
 						const message = AstroErrorData.DuplicateContentEntrySlugError.message(
 							collection,
@@ -283,7 +283,11 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 			if (isLegacy && !globOptions.base) {
 				baseDir = new URL(`./src/content/${collection}`, config.root);
 			} else {
-				baseDir = globOptions.base ? new URL(globOptions.base, config.root) : config.root;
+				baseDir = globOptions.base
+					? typeof globOptions.base === 'string'
+						? resolvePathFromRoot(globOptions.base, config.root)
+						: new URL(globOptions.base, config.root)
+					: config.root;
 			}
 
 			if (!baseDir.pathname.endsWith('/')) {

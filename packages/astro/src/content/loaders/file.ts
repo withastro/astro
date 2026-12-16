@@ -8,7 +8,7 @@ import {
 	FileParserNotFound,
 } from '@astrojs/runtime/_internal/core/errors/errors-data.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
-import { posixRelative } from '../utils.js';
+import { posixRelative, resolvePathFromRoot } from '../utils.js';
 import type { Loader, LoaderContext } from './types.js';
 
 type ParserOutput = Record<string, Record<string, unknown>> | Array<Record<string, unknown>>;
@@ -121,7 +121,7 @@ export function file(fileName: string, options?: FileOptions): Loader {
 		load: async (context) => {
 			const { config, logger, watcher } = context;
 			logger.debug(`Loading data from ${fileName}`);
-			const url = new URL(fileName, config.root);
+			const url = resolvePathFromRoot(fileName, config.root);
 			if (!existsSync(url)) {
 				logger.error(`File not found: ${fileName}`);
 				return;
