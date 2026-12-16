@@ -76,13 +76,30 @@ function dependencyHash(
 	codeByModule: Record<string, string>,
 	fileNames: Record<string, string>,
 	importedIds = Object.keys(codeByModule),
-	{ transforms = {} as Record<string, string> } = {},
+	{
+		transforms = {} as Record<string, string>,
+		metaByModule = {} as Record<string, Record<string, unknown>>,
+	} = {},
 ) {
 	const internals = { pagesByViteID: new Map([[PAGE_ID, { component: COMPONENT }]]) } as any;
 	const plugin = pluginIncremental(internals, ROOT) as any;
 	const ctx = pluginContext(codeByModule, fileNames, importedIds);
+	for (const [id, meta] of Object.entries(metaByModule)) {
+		const info = ctx.getModuleInfo(id);
+		if (info) {
+			Object.assign(info.meta, meta);
+		}
+	}
+	const transformHandler =
+		typeof plugin.transform === 'function' ? plugin.transform : plugin.transform.handler;
 	for (const [id, code] of Object.entries(transforms)) {
-		plugin.transform.call(ctx, code, id);
+		const result = transformHandler.call(ctx, code, id);
+		if (result?.meta) {
+			const info = ctx.getModuleInfo(id);
+			if (info) {
+				Object.assign(info.meta, result.meta);
+			}
+		}
 	}
 	plugin.generateBundle.call(ctx);
 	return internals.pageDependencyHashes.get(COMPONENT);
@@ -236,6 +253,26 @@ describe('pluginIncremental', () => {
 				} finally {
 					rmSync(tmpDir2, { recursive: true, force: true });
 				}
+			});
+
+			it('filters transform to CSS ids and reads compiled CSS from module meta', () => {
+				const internals = {
+					pagesByViteID: new Map([[PAGE_ID, { component: COMPONENT }]]),
+				} as any;
+				const plugin = pluginIncremental(internals, ROOT) as any;
+				assert.ok(plugin.transform?.filter?.id instanceof RegExp);
+				assert.equal(plugin.transform.filter.id.test('/project/src/styles/app.scss'), true);
+				assert.equal(plugin.transform.filter.id.test('/project/src/content/post.mdx'), false);
+				assert.equal(plugin.transform.filter.id.test('/project/src/pages/index.astro'), false);
+
+				const scssId = '/project/src/styles/cached.scss';
+				const fromTransform = dependencyHash({ [scssId]: '' }, {}, [scssId], {
+					transforms: { [scssId]: 'body { color: teal; }' },
+				});
+				const fromCachedMeta = dependencyHash({ [scssId]: '' }, {}, [scssId], {
+					metaByModule: { [scssId]: { astroIncrementalCompiledCss: 'body { color: teal; }' } },
+				});
+				assert.equal(fromCachedMeta, fromTransform);
 			});
 		});
 	});
