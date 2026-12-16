@@ -184,3 +184,47 @@ describe('CSS deduplication for hydrated components', () => {
 		});
 	}
 });
+
+describe('CSS deduplication with user client chunking', () => {
+	const vendorReact = (id: string) =>
+		/[\\/]node_modules[\\/]react(-dom)?[\\/]/.test(id) ? 'vendor-react' : undefined;
+	const outputs = {
+		manualChunks: { manualChunks: vendorReact },
+		advancedChunks: { advancedChunks: { groups: [{ name: vendorReact }] } },
+	};
+
+	for (const [option, output] of Object.entries(outputs)) {
+		describe(option, () => {
+			let fixture: Fixture;
+
+			before(async () => {
+				fixture = await loadFixture({
+					root: './fixtures/css-deduplication/',
+					outDir: `./dist/${option}`,
+					vite: { build: { rollupOptions: { output: output as any } } },
+				});
+				await fixture.build();
+			});
+
+			it('emits the user-defined chunk', async () => {
+				const assets = await fixture.readdir('/_astro');
+				assert.ok(
+					assets.some((f) => f.startsWith('vendor-react') && f.endsWith('.js')),
+					`vendor-react chunk in ${assets.join(', ')}`,
+				);
+			});
+
+			it('loads the styles of /chip-static-and-client-only/ exactly once', async () => {
+				const { head, preloaded } = await getPageCss(fixture, '/chip-static-and-client-only/');
+				const css = [...head, ...preloaded].join('\n');
+				for (const className of selectors) {
+					assert.equal(
+						countRules(css, className),
+						expectedStyles['/chip-static-and-client-only/'].includes(className) ? 1 : 0,
+						`.${className}`,
+					);
+				}
+			});
+		});
+	}
+});
