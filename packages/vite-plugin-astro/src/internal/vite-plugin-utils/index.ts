@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { commonAncestorPath } from 'common-ancestor-path';
 import {
@@ -53,11 +54,32 @@ export function normalizeFilename(filename: string, root: URL) {
 		// is imported via a TypeScript path alias and Vite produces a relative virtual module ID.
 		const url = new URL(filename, root);
 		filename = viteID(url);
-	} else if (filename.startsWith('/') && !isPathInRoot(filename, fileURLToPath(root))) {
+	} else if (
+		filename.startsWith('/') &&
+		!isPathInRoot(filename, fileURLToPath(root)) &&
+		!isPathInRoot(filename, realRootPath(root))
+	) {
 		const url = new URL('.' + filename, root);
 		filename = viteID(url);
 	}
 	return removeLeadingForwardSlashWindows(filename);
+}
+
+const realRootPaths = new Map<string, string>();
+
+/** Resolve symlinks in the project root, since Vite resolves module ids to real paths. */
+function realRootPath(root: URL) {
+	let realPath = realRootPaths.get(root.href);
+	if (realPath === undefined) {
+		const rootPath = fileURLToPath(root);
+		try {
+			realPath = realpathSync(rootPath);
+		} catch {
+			realPath = rootPath;
+		}
+		realRootPaths.set(root.href, realPath);
+	}
+	return realPath;
 }
 
 /**
