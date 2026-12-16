@@ -923,9 +923,6 @@ function posixifyPath(filePath: string) {
 }
 
 /**
- * Unlike `path.posix.relative`, this function will accept a platform path and return a posix path.
- */
-/**
  * Resolves a user-supplied path or URL string against `root`.
  *
  * Absolute filesystem paths are converted with `pathToFileURL()`. Passing them to `new URL(path, root)`
@@ -939,6 +936,9 @@ export function resolvePathFromRoot(value: string, root: URL): URL {
 	return isAbsolutePath ? pathToFileURL(value) : new URL(value, root);
 }
 
+/**
+ * Unlike `path.posix.relative`, this function will accept a platform path and return a posix path.
+ */
 export function posixRelative(from: string, to: string) {
 	return posixifyPath(path.relative(from, to));
 }
