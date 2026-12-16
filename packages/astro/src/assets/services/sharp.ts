@@ -123,9 +123,10 @@ async function loadSharp(): Promise<SharpConstructor> {
 		throw new AstroError(AstroErrorData.MissingSharp, { cause });
 	}
 
-	// Cached file handles can prevent immediate overwrites on Windows.
+	// Even with `files: 0`, cached libvips operations can keep inputs memory-mapped
+	// and prevent immediate overwrites on Windows.
 	// https://github.com/lovell/sharp/issues/3935#issuecomment-1881866341
-	sharpImport.cache({ files: 0 });
+	sharpImport.cache(false);
 
 	return sharpImport;
 }
