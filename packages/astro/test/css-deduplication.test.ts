@@ -45,6 +45,7 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/tag-static-and-client-only/': ['shared-tag'],
 	// https://github.com/withastro/astro/issues/19042
 	'/chip-static-and-client-only/': ['shared-chip', 'chip-editor'],
+	'/chip-client-only/': ['shared-chip', 'chip-editor'],
 	'/svelte/static/': ['svelte-shared'],
 	'/svelte/dynamic/': ['svelte-shared'],
 	'/svelte/both/': ['svelte-shared'],
@@ -154,6 +155,13 @@ describe('CSS deduplication for hydrated components', () => {
 				});
 			}
 
+			// `ChipEditor` imports `Chip` before its own CSS. The planner puts the two in separate
+			// stylesheets, whose emitted names sort in the opposite order.
+			it('keeps the import order of an island split across stylesheets', () => {
+				const css = pages.get('/chip-client-only/')!.head.join('\n');
+				assert.ok(css.indexOf('.shared-chip') < css.indexOf('.chip-editor'), css);
+			});
+
 			it('only references CSS and JS files that exist', () => {
 				for (const [pathname, { missing }] of pages) {
 					assert.deepEqual(missing, [], `Missing files on ${pathname}`);
@@ -191,6 +199,13 @@ describe('CSS deduplication with user client chunking', () => {
 	const outputs = {
 		manualChunks: { manualChunks: vendorReact },
 		advancedChunks: { advancedChunks: { groups: [{ name: vendorReact }] } },
+		codeSplittingLimits: {
+			codeSplitting: {
+				minSize: 20000,
+				minShareCount: 2,
+				groups: [{ name: vendorReact, minSize: 0, minShareCount: 1 }],
+			},
+		},
 	};
 
 	for (const [option, output] of Object.entries(outputs)) {

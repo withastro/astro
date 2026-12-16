@@ -147,6 +147,13 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			const cssGroup = {
 				test: (id: string) => clientCssChunkNames.has(id),
 				name: (id: string) => clientCssChunkNames.get(id) ?? null,
+				// Override the user's top-level `codeSplitting` limits, which apply to every group
+				// that doesn't set its own and would otherwise drop CSS modules from the plan
+				minSize: 0,
+				maxSize: Number.POSITIVE_INFINITY,
+				minModuleSize: 0,
+				maxModuleSize: Number.POSITIVE_INFINITY,
+				minShareCount: 1,
 			};
 			return { ...outputOptions, ...withCodeSplittingGroup(outputOptions, cssGroup) };
 		},
@@ -258,6 +265,20 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					}
 					if (loadedByUnattributedEntry) {
 						for (const cssId of meta.importedCss) cssForUnattributedEntries.add(cssId);
+					}
+				}
+
+				// Stylesheets of hydrated and `client:only` components share order -1, so `cssOrder`
+				// sorts them by depth alone. An island's CSS can span several stylesheets (see
+				// `clientCssPlannerPlugin`); a higher depth for the ones the browser applies first
+				// keeps their import order in the cascade.
+				const ranks = getClientCssRanks(bundle);
+				for (const cssToInfo of Object.values(pagesToCss)) {
+					for (const [cssId, info] of Object.entries(cssToInfo)) {
+						const rank = ranks.get(cssId);
+						if (rank !== undefined && info.order === -1 && info.depth === -1) {
+							info.depth = ranks.size - rank;
+						}
 					}
 				}
 
@@ -530,6 +551,30 @@ function renameBundleAsset(
 			meta.importedAssets.add(toFileName);
 		}
 	}
+}
+
+/**
+ * Ranks the client CSS assets in the order the browser applies them: the CSS of a chunk's
+ * static imports, then the chunk's own CSS, then the CSS of its dynamic imports. An asset
+ * reached from several entries keeps the rank of the first entry that reaches it.
+ */
+function getClientCssRanks(bundle: Rolldown.OutputBundle): Map<string, number> {
+	const ranks = new Map<string, number>();
+	const visited = new Set<string>();
+	const visit = (fileName: string) => {
+		const chunk = bundle[fileName];
+		if (visited.has(fileName) || chunk?.type !== 'chunk') return;
+		visited.add(fileName);
+		for (const imported of chunk.imports) visit(imported);
+		for (const cssId of (chunk.viteMetadata as ViteMetadata).importedCss) {
+			if (!ranks.has(cssId)) ranks.set(cssId, ranks.size);
+		}
+		for (const imported of chunk.dynamicImports) visit(imported);
+	};
+	for (const chunk of Object.values(bundle)) {
+		if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
+	}
+	return ranks;
 }
 
 /**
