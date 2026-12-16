@@ -207,7 +207,7 @@ describe('CSS deduplication for hydrated components', () => {
 
 describe('CSS deduplication with user client chunking', () => {
 	const vendorReact = (id: string) =>
-		/[\\/]node_modules[\\/]react(-dom)?[\\/]/.test(id) ? 'vendor-react' : undefined;
+		/[\\/]node_modules[\\/]react(?:-dom)?[\\/]/.test(id) ? 'vendor-react' : undefined;
 	const outputs = {
 		manualChunks: { manualChunks: vendorReact },
 		advancedChunks: { advancedChunks: { groups: [{ name: vendorReact }] } },
