@@ -31,20 +31,6 @@ async function replaceDefine(
 	define: Record<string, string>,
 	config: ResolvedConfig,
 ) {
-	// Since Oxc doesn't support replacing complex expressions, we replace `import.meta.env`
-	// with a marker string first, then postprocess and apply the `Object.assign` code.
-	const replacementMarkers: Record<string, string> = {};
-	const env = define['import.meta.env'];
-	if (env) {
-		// Compute the marker from the length of the replaced code. We do this so that Oxc generates
-		// the sourcemap with the right column offset when we do the postprocessing.
-		const marker = `__astro_import_meta_env${'_'.repeat(
-			env.length - 23 /* length of preceding string */,
-		)}`;
-		replacementMarkers[marker] = env;
-		define = { ...define, 'import.meta.env': marker };
-	}
-
 	const result = await transformWithOxc(code, id, {
 		lang: 'js',
 		define,
@@ -53,11 +39,6 @@ async function replaceDefine(
 		// unrelated tsconfigs that fail to load (https://github.com/withastro/astro/issues/18404)
 		tsconfig: false,
 	});
-
-	for (const marker in replacementMarkers) {
-		// A function replacer keeps `$` sequences in env values from being read as replacement patterns
-		result.code = result.code.replaceAll(marker, () => replacementMarkers[marker]);
-	}
 
 	return {
 		code: result.code,

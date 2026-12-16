@@ -8,7 +8,6 @@ import {
 	encoder,
 	type RenderDestination,
 } from '../common.js';
-import { promiseWithResolvers } from '../util.js';
 import { bufferPropagatedHead } from '../head-propagation/runtime.js';
 import { renderStreaming } from '../streaming.js';
 import type { AstroComponentFactory } from './factory.js';
@@ -156,7 +155,7 @@ async function renderStreamToAsyncIterable(
 ): Promise<AsyncIterable<Uint8Array>> {
 	let renderedFirstPageChunk = false;
 	let error: Error | null = null;
-	let next: ReturnType<typeof promiseWithResolvers<void>> | null = null;
+	let next: PromiseWithResolvers<void> | null = null;
 	const buffer: Array<Uint8Array | string> = [];
 	let hasBytes = false;
 	let lastIsString = false;
@@ -176,12 +175,12 @@ async function renderStreamToAsyncIterable(
 			if (next !== null) {
 				await next.promise;
 			} else if (!renderingComplete && !buffer.length) {
-				next = promiseWithResolvers();
+				next = Promise.withResolvers<void>();
 				await next.promise;
 			}
 
 			if (!renderingComplete) {
-				next = promiseWithResolvers();
+				next = Promise.withResolvers<void>();
 			}
 
 			if (error) {

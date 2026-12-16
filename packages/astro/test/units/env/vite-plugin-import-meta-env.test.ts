@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { SourceMap } from 'node:module';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import type { ResolvedConfig } from 'vite';
@@ -24,12 +25,17 @@ describe('astro:vite-plugin-env', () => {
 			envLoader: { getPrivateEnv: () => ({ SECRET: '"secret"' }) } as any,
 		});
 		plugin.config({}, { command: 'build' });
+		const plugins = [plugin, { name: 'other' }, { name: 'vite:define' }];
 		plugin.configResolved({
 			command: 'build',
 			build: { sourcemap: false },
-			plugins: [],
+			plugins,
 			assetsInclude: () => false,
 		} as unknown as ResolvedConfig);
+		assert.deepEqual(
+			plugins.map(({ name }) => name),
+			['other', 'astro:vite-plugin-env', 'vite:define'],
+		);
 
 		const id = path.join(fixture.path, 'src/pages/index.astro');
 		const result = await plugin.transform.handler.call(
@@ -42,7 +48,7 @@ describe('astro:vite-plugin-env', () => {
 		assert.match(result.code, /const secret = "secret"/);
 	});
 
-	it('preserves `$` replacement patterns in env values when reading the import.meta.env object', async () => {
+	it('preserves literal `$` sequences and source positions after import.meta.env', async () => {
 		const value = "a$$b$&c$`d$'e";
 		const plugin: any = importMetaEnv({
 			envLoader: { getPrivateEnv: () => ({ SECRET: JSON.stringify(value) }) } as any,
@@ -50,18 +56,22 @@ describe('astro:vite-plugin-env', () => {
 		plugin.config({}, { command: 'build' });
 		plugin.configResolved({
 			command: 'build',
-			build: { sourcemap: false },
+			build: { sourcemap: true },
 			plugins: [],
 			assetsInclude: () => false,
 		} as unknown as ResolvedConfig);
 
 		const id = path.join(fixture.path, 'src/pages/index.astro');
+		const source = 'read(import.meta.env, SECRET);';
 		const result = await plugin.transform.handler.call(
 			{ environment: { name: 'ssr' } },
-			'const { SECRET } = import.meta.env;\n',
+			source,
 			id,
 		);
 
-		assert.ok(result.code.includes(`SECRET:${JSON.stringify(value)}`), result.code);
+		assert.ok(result.code.includes(JSON.stringify(value)), result.code);
+		const entry = new SourceMap(result.map).findEntry(0, result.code.lastIndexOf('SECRET'));
+		assert.ok('originalColumn' in entry);
+		assert.equal(entry.originalColumn, source.indexOf('SECRET'));
 	});
 });

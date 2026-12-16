@@ -13,8 +13,6 @@ import { rolldownAstroClientScanPlugin } from './rolldown-plugin-astro-scan.js';
 const ONLY_DEV_EXTERNAL = [
 	// Imported by `@astrojs/prism` which exposes `<Prism/>` that is processed by Vite
 	'prismjs/components/index.js',
-	// Imported by `astro/assets` -> `packages/astro/src/core/logger/core.ts`
-	'string-width',
 ];
 
 const ALWAYS_NOEXTERNAL = [

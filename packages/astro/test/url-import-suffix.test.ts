@@ -27,6 +27,20 @@ describe('imports using ?url suffix', () => {
 		const linkHref = $('link[rel="stylesheet"]').attr('href');
 		assert.ok(linkHref, `/_astro/${assetName}`);
 	});
+
+	it('serves the linked ?url stylesheet in dev', async (t) => {
+		const server = await fixture.startDevServer();
+		t.after(() => server.stop());
+		const page = await fixture.fetch('/');
+		assert.equal(page.status, 200);
+		const $ = cheerio.load(await page.text());
+		const href = $('link[rel="stylesheet"][href*="index.css"]').attr('href');
+		assert.ok(href);
+		const css = await fixture.fetch(href, { headers: { Accept: 'text/css,*/*;q=0.1' } });
+		assert.equal(css.status, 200);
+		assert.match(css.headers.get('content-type') ?? '', /^text\/css\b/);
+		assert.match(await css.text(), /h1\s*\{\s*color:\s*red;/);
+	});
 });
 
 describe('imports using ?url&no-inline suffix', () => {

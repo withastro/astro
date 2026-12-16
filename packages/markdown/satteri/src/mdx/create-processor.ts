@@ -207,7 +207,9 @@ export default function MDXContent(props) {
 	});
 }`;
 			} else if (shouldAddCharset(content, filePath, mdx.srcDir)) {
-				// Default MDX pages without a layout to UTF-8 so users don't have to think about it.
+				// Render the UTF-8 declaration outside the MDX content. With `ctx.prependChild`,
+				// a page's `components.meta` override can replace the charset tag with another element.
+				// https://github.com/withastro/astro/pull/17262
 				compiled = compiled.replace(/^function MDXContent\(/m, 'function __OriginalMDXContent__(');
 				compiled += `
 import { jsx as __astro_charset_jsx__, jsxs as __astro_charset_jsxs__, Fragment as __astro_charset_Fragment__ } from 'astro/jsx-runtime';

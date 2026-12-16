@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { AstroPluginOptionsSchema } from '@astrojs/vite-plugin-astro';
 import * as z from 'zod/v4';
 import { appendForwardSlash, prependForwardSlash, removeTrailingForwardSlash } from '../../path.js';
-import { ASTRO_CONFIG_DEFAULTS, AstroConfigSchema } from './base.js';
+import { ASTRO_CONFIG_DEFAULTS, AstroConfigSchema, type AstroConfigType } from './base.js';
 
 function resolveDirAsUrl(dir: string, root: string) {
 	let resolvedDir = path.resolve(root, dir);
@@ -14,7 +14,10 @@ function resolveDirAsUrl(dir: string, root: string) {
 	return pathToFileURL(resolvedDir);
 }
 
-export function createRelativeSchema(cmd: string, fileProtocolRoot: string) {
+export function createRelativeSchema(
+	cmd: string,
+	fileProtocolRoot: string,
+): z.ZodType<AstroConfigType> {
 	let originalBuildClient: string;
 	let originalBuildServer: string;
 

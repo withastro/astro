@@ -1,14 +1,9 @@
-// TODO: This is a workaround around a missing API in Sätteri. The visitor architecture naturally does not provide
-// a way to "visit" the root and prepend nodes (it'd kill performance), as such this file currently works around that
-// in a clumsy way. Once Sätteri ship an actual API to prepend / append, this file could get removed.
-
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const exportConstPartialTrueRe = /export\s+const\s+partial\s*=\s*true/;
 const leadingComponentRe = /^\s*<\s*([A-Za-z][A-Za-z0-9]*)\b/;
 
-// Scans MDX source directly because Sätteri exposes no root-level visitor.
 // Skips imports/exports/blank lines and bails when the first content line is a
 // capitalized JSX element (treated as a wrapping layout).
 export function shouldAddCharset(

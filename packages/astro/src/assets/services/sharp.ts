@@ -123,8 +123,9 @@ async function loadSharp(): Promise<SharpConstructor> {
 		throw new AstroError(AstroErrorData.MissingSharp, { cause });
 	}
 
-	// Disable the `sharp` `libvips` cache as it errors when the file is too small and operations are happening too fast (runs into a race condition) https://github.com/lovell/sharp/issues/3935#issuecomment-1881866341
-	sharpImport.cache(false);
+	// Cached file handles can prevent immediate overwrites on Windows.
+	// https://github.com/lovell/sharp/issues/3935#issuecomment-1881866341
+	sharpImport.cache({ files: 0 });
 
 	return sharpImport;
 }

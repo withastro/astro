@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
+import { stripVTControlCharacters } from 'node:util';
 import * as cheerio from 'cheerio';
 import parseSrcset from 'parse-srcset';
 import { type Fixture, loadFixture } from './test-utils.ts';
@@ -59,5 +60,24 @@ describe('Assets', () => {
 		const src = $('#import-url').attr('src')!;
 		const data = await fixture.readFile(src);
 		assert.equal(!!data, true);
+	});
+
+	it('serves the page and optimized WebP image with a third-party logger in dev', async (t) => {
+		const messages: string[] = [];
+		t.mock.method(console, 'debug', (message: string) => messages.push(message));
+		const server = await fixture.startDevServer({
+			logger: { entrypoint: './src/logger.mjs' },
+			logLevel: 'info',
+		});
+		t.after(() => server.stop());
+		const page = await fixture.fetch('/');
+		assert.equal(page.status, 200);
+		const $ = cheerio.load(await page.text());
+		const src = $('#test-image').attr('src');
+		assert.ok(src);
+		const image = await fixture.fetch(src);
+		assert.equal(image.status, 200);
+		assert.equal(image.headers.get('content-type'), 'image/webp');
+		assert.match(stripVTControlCharacters(messages.join('\n')), /astro-assets \[200\] \/ /);
 	});
 });

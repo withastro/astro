@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { before, describe, it } from 'node:test';
 import { lookup as probe } from '../../../dist/assets/utils/vendor/image-size/lookup.js';
+import { createFixture } from '../test-utils.ts';
 
 // Small local image (600×400) to keep transforms fast without depending on external fixtures
 const FIXTURE_IMAGE = new URL('./600x400.jpg', import.meta.url);
@@ -117,6 +119,26 @@ describe('sharp image service', async () => {
 		const { width, height } = await transform({ width: 300, height: 400, fit: 'cover' });
 		assert.equal(width, 300);
 		assert.equal(height, 400);
+	});
+
+	it('allows immediate synchronous overwrites and reads the latest image', async (t) => {
+		const sharp = (await import('sharp')).default;
+		const fixture = await createFixture({});
+		t.after(() => fixture.rm());
+		const file = fixture.getPath('tiny.jpg');
+		for (let i = 0; i < 10; i++) {
+			const width = 8 + (i % 2);
+			const { data } = await sharpService.transform(
+				inputBuffer,
+				{ src: 'tiny.jpg', width, format: 'jpeg' },
+				config,
+				noopLogger,
+			);
+			writeFileSync(file, data);
+			const output = await sharp(file).jpeg().toBuffer();
+			writeFileSync(file, output);
+			assert.equal(probe(output).width, width);
+		}
 	});
 
 	it('generates correct height when only width is provided', async () => {

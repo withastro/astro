@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
 import { isUnifiedProcessor, type RehypePlugin, type RemarkPlugin } from '@astrojs/markdown-remark';
@@ -17,6 +18,25 @@ async function validateConfig(userConfig: Record<string, unknown>) {
 }
 
 describe('Config Validation', () => {
+	it('emits config types without optional or transitive Markdown imports', {
+		skip: !!process.env.ECOSYSTEM_CI,
+	}, async () => {
+		const { default: ts } = await import('typescript');
+		const unavailable = [
+			'@astrojs/markdown-remark',
+			'mdast-util-to-hast',
+			'remark-rehype',
+			'retext-smartypants',
+		];
+		for (const schema of ['base', 'relative']) {
+			const file = new URL(`../../../dist/core/config/schemas/${schema}.d.ts`, import.meta.url);
+			const { importedFiles } = ts.preProcessFile(await readFile(file, 'utf8'));
+			for (const { fileName } of importedFiles) {
+				assert.ok(!unavailable.includes(fileName), `${schema}.d.ts imports ${fileName}`);
+			}
+		}
+	});
+
 	it('empty user config is valid', async () => {
 		await assert.doesNotReject(validateConfig({}));
 	});
