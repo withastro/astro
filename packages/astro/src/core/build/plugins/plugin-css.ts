@@ -5,6 +5,7 @@ import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
+import { isBuildableCSSRequest } from '../../../vite-plugin-astro-server/util.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
 import {
@@ -97,7 +98,8 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 	 * The planner gives every client CSS module a signature: the pages that load it, each marked
 	 * by whether the server build already put it there. Modules with the same signature share one
 	 * CSS-only chunk, so each page either has all of a client stylesheet already or none of it.
-	 * JS chunking is unchanged: the groups only match CSS modules.
+	 * JS chunking is unchanged: the groups only match stylesheets that export nothing to JS
+	 * (not CSS Modules, `?inline`, `?raw` or `?url` imports).
 	 */
 	const clientCssPlannerPlugin: VitePlugin = {
 		name: 'astro:rollup-plugin-client-css-planner',
@@ -108,7 +110,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			clientCssChunkNames.clear();
 			const bySignature = new Map<string, string[]>();
 			for (const id of this.getModuleIds()) {
-				if (!isCSSRequest(id)) continue;
+				if (!isSideEffectCSSRequest(id)) continue;
 				const consumers = new Set<string>();
 				for (const { info } of getParentExtendedModuleInfos(id, this)) {
 					const entryPages = getPagesByClientEntry(info.id, -1, internals);
@@ -487,6 +489,14 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 }
 
 /***** UTILITY FUNCTIONS *****/
+
+const cssModuleRE = /\.module\.\w+(?:$|\?)/;
+const urlRE = /(?:\?|&)url(?:&|$)/;
+
+/** Whether `id` is a stylesheet that only adds CSS to the page and exports nothing */
+function isSideEffectCSSRequest(id: string): boolean {
+	return isBuildableCSSRequest(id) && !cssModuleRE.test(id) && !urlRE.test(id);
+}
 
 type CodeSplittingOptions = Exclude<Rolldown.OutputOptions['codeSplitting'], boolean | undefined>;
 type CodeSplittingGroup = NonNullable<CodeSplittingOptions['groups']>[number];

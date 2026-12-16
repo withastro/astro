@@ -16,6 +16,7 @@ const selectors = [
 	'svelte-callout',
 	'shared-chip',
 	'chip-editor',
+	'module-island',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -46,6 +47,7 @@ const expectedStyles: Record<string, Selector[]> = {
 	// https://github.com/withastro/astro/issues/19042
 	'/chip-static-and-client-only/': ['shared-chip', 'chip-editor'],
 	'/chip-client-only/': ['shared-chip', 'chip-editor'],
+	'/module-island/': ['module-island'],
 	'/svelte/static/': ['svelte-shared'],
 	'/svelte/dynamic/': ['svelte-shared'],
 	'/svelte/both/': ['svelte-shared'],
@@ -160,6 +162,16 @@ describe('CSS deduplication for hydrated components', () => {
 			it('keeps the import order of an island split across stylesheets', () => {
 				const css = pages.get('/chip-client-only/')!.head.join('\n');
 				assert.ok(css.indexOf('.shared-chip') < css.indexOf('.chip-editor'), css);
+			});
+
+			// A CSS Module exports its class names, so moving it out of the island chunk would add a
+			// JS chunk that the island has to load before it hydrates
+			it('keeps CSS Modules in the chunk of the island that imports them', async () => {
+				const assets = await fixture.readdir('/_astro');
+				assert.deepEqual(
+					assets.filter((f) => f.startsWith('ModuleIsland.module') && f.endsWith('.js')),
+					[],
+				);
 			});
 
 			it('only references CSS and JS files that exist', () => {
