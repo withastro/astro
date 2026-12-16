@@ -1,5 +1,4 @@
 export {
-	isWindows,
 	loadFixture,
 	type DevServer,
 	type Fixture,
