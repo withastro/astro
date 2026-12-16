@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { parseAst } from 'vite';
+import { PROPAGATED_ASSET_FLAG } from '../../../dist/content/consts.js';
 import { pluginIncremental } from '../../../dist/core/build/plugins/plugin-incremental.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../dist/vite-plugin-pages/const.js';
 
@@ -18,16 +21,22 @@ const HANDLE_TWO = 'WPGYjwIlzWVNM1bYhOc83w';
 
 function moduleInfo(
 	id: string,
-	{ code = '', importedIds = [] as string[], importers = [] as string[] } = {},
+	{
+		code = '',
+		importedIds = [] as string[],
+		dynamicallyImportedIds = [] as string[],
+		importers = [] as string[],
+		meta = {} as Record<string, unknown>,
+	} = {},
 ) {
 	return {
 		id,
 		code,
 		importedIds,
 		importers,
-		dynamicallyImportedIds: [],
+		dynamicallyImportedIds,
 		dynamicImporters: [] as string[],
-		meta: {},
+		meta,
 	};
 }
 
@@ -254,7 +263,6 @@ describe('pluginIncremental', () => {
 					rmSync(tmpDir2, { recursive: true, force: true });
 				}
 			});
-
 			it('filters transform to CSS ids and reads compiled CSS from module meta', () => {
 				const internals = {
 					pagesByViteID: new Map([[PAGE_ID, { component: COMPONENT }]]),
@@ -273,6 +281,227 @@ describe('pluginIncremental', () => {
 					metaByModule: { [scssId]: { astroIncrementalCompiledCss: 'body { color: teal; }' } },
 				});
 				assert.equal(fromCachedMeta, fromTransform);
+			});
+
+			describe('content prune metadata collection', () => {
+				it('extracts direct imports, own astro islands/scripts, and classifies shared vs content-only files', () => {
+					const tmpDir = mkdtempSync(join(tmpdir(), 'astro-prune-meta-'));
+					try {
+						const mdxFile = join(tmpDir, 'post.mdx').replaceAll('\\', '/');
+						const compFile = join(tmpDir, 'Card.astro').replaceAll('\\', '/');
+						const imgFile = join(tmpDir, 'pic.png').replaceAll('\\', '/');
+						const otherPageFile = join(tmpDir, 'other-page.astro').replaceAll('\\', '/');
+						writeFileSync(mdxFile, '# Post');
+						writeFileSync(compFile, '<div>card</div>');
+						writeFileSync(imgFile, 'png');
+						writeFileSync(otherPageFile, '<script>console.log("other")</script>');
+
+						const propagatedId = `${mdxFile}?${PROPAGATED_ASSET_FLAG}`;
+						const modules = new Map([
+							[propagatedId, moduleInfo(propagatedId, { importedIds: [mdxFile] })],
+							[
+								mdxFile,
+								moduleInfo(mdxFile, {
+									code: 'import Card from "./Card.astro";\nimport pic from "./pic.png";\nexport default function Content() {}',
+									importedIds: [compFile, imgFile],
+									importers: [propagatedId],
+									meta: {
+										astro: {
+											hydratedComponents: [
+												{ exportName: 'default', specifier: '@/Widget', resolvedPath: '@/Widget' },
+											],
+											clientOnlyComponents: [],
+											scripts: [{ stage: 'page', children: 'console.log("post")' }],
+											serverComponents: [],
+										},
+									},
+								}),
+							],
+							[imgFile, moduleInfo(imgFile, { importers: [mdxFile] })],
+							[compFile, moduleInfo(compFile, { importers: [mdxFile] })],
+							[otherPageFile, moduleInfo(otherPageFile)],
+						]);
+
+						const internals = { pagesByViteID: new Map() } as any;
+						const plugin = pluginIncremental(
+							internals,
+							pathToFileURL(tmpDir.endsWith(sep) ? tmpDir : tmpDir + sep),
+						) as any;
+						plugin.generateBundle.call({
+							environment: { name: 'prerender' },
+							getModuleIds: () => modules.keys(),
+							getModuleInfo: (id: string) => modules.get(id) ?? null,
+							getFileName: () => '',
+							parse: parseAst,
+						});
+
+						const built = internals.builtContentPruneData;
+						assert.ok(built);
+						const entry = built.entries.get('post.mdx');
+						assert.ok(entry);
+						assert.deepEqual(
+							entry.features.sort(),
+							[`h:@/Widget\0default`, `i:${compFile}\0default`, `i:${imgFile}\0default`].sort(),
+						);
+						assert.equal(built.pinnedEntries.has('post.mdx'), true);
+						assert.equal(built.sharedFilePaths.has(compFile), true);
+						assert.equal(built.sharedFilePaths.has(otherPageFile), true);
+						assert.equal(built.sharedFilePaths.has(imgFile), true);
+						assert.equal(built.sharedFilePaths.has(mdxFile), false);
+					} finally {
+						rmSync(tmpDir, { recursive: true, force: true });
+					}
+				});
+
+				it('orders shared prerender CSS chunks bottom-up and replays them via codeSplitting.groups', () => {
+					const compLeaf = '/project/src/components/Leaf.astro';
+					const cssLeaf = `${compLeaf}?astro&type=style&index=0&lang.css`;
+					const compParent = '/project/src/components/Parent.astro';
+					const cssParent = `${compParent}?astro&type=style&index=0&lang.css`;
+					const modules = new Map([
+						[compLeaf, moduleInfo(compLeaf, { importedIds: [cssLeaf] })],
+						[cssLeaf, moduleInfo(cssLeaf, { importers: [compLeaf] })],
+						[compParent, moduleInfo(compParent, { importedIds: [compLeaf, cssParent] })],
+						[cssParent, moduleInfo(cssParent, { importers: [compParent] })],
+					]);
+					// Parent's name ("AParent") sorts alphabetically before Leaf ("ZLeaf"), but Parent
+					// imports Leaf, so bottom-up order must emit Leaf first.
+					const bundle = {
+						'chunks/AParent.mjs': {
+							type: 'chunk',
+							name: 'AParent',
+							isEntry: false,
+							isDynamicEntry: false,
+							imports: ['chunks/ZLeaf.mjs'],
+							modules: { [compParent]: {}, [cssParent]: {} },
+							viteMetadata: { importedCss: new Set(['_astro/AParent.aaaa.css']) },
+						},
+						'chunks/ZLeaf.mjs': {
+							type: 'chunk',
+							name: 'ZLeaf',
+							isEntry: false,
+							isDynamicEntry: false,
+							imports: [],
+							modules: { [compLeaf]: {}, [cssLeaf]: {} },
+							viteMetadata: { importedCss: new Set(['_astro/ZLeaf.bbbb.css']) },
+						},
+					};
+
+					const internals = { pagesByViteID: new Map() } as any;
+					const plugin = pluginIncremental(internals, ROOT) as any;
+					plugin.generateBundle.call(
+						{
+							environment: { name: 'prerender' },
+							getModuleIds: () => modules.keys(),
+							getModuleInfo: (id: string) => modules.get(id) ?? null,
+							getFileName: () => '',
+						},
+						{},
+						bundle,
+					);
+
+					const recorded = internals.builtContentPruneData.prerenderCssChunks;
+					assert.deepEqual(recorded, [
+						{ name: 'ZLeaf', modules: [compLeaf, cssLeaf].sort() },
+						{ name: 'AParent', modules: [compParent, cssParent].sort() },
+					]);
+
+					const prunedInternals = {
+						pagesByViteID: new Map(),
+						contentPrunePlan: {
+							prunedEntries: new Set(['src/content/docs/a.mdx']),
+							previousCache: { prerenderCssChunks: recorded },
+						},
+					} as any;
+					const prunedPlugin = pluginIncremental(prunedInternals, ROOT) as any;
+					const outputOpts: Record<string, any> = {};
+					prunedPlugin.outputOptions.call({ environment: { name: 'prerender' } }, outputOpts);
+					assert.equal(outputOpts.codeSplitting.groups.length, 2);
+					assert.equal(outputOpts.codeSplitting.groups[0].name, 'ZLeaf');
+					assert.equal(outputOpts.codeSplitting.groups[0].test(cssLeaf), true);
+					assert.equal(outputOpts.codeSplitting.groups[1].name, 'AParent');
+					assert.equal(outputOpts.codeSplitting.groups[1].test(cssParent), true);
+				});
+
+				it('tracks direct named and relative imports per entry for anchoring', () => {
+					const projectFs = resolve('/project');
+					const projectPosix = projectFs.replaceAll('\\', '/');
+					const projectRoot = pathToFileURL(projectFs.endsWith(sep) ? projectFs : projectFs + sep);
+					const postA = `${projectPosix}/src/content/docs/a.mdx`;
+					const postB = `${projectPosix}/src/content/docs/b.mdx`;
+					const postNested = `${projectPosix}/src/content/docs/sub/c.mdx`;
+					const postEmpty = `${projectPosix}/src/content/docs/empty.mdx`;
+					const modules = new Map([
+						[
+							`${postA}?${PROPAGATED_ASSET_FLAG}`,
+							moduleInfo(`${postA}?${PROPAGATED_ASSET_FLAG}`, { importedIds: [postA] }),
+						],
+						[
+							`${postB}?${PROPAGATED_ASSET_FLAG}`,
+							moduleInfo(`${postB}?${PROPAGATED_ASSET_FLAG}`, { importedIds: [postB] }),
+						],
+						[
+							`${postNested}?${PROPAGATED_ASSET_FLAG}`,
+							moduleInfo(`${postNested}?${PROPAGATED_ASSET_FLAG}`, { importedIds: [postNested] }),
+						],
+						[
+							`${postEmpty}?${PROPAGATED_ASSET_FLAG}`,
+							moduleInfo(`${postEmpty}?${PROPAGATED_ASSET_FLAG}`, { importedIds: [postEmpty] }),
+						],
+						[
+							postA,
+							moduleInfo(postA, {
+								code: 'import { CompA } from "~/components";\nimport Card from "../../components/Card.astro";',
+							}),
+						],
+						[
+							postB,
+							moduleInfo(postB, {
+								code: 'import { CompB } from "~/components";',
+							}),
+						],
+						[
+							postNested,
+							moduleInfo(postNested, {
+								code: 'import Card from "../../../components/Card.astro";',
+							}),
+						],
+						[
+							postEmpty,
+							moduleInfo(postEmpty, {
+								code: 'import {} from "~/components";',
+							}),
+						],
+					]);
+
+					const internals = { pagesByViteID: new Map() } as any;
+					const plugin = pluginIncremental(internals, projectRoot) as any;
+					plugin.generateBundle.call({
+						environment: { name: 'prerender' },
+						getModuleIds: () => modules.keys(),
+						getModuleInfo: (id: string) => modules.get(id) ?? null,
+						getFileName: () => '',
+						parse: parseAst,
+					});
+
+					const cardPath = `${projectPosix}/src/components/Card.astro`;
+					assert.deepEqual(
+						internals.builtContentPruneData.entries.get('src/content/docs/a.mdx').features,
+						['i:~/components\0CompA', `i:${cardPath}\0default`],
+					);
+					assert.deepEqual(
+						internals.builtContentPruneData.entries.get('src/content/docs/b.mdx').features,
+						['i:~/components\0CompB'],
+					);
+					assert.deepEqual(
+						internals.builtContentPruneData.entries.get('src/content/docs/sub/c.mdx').features,
+						[`i:${cardPath}\0default`],
+					);
+					assert.deepEqual(
+						internals.builtContentPruneData.entries.get('src/content/docs/empty.mdx').features,
+						['i:~/components'],
+					);
+				});
 			});
 		});
 	});

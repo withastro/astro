@@ -2,6 +2,7 @@ import type { SSRResult } from '../../types/public/internal.js';
 import type { AstroEnvironmentNames } from '../constants.js';
 import { prependForwardSlash, removeFileExtension } from '../path.js';
 import { viteID } from '../util.js';
+import type { BuiltContentPruneData, ContentPrunePlan } from './incremental-content-prune.js';
 import type { PageBuildData, StylesheetAsset, ViteID } from './types.js';
 
 export interface BuildInternals {
@@ -167,6 +168,12 @@ export interface BuildInternals {
 
 	/** Maps a source image path to every source image path emitted to the same output file. */
 	sharedImageFiles?: ReadonlyMap<string, ReadonlySet<string>>;
+
+	/** Active incremental content-module prune plan for this build pass, when enabled. */
+	contentPrunePlan?: ContentPrunePlan;
+
+	/** Content-module metadata captured during the prerender and client builds for pruning. */
+	builtContentPruneData?: BuiltContentPruneData;
 }
 
 /**
