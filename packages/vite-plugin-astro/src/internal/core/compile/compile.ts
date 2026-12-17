@@ -48,6 +48,13 @@ export interface CompileProps {
 	 * @default '@astrojs/vite-plugin-astro/components/viewtransitions.css'
 	 */
 	transitionsAnimationURL?: string;
+	/**
+	 * Whether builds emit the component filename relative to the project root, matching the
+	 * manifest keys of Astro 7.5 and later. When `false`, builds emit the absolute filename.
+	 *
+	 * @default true
+	 */
+	rootRelativeIds?: boolean;
 }
 
 export interface CompileResult extends Omit<TransformResult, 'css'> {
@@ -63,10 +70,22 @@ export async function compile({
 	inlineComponentAssets,
 	internalURL = '@astrojs/runtime/compiler-runtime',
 	transitionsAnimationURL = '@astrojs/vite-plugin-astro/components/viewtransitions.css',
+	rootRelativeIds = true,
 }: CompileProps): Promise<CompileResult> {
 	const cssPartialCompileResults: PartialCompileCssResult[] = [];
 	const cssTransformErrors: AstroError[] = [];
 	let transformResult: TransformResult;
+
+	// In builds, the compiler emits the filename as string literals (the component
+	// `moduleId`, `createMetadata` argument, and script/style ids) that are looked up in
+	// the manifest, whose keys are stored relative to the project root. Passing a
+	// root-relative filename makes those literals match, while leaving user-authored
+	// strings untouched. The `file` and `url` exports and the component `resolvedPath`
+	// metadata stay absolute: the former is a public value, the latter keys runtime
+	// lookups against the build module graph.
+	const isBuild = viteConfig.command === 'build';
+	const emittedFilename =
+		isBuild && rootRelativeIds ? normalizeFilename(filename, astroConfig.root) : filename;
 
 	try {
 		const preprocessedStyles = await preprocessStyles(
@@ -82,7 +101,7 @@ export async function compile({
 
 		const transformOptions: TransformOptions & { inlineComponentAssets?: boolean } = {
 			compact: astroConfig.compressHTML,
-			filename,
+			filename: emittedFilename,
 			inlineComponentAssets,
 			normalizedFilename: normalizeFilename(filename, astroConfig.root),
 			sourcemap: 'both',

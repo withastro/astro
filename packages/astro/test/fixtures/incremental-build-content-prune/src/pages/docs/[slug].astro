@@ -1,0 +1,35 @@
+---
+import { getCollection, render } from 'astro:content';
+import BadgeA from '../../components/BadgeA.astro';
+import BadgeB from '../../components/BadgeB.astro';
+
+export async function getStaticPaths() {
+	const docs = await getCollection('docs');
+	const gammaTitle = docs.find((d) => d.id === 'gamma')?.data.title ?? '';
+	return docs.map((entry) => ({
+		params: { slug: entry.id },
+		props: {
+			entry,
+			// Include gamma's title on beta so editing gamma's frontmatter invalidates beta's
+			// cacheKey even though beta.mdx itself is unchanged (exercises Pass-1 -> Pass-2 retry).
+			gammaTitle: entry.id === 'beta' ? gammaTitle : undefined,
+		},
+		cacheKey:
+			entry.id === 'beta'
+				? `${entry.digest}:${gammaTitle}`
+				: entry.digest,
+	}));
+}
+
+const { entry, gammaTitle } = Astro.props;
+const { Content } = await render(entry);
+---
+<html>
+	<head>
+		<title>{entry.data.title}</title>
+	</head>
+	<body>
+		{gammaTitle && <div class="gamma-ref">Gamma ref: {gammaTitle}</div>}
+		<Content components={{ BadgeA, BadgeB }} />
+	</body>
+</html>

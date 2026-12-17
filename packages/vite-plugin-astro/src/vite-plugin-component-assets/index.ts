@@ -55,6 +55,8 @@ const BEFORE_HYDRATION_SCRIPT_ID = 'astro:scripts/before-hydration.js';
 
 export interface ComponentAssetsPluginOptions {
 	renderers: readonly AstroRenderer[];
+	/** Absolute project root that compiled components emit their ids relative to in a build. */
+	getRoot: () => URL;
 	/** Project settings the render API reads, exported as `renderConfig`. */
 	getRenderConfig: () => { compressHTML: boolean | 'jsx'; site: string | undefined };
 }
@@ -76,6 +78,7 @@ interface ServerComponentInfo {
  */
 export default function vitePluginComponentAssets({
 	renderers,
+	getRoot,
 	getRenderConfig,
 }: ComponentAssetsPluginOptions): Plugin {
 	let viteConfig: ResolvedConfig;
@@ -311,8 +314,15 @@ export async function getComponentAssets(moduleId) {
 					);
 				}
 			}
+			// In a build, compiled components emit their `moduleId`, script ids and island paths
+			// relative to the project root, so the manifest keys must match.
+			const root = normalizePath(fileURLToPath(getRoot()));
+			const toRootRelative = (id: string) => {
+				const normalized = normalizePath(id);
+				return normalized.startsWith(root) ? normalized.slice(root.length - 1) : id;
+			};
 			for (const [specifier, ref] of clientEntryRefs) {
-				manifest.resolve[specifier] = base + this.getFileName(ref);
+				manifest.resolve[toRootRelative(specifier)] = base + this.getFileName(ref);
 			}
 			for (const [moduleId, info] of serverComponents) {
 				const styles: ComponentAssets['styles'] = [];
@@ -322,10 +332,13 @@ export async function getComponentAssets(moduleId) {
 						styles.push({ type: 'external', src: base + css });
 					}
 				}
-				manifest.components[moduleId] = {
+				manifest.components[toRootRelative(moduleId)] = {
 					styles,
 					resolve: {},
-					componentMetadata: info.componentMetadata,
+					componentMetadata: info.componentMetadata.map(([id, metadata]) => [
+						toRootRelative(id),
+						metadata,
+					]),
 				};
 			}
 			// These entries only exist to produce stylesheets.

@@ -134,7 +134,9 @@ export function buildBackgroundArgs(command: ServerCommand, flags: Flags): strin
 		}
 	}
 	if (flags.config) args.push('--config', String(flags.config));
-	if (flags.root) args.push('--root', String(flags.root));
+	// The child is spawned with the root as its cwd, so a relative root must be
+	// resolved here or the child would resolve it a second time from inside the root.
+	if (flags.root) args.push('--root', resolveRoot(flags.root));
 	if (flags.allowedHosts) args.push('--allowed-hosts', String(flags.allowedHosts));
 	if (flags.json) args.push('--json');
 	if (flags.mode) args.push('--mode', String(flags.mode));

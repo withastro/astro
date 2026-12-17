@@ -51,18 +51,24 @@ export function vitePluginSSRAssets(internals: BuildInternals): Plugin {
 
 		generateBundle() {
 			const env = this.environment;
-			const handles = getHandles(env);
+			const handles = new Set(getHandles(env));
+			// Also collect handles stored in module metadata so persistent bundler caches that skip
+			// `load` still surface emitted client assets.
+			for (const id of this.getModuleIds()) {
+				const handle = this.getModuleInfo(id)?.meta?.astroAsset?.handle;
+				if (typeof handle === 'string') {
+					handles.add(handle);
+				}
+			}
 			const filenames = getOrCreateSSRAssets(internals, env.name);
 
 			// Resolve handles to filenames and store in internals
-			if (handles) {
-				for (const handle of handles) {
-					try {
-						const filename = this.getFileName(handle);
-						filenames.add(filename);
-					} catch {
-						// Handle may be invalid if emitFile failed, skip it
-					}
+			for (const handle of handles) {
+				try {
+					const filename = this.getFileName(handle);
+					filenames.add(filename);
+				} catch {
+					// Handle may be invalid if emitFile failed, skip it
 				}
 			}
 		},

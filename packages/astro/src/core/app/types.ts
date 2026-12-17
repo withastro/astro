@@ -111,6 +111,7 @@ export type SSRManifest = {
 	allowedDomains?: Partial<RemotePattern>[];
 	actionBodySizeLimit: number;
 	serverIslandBodySizeLimit: number;
+	serverIslandRoutePrefix: string;
 	sessionConfig?: SSRManifestSession;
 	cacheConfig?: SSRManifestCache;
 	cacheDir: URL;
@@ -144,6 +145,8 @@ export type SSRManifest = {
 	};
 	internalFetchHeaders?: Record<string, string>;
 	logLevel: AstroLoggerLevel;
+	/** Set when `experimental.incrementalBuild` is enabled so `StaticPaths` queries static `getCacheKey()` exports. */
+	incrementalBuild?: boolean;
 };
 
 export type SSRActions = {
@@ -243,6 +246,11 @@ export type SerializedSSRManifest = Omit<
 	buildClientDir: string;
 	/** The resolved Vite SSR output directory for this build. */
 	buildServerDir: string;
+	/**
+	 * @internal Used to resolve relative directory paths when the runtime server entry URL cannot
+	 * provide a base, such as on workerd.
+	 */
+	absoluteServerDir?: string;
 	routes: SerializedRouteInfo[];
 	assets: string[];
 	componentMetadata: [string, SSRComponentMetadata][];

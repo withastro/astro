@@ -105,10 +105,16 @@ export async function trackStyleHashes({
 	algorithm,
 }: TrackCspHashesOptions): Promise<CspHash[]> {
 	const clientStyleHashes: CspHash[] = [];
-	for (const [_, page] of internals.pagesByViteID.entries()) {
-		for (const style of page.styles) {
-			if (style.sheet.type === 'inline') {
-				clientStyleHashes.push(await generateCspDigest(style.sheet.content, algorithm));
+	// A page's own inline styles are not hashed here: they are merged per page (`mergeInlineCss`)
+	// before rendering, and each render hashes the `<style>` elements it emits in the head.
+	// See https://github.com/withastro/astro/issues/19055
+
+	// Content collection entry styles live in `propagatedStylesMap`, not in a page's `styles`,
+	// and are inlined by the entry's `Content` component at render time.
+	for (const styles of internals.propagatedStylesMap.values()) {
+		for (const sheet of styles) {
+			if (sheet.type === 'inline') {
+				clientStyleHashes.push(await generateCspDigest(sheet.content, algorithm));
 			}
 		}
 	}

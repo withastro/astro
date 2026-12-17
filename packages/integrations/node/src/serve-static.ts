@@ -14,9 +14,9 @@ import { createRequestFromNodeRequest, getAbortControllerCleanup } from 'astro/a
 
 /**
  * Resolves a URL path to a filesystem path within the client directory,
- * and checks whether it is a directory.
+ * and checks whether it is a directory or a regular file.
  *
- * Returns `isDirectory: false` if the resolved path escapes the client root
+ * Returns `isDirectory: false` and `isFile: false` if the resolved path escapes the client root
  * (e.g. via `..` path traversal segments).
  */
 export function resolveStaticPath(client: string, urlPath: string) {
@@ -27,15 +27,18 @@ export function resolveStaticPath(client: string, urlPath: string) {
 	// Prevent path traversal: if the resolved path is outside the client
 	// directory, treat it as non-existent rather than probing the filesystem.
 	if (resolved !== resolvedClient && !resolved.startsWith(resolvedClient + path.sep)) {
-		return { filePath: resolved, isDirectory: false };
+		return { filePath: resolved, isDirectory: false, isFile: false };
 	}
 
 	let isDirectory = false;
+	let isFile = false;
 	try {
-		isDirectory = fs.lstatSync(filePath).isDirectory();
+		const stat = fs.lstatSync(filePath);
+		isDirectory = stat.isDirectory();
+		isFile = stat.isFile();
 	} catch {}
 
-	return { filePath: resolved, isDirectory };
+	return { filePath: resolved, isDirectory, isFile };
 }
 
 /**
@@ -50,10 +53,6 @@ export function createStaticHandler(
 	headersMap: NodeAppHeadersJson | undefined,
 ) {
 	const client = resolveClientDir(options);
-	// Headers are keyed by base-less route paths. Dynamic routes built with
-	// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
-	// others without (e.g. "/one"), so strip the trailing slash from both sides
-	// before comparing.
 	const setStaticHeaders = (res: ServerResponse, baselessPathname: string): boolean => {
 		const pathname = prependForwardSlash(removeTrailingForwardSlash(baselessPathname));
 		const matchedRoute = headersMap?.find(
@@ -83,13 +82,10 @@ export function createStaticHandler(
 			try {
 				fsPath = decodeURI(fsPath);
 			} catch {}
-			const { isDirectory } = resolveStaticPath(client, fsPath);
+			const { isDirectory, isFile } = resolveStaticPath(client, fsPath);
 
 			const hasSlash = urlPath.endsWith('/');
 			let pathname = urlPath;
-			// Set when the request can only be answered with the prerendered 404 page:
-			// no route matches, or a prerendered route matches a path that was not built
-			// and no on-demand route can render it instead.
 			let isNotFound = false;
 
 			if (headersMap && headersMap.length > 0) {
@@ -104,14 +100,22 @@ export function createStaticHandler(
 				// socket `close` listener that wireAbortController added, otherwise
 				// keep-alive connections accumulate listeners on every request.
 				getAbortControllerCleanup(req)?.();
+				const baselessPathname = prependForwardSlash(
+					removeTrailingForwardSlash(app.removeBase(urlPath)),
+				);
 				if (!routeData) {
-					isNotFound = true;
+					if (isFile && baselessPathname.endsWith('.html')) {
+						// A direct request for a prerendered output file (#18942).
+						setStaticHeaders(res, htmlFileToRoutePathname(baselessPathname));
+					} else {
+						isNotFound = true;
+					}
 				} else if (routeData.prerender) {
 					// Mirrors the fallback in `createAppHandler`: a lower-priority on-demand
 					// route renders unbuilt paths of prerendered pages and endpoints.
 					const hasOnDemandFallback =
 						(routeData.type === 'page' || routeData.type === 'endpoint') && !!app.match(request);
-					isNotFound = !setStaticHeaders(res, app.removeBase(urlPath)) && !hasOnDemandFallback;
+					isNotFound = !setStaticHeaders(res, baselessPathname) && !hasOnDemandFallback;
 				}
 			}
 
@@ -154,9 +158,13 @@ export function createStaticHandler(
 			pathname = prependForwardSlash(app.removeBase(pathname));
 
 			const normalizedPathname = path.posix.normalize(pathname);
+			// `send` percent-decodes the path before resolving it, so `%2e%2e` segments
+			// collapse there and not in `normalizedPathname`. Path-based rules are
+			// checked against the decoded path, which names the file that is served.
+			const resolvedPathname = resolveSendPathname(normalizedPathname);
 			const stream = send(req, normalizedPathname, {
 				root: client,
-				dotfiles: normalizedPathname.startsWith('/.well-known/') ? 'allow' : 'deny',
+				dotfiles: resolvedPathname?.startsWith('/.well-known/') ? 'allow' : 'deny',
 				// When build.format is 'file' or 'preserve', pages are output as
 				// `page.html` instead of `page/index.html`. Tell `send` to try
 				// appending `.html` so that clean URLs like `/about` resolve to
@@ -197,7 +205,7 @@ export function createStaticHandler(
 			// in the `headers` event ensures error responses (e.g. 412) are never
 			// sent with immutable cache headers, which would poison CDN caches.
 			stream.on('stream', () => {
-				if (normalizedPathname.startsWith(`/${app.manifest.assetsDir}/`)) {
+				if (resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`)) {
 					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 				}
 			});
@@ -206,6 +214,35 @@ export function createStaticHandler(
 			ssr();
 		}
 	};
+}
+
+/**
+ * Maps the path of a prerendered `.html` output file to the route pathname it was
+ * built from: `/index.html` → `/`, `/docs/index.html` → `/docs`, `/docs.html` → `/docs`.
+ */
+function htmlFileToRoutePathname(pth: string) {
+	const withoutExtension = pth.endsWith('/index.html')
+		? pth.slice(0, -'/index.html'.length)
+		: pth.slice(0, -'.html'.length);
+	return prependForwardSlash(withoutExtension);
+}
+
+/**
+ * Returns the path that `send` resolves for `pathname`: percent-decoded, with
+ * backslashes treated as separators, and with dot segments collapsed.
+ *
+ * Returns `undefined` when `pathname` is not valid percent-encoding. `send`
+ * rejects such paths with a 400, so no file is served for them.
+ */
+function resolveSendPathname(pathname: string): string | undefined {
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(pathname);
+	} catch {
+		return undefined;
+	}
+	// On Windows, `send` normalizes with `path.win32`, which also splits on `\`.
+	return path.posix.normalize(decoded.replaceAll('\\', '/'));
 }
 
 function prependForwardSlash(pth: string) {
