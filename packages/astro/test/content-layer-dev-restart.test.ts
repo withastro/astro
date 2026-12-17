@@ -8,7 +8,11 @@ import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 async function waitFor(condition: () => boolean | Promise<boolean>, timeout = 10000) {
 	const start = Date.now();
 	while (Date.now() - start < timeout) {
-		if (await condition()) return true;
+		try {
+			if (await condition()) return true;
+		} catch {
+			// The server can refuse connections while Vite restarts.
+		}
 		await delay(100);
 	}
 	return false;
