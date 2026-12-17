@@ -1,6 +1,6 @@
+import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import type { Rolldown } from 'vite';
 
-import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../vite-plugin-pages/const.js';
 
 interface ExtendedModuleInfo {
@@ -100,18 +100,27 @@ export function getTopLevelPageModuleInfos(
 }
 
 /**
- * Like `getTopLevelPageModuleInfos`, but without walking past propagated asset boundaries
- * (e.g. `post.mdx?astroPropagatedAssets`). Pages above such a boundary only render the module
- * if they render that content entry, which can't be known at build time.
+ * Walks up the module graph from `id`, stopping at virtual page entries and propagated asset
+ * boundaries (`?astroPropagatedAssets`), and partitions the owners into top-level pages and
+ * propagated asset boundaries.
  */
-export function getDirectTopLevelPageModuleInfos(
+export function getDirectPageAndPropagatedOwners(
 	id: string,
 	ctx: { getModuleInfo: Rolldown.GetModuleInfo },
-): Rolldown.ModuleInfo[] {
-	return getParentModuleInfos(
+): { pages: Rolldown.ModuleInfo[]; propagatedIds: string[] } {
+	const pages: Rolldown.ModuleInfo[] = [];
+	const propagatedIds: string[] = [];
+	for (const info of getParentModuleInfos(
 		id,
 		ctx,
 		(importer) =>
-			importer.startsWith(VIRTUAL_PAGE_RESOLVED_MODULE_ID) || isPropagatedAssetBoundary(importer),
-	).filter(moduleIsTopLevelPage);
+			isPropagatedAssetBoundary(importer) || importer.startsWith(VIRTUAL_PAGE_RESOLVED_MODULE_ID),
+	)) {
+		if (isPropagatedAssetBoundary(info.id)) {
+			propagatedIds.push(info.id);
+		} else if (moduleIsTopLevelPage(info)) {
+			pages.push(info);
+		}
+	}
+	return { pages, propagatedIds };
 }

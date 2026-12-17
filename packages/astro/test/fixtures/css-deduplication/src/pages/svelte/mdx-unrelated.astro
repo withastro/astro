@@ -1,7 +1,8 @@
 ---
 import { getEntry, render } from 'astro:content';
 
-const { Content } = await render((await getEntry('posts', 'callout'))!);
+const entry = await getEntry('posts', 'plain');
+const { Content } = await render(entry!);
 ---
 
 <html lang="en">

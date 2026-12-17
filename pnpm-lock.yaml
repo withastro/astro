@@ -1867,6 +1867,12 @@ importers:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
 
+  packages/astro/e2e/fixtures/view-transitions-build:
+    dependencies:
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
   packages/astro/e2e/fixtures/vue-component:
     dependencies:
       '@astrojs/mdx':
@@ -3549,6 +3555,15 @@ importers:
         version: link:../../..
 
   packages/astro/test/fixtures/incremental-build-content:
+    dependencies:
+      '@astrojs/mdx':
+        specifier: workspace:*
+        version: link:../../../../integrations/mdx
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
+  packages/astro/test/fixtures/incremental-build-content-prune:
     dependencies:
       '@astrojs/mdx':
         specifier: workspace:*

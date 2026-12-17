@@ -13,7 +13,8 @@ const selectors = [
 	'shared-tag',
 	'svelte-shared',
 	'svelte-panel',
-	'svelte-callout',
+	'svelte-mdx-shared',
+	'svelte-mdx-hydrated',
 	'shared-chip',
 	'chip-editor',
 	'module-island',
@@ -54,8 +55,11 @@ const expectedStyles: Record<string, Selector[]> = {
 	// https://github.com/withastro/astro/issues/16251
 	'/svelte/conditional/': ['svelte-panel'],
 	// https://github.com/withastro/astro/issues/19086
-	'/svelte/client-only/': ['svelte-callout'],
-	'/svelte/entry/': ['svelte-callout'],
+	'/svelte/mdx-client-only/': ['svelte-mdx-shared'],
+	'/svelte/mdx-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-hydrated-post/': ['svelte-mdx-hydrated'],
+	'/svelte/mdx-client-only-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-unrelated/': [],
 };
 
 interface PageCss {

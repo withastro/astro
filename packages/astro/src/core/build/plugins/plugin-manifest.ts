@@ -621,5 +621,6 @@ async function buildManifest(
 		internalFetchHeaders,
 		logLevel: settings.logLevel,
 		shouldInjectCspMetaTags: shouldTrackCspHashes(settings.config.security.csp),
+		...(settings.config.experimental.incrementalBuild ? { incrementalBuild: true } : {}),
 	};
 }
