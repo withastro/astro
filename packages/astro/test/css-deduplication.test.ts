@@ -18,6 +18,8 @@ const selectors = [
 	'shared-chip',
 	'chip-editor',
 	'module-island',
+	'shared-pill',
+	'pill-editor',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -49,6 +51,7 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/chip-static-and-client-only/': ['shared-chip', 'chip-editor'],
 	'/chip-client-only/': ['shared-chip', 'chip-editor'],
 	'/module-island/': ['module-island'],
+	'/mdx-pill-post/': ['shared-pill', 'pill-editor'],
 	'/svelte/static/': ['svelte-shared'],
 	'/svelte/dynamic/': ['svelte-shared'],
 	'/svelte/both/': ['svelte-shared'],
