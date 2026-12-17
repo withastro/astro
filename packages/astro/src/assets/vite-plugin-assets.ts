@@ -400,9 +400,8 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 								},
 							};
 						}
-						// Any image loaded by the SSR environment (on-demand routes, or server islands
-						// in static builds) could be reachable at request time without us knowing, so
-						// we'll always consider them as referenced.
+						// In SSR builds, any image loaded by the SSR environment could be reachable at
+						// request time without us knowing, so we'll always consider them as referenced.
 						const isSSROnlyEnvironment =
 							settings.buildOutput === 'server' &&
 							this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr;
@@ -411,7 +410,7 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						const fsPath = isSSROnlyEnvironment
 							? toRelativeFsPath(settings.config.root, imageMetadata.fsPath)
 							: imageMetadata.fsPath;
-						if (this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr) {
+						if (isSSROnlyEnvironment) {
 							referencedImages.add(imageMetadata.fsPath);
 						}
 						// Content-collection SVG: embed parsed SVG data so content/runtime.ts can
