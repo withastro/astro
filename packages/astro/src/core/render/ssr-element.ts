@@ -118,3 +118,23 @@ function createModuleScriptElementWithSrc(
 		children: '',
 	};
 }
+
+/**
+ * Creates an inline module script that imports a dev server module by its root-relative path,
+ * resolved against `location.origin` instead of the document base URL. A `<base href>` on the
+ * page would otherwise point `src="/@id/..."` at another origin.
+ * See https://github.com/withastro/astro/issues/19043
+ *
+ * `vite.base` (`userAssetsBase`) is applied here, because the generic `src` prefixing done when
+ * rendering head scripts doesn't apply to inline scripts.
+ */
+export function createDevModuleScriptElement(
+	path: string,
+	{ base, userAssetsBase }: { base: string; userAssetsBase?: string | undefined },
+): SSRElement {
+	const prefix = userAssetsBase ? (base === '/' ? '' : base) + userAssetsBase : '';
+	return {
+		props: { type: 'module' },
+		children: `import(location.origin + ${JSON.stringify(prefix + path)});`,
+	};
+}

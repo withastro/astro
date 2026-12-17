@@ -15,7 +15,7 @@ if (typeof performance.addEventListener === 'function') {
 	});
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+async function init() {
 	const [
 		customAppsDefinitions,
 		{ default: astroDevToolApp },
@@ -289,4 +289,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 	document.addEventListener('astro:after-swap', () => {
 		document.body.append(overlay);
 	});
-});
+}
+
+function start() {
+	// Optimized deps can bundle a second copy of this module into a chunk shared with the apps
+	// (e.g. `settings`), so make sure the toolbar only initializes once per page.
+	const w = window as Window & { __astro_dev_toolbar_started__?: boolean };
+	if (w.__astro_dev_toolbar_started__) return;
+	w.__astro_dev_toolbar_started__ = true;
+	init();
+}
+
+// The entrypoint is loaded with a dynamic `import()` (so a page `<base href>` can't redirect it),
+// which can resolve after `DOMContentLoaded` has already fired.
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', start);
+} else {
+	start();
+}

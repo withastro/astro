@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
 	createAssetLink,
+	createDevModuleScriptElement,
 	createModuleScriptElement,
 	createStylesheetElementSet,
 } from '../../../dist/core/render/ssr-element.js';
@@ -158,5 +159,32 @@ describe('createModuleScriptElement', () => {
 	it('applies base path to external script src', () => {
 		const el = createModuleScriptElement({ type: 'external', value: '/_astro/app.js' }, '/docs/');
 		assert.ok(el.props.src.startsWith('/docs/'));
+	});
+});
+
+describe('createDevModuleScriptElement', () => {
+	it('imports the dev module from location.origin instead of a src resolved against <base>', () => {
+		const el = createDevModuleScriptElement('/@id/astro/runtime/client/dev-toolbar/entrypoint.js', {
+			base: '/',
+			userAssetsBase: undefined,
+		});
+		assert.deepEqual(el.props, { type: 'module' });
+		assert.equal(
+			el.children,
+			'import(location.origin + "/@id/astro/runtime/client/dev-toolbar/entrypoint.js");',
+		);
+	});
+
+	it('prefixes vite.base (userAssetsBase) like other dev scripts', () => {
+		assert.equal(
+			createDevModuleScriptElement('/@vite/client', { base: '/', userAssetsBase: '/hello' })
+				.children,
+			'import(location.origin + "/hello/@vite/client");',
+		);
+		assert.equal(
+			createDevModuleScriptElement('/@vite/client', { base: '/docs', userAssetsBase: '/hello' })
+				.children,
+			'import(location.origin + "/docs/hello/@vite/client");',
+		);
 	});
 });

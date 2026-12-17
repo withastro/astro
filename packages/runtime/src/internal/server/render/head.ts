@@ -72,7 +72,7 @@ export function renderAllHeadContent(result: SSRResult) {
 	// Clear result.styles so that any new styles added will be inlined.
 	result.styles.clear();
 	const scripts = deduplicateElements(Array.from(result.scripts)).map((script) => {
-		if (result.userAssetsBase) {
+		if (result.userAssetsBase && script.props.src) {
 			script.props.src =
 				(result.base === '/' ? '' : result.base) + result.userAssetsBase + script.props.src;
 		}

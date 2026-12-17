@@ -73,6 +73,11 @@ describe('Astro dev with vite.base path', () => {
 		const result = await fixture.fetch('/hello');
 		const html = await result.text();
 		const $ = cheerioLoad(html);
-		assert.match($('script').attr('src')!, /^\/hello\/@vite\/client$/);
+		assert.equal(
+			$('script[type="module"]').first().text(),
+			'import(location.origin + "/hello/@vite/client");',
+		);
+		// Inline scripts must not get a bogus `src` from the vite.base prefixing
+		assert.equal($('script[src="/helloundefined"]').length, 0);
 	});
 });
