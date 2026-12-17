@@ -751,6 +751,127 @@ describe('Actions name gating in middleware', () => {
 	});
 });
 
+describe('Actions name gating in middleware with trailing slashes', () => {
+	const ran: string[] = [];
+	const seenNames: string[] = [];
+
+	function createGatedApp(trailingSlash: 'always' | 'never' | 'ignore') {
+		return createTestApp(
+			[
+				createPage(noopPage, { route: '/test' }),
+				{
+					routeData: actionRouteData,
+					module: (async () => ({
+						page: () => import('../../../dist/actions/runtime/entrypoints/route.js'),
+					})) as any,
+				},
+			],
+			{
+				trailingSlash,
+				actions: () => ({
+					server: {
+						admin: {
+							deleteUser: defineAction({
+								handler: async () => {
+									ran.push('admin.deleteUser');
+									return { deleted: true };
+								},
+							}),
+						},
+						hello: defineAction({
+							handler: async () => {
+								ran.push('hello');
+								return 'hello';
+							},
+						}),
+					},
+				}),
+				actionBodySizeLimit: 1024 * 1024,
+				middleware: async () => ({
+					onRequest: async (ctx: any, next: any) => {
+						const { action } = getActionContext(ctx);
+						if (action) seenNames.push(action.name);
+						if (action?.name === 'admin.deleteUser') {
+							return new Response('Forbidden', { status: 403 });
+						}
+						return next();
+					},
+				}),
+			},
+		);
+	}
+
+	async function post(app: ReturnType<typeof createTestApp>, path: string) {
+		ran.length = 0;
+		seenNames.length = 0;
+		return app.render(
+			new Request(`http://example.com${path}`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: '{}',
+			}),
+		);
+	}
+
+	describe('with the default trailingSlash', () => {
+		const app = createGatedApp('ignore');
+
+		for (const path of [
+			'/test?_action=admin.deleteUser',
+			'/test?_action=admin.deleteUser/',
+			'/_actions/admin.deleteUser',
+			'/_actions/admin.deleteUser/',
+		]) {
+			it(`reports the name without a trailing slash for ${path}`, async () => {
+				const res = await post(app, path);
+				assert.equal(res.status, 403);
+				assert.deepEqual(seenNames, ['admin.deleteUser']);
+				assert.deepEqual(ran, []);
+			});
+		}
+
+		it('does not run an action whose name ends with two slashes', async () => {
+			const res = await post(app, '/_actions/admin.deleteUser//');
+			assert.equal(res.status, 404);
+			assert.deepEqual(ran, []);
+		});
+
+		it('runs an RPC action with and without a trailing slash', async () => {
+			for (const path of ['/_actions/hello', '/_actions/hello/']) {
+				const res = await post(app, path);
+				assert.equal(res.status, 200);
+				assert.deepEqual(seenNames, ['hello']);
+				assert.deepEqual(ran, ['hello']);
+			}
+		});
+
+		it('runs a form action with and without a trailing slash', async () => {
+			for (const path of ['/test?_action=hello', '/test?_action=hello/']) {
+				const res = await post(app, path);
+				assert.equal(res.status, 200);
+				assert.deepEqual(seenNames, ['hello']);
+				assert.deepEqual(ran, ['hello']);
+			}
+		});
+	});
+
+	describe('with trailingSlash: "never"', () => {
+		const app = createGatedApp('never');
+
+		it('does not run a form action whose name has a trailing slash', async () => {
+			const res = await post(app, '/test?_action=admin.deleteUser/');
+			assert.equal(res.status, 404);
+			assert.deepEqual(ran, []);
+		});
+
+		it('blocks a form action by exact name', async () => {
+			const res = await post(app, '/test?_action=admin.deleteUser');
+			assert.equal(res.status, 403);
+			assert.deepEqual(ran, []);
+		});
+	});
+});
+
 // #endregion
 
 // #region Base path and trailing slash

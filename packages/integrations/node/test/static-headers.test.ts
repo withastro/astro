@@ -22,35 +22,6 @@ function requestWithHost(host: string, port: number, hostHeader: string): Promis
 	});
 }
 
-type StaticHeaderEntry = { pathname: string; headers: Array<{ key: string; value: string }> };
-
-describe('Static headers', () => {
-	let fixture: Fixture;
-
-	before(async () => {
-		fixture = await loadFixture({ root: './fixtures/static-headers' });
-		await fixture.build();
-	});
-
-	it('CSP headers are added when CSP is enabled', async () => {
-		const headers: StaticHeaderEntry[] = JSON.parse(
-			await fixture.readFile('../dist/_headers.json'),
-		);
-
-		const csp = headers
-			.find((x) => x.pathname === '/')!
-			.headers.find((x) => x.key === 'Content-Security-Policy')!;
-
-		assert.notEqual(csp, undefined, 'the index must have CSP headers');
-		assert.ok(
-			csp.value.includes('script-src'),
-			'must contain the script-src directive because of the server island',
-		);
-	});
-
-	it('CSP headers are added to the request', async () => {});
-});
-
 describe('Static headers', () => {
 	let fixture: Fixture;
 	let server: AdapterServer;
@@ -114,6 +85,21 @@ describe('Static headers', () => {
 		const res = await fetch(`http://${server.host}:${server.port}/blog/post/`);
 		const csp = res.headers.get('Content-Security-Policy') ?? '';
 		assert.ok(csp.includes('https://blog-post.example.com'), `/blog/post/ CSP: ${csp}`);
+	});
+
+	it('CSP headers are added to a page requested by its .html output file', async () => {
+		const cspFor = async (path: string) =>
+			(await fetch(`http://${server.host}:${server.port}${path}`)).headers.get(
+				'Content-Security-Policy',
+			);
+
+		const index = await cspFor('/index.html');
+		assert.ok(index, '/index.html must have a CSP header');
+		assert.equal(index, await cspFor('/'));
+
+		const blog = await cspFor('/blog/index.html');
+		assert.ok(blog?.includes('https://blog.example.com'), `/blog/index.html CSP: ${blog}`);
+		assert.equal(blog, await cspFor('/blog'));
 	});
 
 	it('passes the request body through to on-demand routes', async () => {

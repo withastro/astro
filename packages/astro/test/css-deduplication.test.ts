@@ -13,6 +13,8 @@ const selectors = [
 	'shared-tag',
 	'svelte-shared',
 	'svelte-panel',
+	'svelte-mdx-shared',
+	'svelte-mdx-hydrated',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -45,6 +47,12 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/svelte/both/': ['svelte-shared'],
 	// https://github.com/withastro/astro/issues/16251
 	'/svelte/conditional/': ['svelte-panel'],
+	// https://github.com/withastro/astro/issues/19086
+	'/svelte/mdx-client-only/': ['svelte-mdx-shared'],
+	'/svelte/mdx-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-hydrated-post/': ['svelte-mdx-hydrated'],
+	'/svelte/mdx-client-only-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-unrelated/': [],
 };
 
 interface PageCss {

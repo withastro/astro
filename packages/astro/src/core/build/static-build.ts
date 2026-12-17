@@ -34,6 +34,11 @@ import {
 import { buildPhase, buildTimingsVitePlugins } from './timings/index.js';
 import { createViteBuildConfig } from './vite-build-config.js';
 import { removeViteManifestDirectories } from './vite-plugin-ssr-assets.js';
+import {
+	type ContentPrunePlan,
+	isPrunedContentEntryError,
+	prepareContentPrunePlan,
+} from './incremental-content-prune.js';
 
 const PRERENDER_ENTRY_FILENAME_PREFIX = 'prerender-entry';
 
@@ -85,37 +90,98 @@ function extractRelevantChunks(
 	return extracted;
 }
 
+/**
+ * Returns the file URL Vite uses as the module id of a page component.
+ *
+ * Unless `resolve.preserveSymlinks` is enabled, Vite resolves module ids to real
+ * paths. Without the same resolution here, a project root reached through a
+ * symlink, a Windows junction, or differently cased folder names produces keys
+ * that never match the ids the build plugins look pages up by.
+ */
+export function resolvePageModuleURL(component: string, root: URL, preserveSymlinks: boolean): URL {
+	const url = new URL('./' + component, root);
+	if (preserveSymlinks || url.protocol !== 'file:') return url;
+	try {
+		return pathToFileURL(fs.realpathSync.native(fileURLToPath(url)));
+	} catch {
+		// Not a file on disk, so there is no real path to resolve.
+		return url;
+	}
+}
+
 export async function viteBuild(opts: StaticBuildOptionsInput) {
 	const { allPages, settings } = opts;
 
-	// Build internals needed by the CSS plugin
-	const internals = createBuildInternals();
-
-	for (const pageData of Object.values(allPages)) {
-		const astroModuleURL = new URL('./' + pageData.component, settings.config.root);
-		const astroModuleId = prependForwardSlash(pageData.component);
-
-		// Track the page data in internals
-		trackPageData(internals, pageData.component, pageData, astroModuleId, astroModuleURL);
+	let prunePlan: ContentPrunePlan | null = null;
+	if (
+		settings.config.experimental.incrementalBuild &&
+		!opts.force &&
+		settings.buildOutput === 'static'
+	) {
+		prunePlan = await buildPhase('incremental content plan', () =>
+			prepareContentPrunePlan(settings),
+		);
 	}
 
-	// Empty out the dist folder, if needed. Vite has a config for doing this
-	// but because we are running 2 vite builds in parallel, that would cause a race
-	// condition, so we are doing it ourselves.
-	if (settings.config?.vite?.build?.emptyOutDir !== false) {
-		emptyDir(settings.config.outDir, new Set('.git'));
-	}
-
-	// Build your project (SSR application code, assets, client JS, etc.)
 	const ssrTime = performance.now();
+	const runBuild = async (plan: ContentPrunePlan | null) => {
+		const internals = createBuildInternals();
+		if (plan) internals.contentPrunePlan = plan;
+
+		for (const pageData of Object.values(allPages)) {
+			const astroModuleURL = resolvePageModuleURL(
+				pageData.component,
+				settings.config.root,
+				settings.config.vite?.resolve?.preserveSymlinks ?? false,
+			);
+			const astroModuleId = prependForwardSlash(pageData.component);
+			trackPageData(internals, pageData.component, pageData, astroModuleId, astroModuleURL);
+		}
+
+		// Empty out the dist folder, if needed. Vite has a config for doing this
+		// but because we are running 2 vite builds in parallel, that would cause a race
+		// condition, so we are doing it ourselves.
+		if (settings.config?.vite?.build?.emptyOutDir !== false) {
+			emptyDir(settings.config.outDir, new Set('.git'));
+		}
+
+		const outputDirectories = await buildEnvironments(opts, internals);
+		return { internals, outputDirectories };
+	};
+
 	opts.logger.info('build', `Building ${settings.buildOutput} entrypoints...`);
-	const outputDirectories = await buildEnvironments(opts, internals);
+	if (prunePlan) {
+		opts.logger.debug(
+			'build',
+			`Incremental content pruning: bundling ${prunePlan.keepEntries.size}/${prunePlan.currentEntries.size} deferred content module(s).`,
+		);
+	}
+
+	let result: Awaited<ReturnType<typeof runBuild>>;
+	try {
+		result = await runBuild(prunePlan);
+	} catch (err) {
+		if (!isPrunedContentEntryError(err) || !prunePlan) {
+			throw err;
+		}
+		for (const pageData of Object.values(allPages)) {
+			pageData.route.distURL = [];
+			pageData.styles = [];
+			pageData.moduleSpecifier = '';
+		}
+		opts.pageNames.length = 0;
+		opts.logger.info(
+			'build',
+			`Falling back to full content bundle (pruned entry ${err.entryPath} needed)...`,
+		);
+		result = await runBuild(null);
+	}
+
 	opts.logger.info(
 		'build',
 		colors.green(`✓ Completed in ${getTimeStat(ssrTime, performance.now())}.`),
 	);
-
-	return { internals, outputDirectories };
+	return result;
 }
 
 /**

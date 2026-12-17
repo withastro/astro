@@ -1,17 +1,41 @@
 import assert from 'node:assert/strict';
+import { Writable } from 'node:stream';
 import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import type { AstroLoggerMessage } from '../dist/core/logger/core.js';
+import { AstroLogger } from '../dist/core/logger/core.js';
 import testAdapter from './test-adapter.ts';
 import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
 
 describe('Solid component build', () => {
 	let fixture: Fixture;
+	const logs: AstroLoggerMessage[] = [];
 	before(async () => {
+		const logger = new AstroLogger({
+			destination: new Writable({
+				objectMode: true,
+				write(chunk, _, callback) {
+					logs.push(chunk);
+					callback();
+				},
+			}),
+			level: 'warn',
+		});
 		fixture = await loadFixture({
 			root: './fixtures/solid-component/',
 			outDir: './dist/solid-component-1/',
 		});
-		await fixture.build();
+		await fixture.build({
+			// @ts-expect-error: `_logger` is an internal API
+			_logger: logger,
+		});
+	});
+
+	it('does not warn about Astro.request.headers on prerendered pages', () => {
+		const headerWarnings = logs.filter((log) =>
+			log.message.includes('`Astro.request.headers` is not available on prerendered pages'),
+		);
+		assert.deepEqual(headerWarnings, []);
 	});
 
 	it('Can load a component', async () => {

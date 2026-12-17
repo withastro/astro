@@ -1,4 +1,4 @@
-import 'svelte2tsx/svelte-shims-v4';
+import 'svelte2tsx/svelte-shims-v4.d.ts';
 
 import type { JSX } from 'astro/jsx-runtime';
 
