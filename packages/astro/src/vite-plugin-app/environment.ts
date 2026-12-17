@@ -61,22 +61,6 @@ export interface RunnableEnvironmentOptions {
 	loader: ModuleLoader;
 	settings: AstroSettings;
 	getDebugInfo: () => Promise<string>;
-	/**
-	 * Returns the dev server's local origin (e.g. `http://localhost:4321/`),
-	 * or undefined when it cannot be determined. Evaluated per request, so
-	 * it reflects the port the server actually bound.
-	 */
-	getServerOrigin?: () => string | undefined;
-}
-
-/**
- * Prefixes a root-relative dev script path with the dev server origin when
- * one is known. Absolute URLs are not resolved against a page `<base>`
- * element, whose href may point at another origin (see #19043); without an
- * origin the path is left root-relative, as before.
- */
-export function resolveDevScriptSrc(origin: string | undefined, path: string): string {
-	return origin ? `${origin.replace(/\/$/, '')}${path}` : path;
 }
 
 // Identical to the production implementation: redirect + i18n-fallback
@@ -123,7 +107,6 @@ export function createRunnableEnvironment({
 	loader,
 	settings,
 	getDebugInfo,
-	getServerOrigin,
 }: RunnableEnvironmentOptions): RenderEnvironment {
 	// Renderers are (re)loaded on every request before the route module is
 	// imported, into the per-manifest slot.
@@ -180,13 +163,12 @@ export function createRunnableEnvironment({
 		async headElements(manifest: SSRManifest, routeData: RouteData): Promise<HeadElements> {
 			const filePath = new URL(`${routeData.component}`, manifest.rootDir);
 			const scripts = new Set<SSRElement>();
-			const serverOrigin = getServerOrigin?.();
 
 			// Inject HMR scripts
 			if (settings) {
 				if (isPage(filePath, settings)) {
 					scripts.add({
-						props: { type: 'module', src: resolveDevScriptSrc(serverOrigin, '/@vite/client') },
+						props: { type: 'module', src: '/@vite/client' },
 						children: '',
 					});
 
@@ -194,10 +176,7 @@ export function createRunnableEnvironment({
 						scripts.add({
 							props: {
 								type: 'module',
-								src: resolveDevScriptSrc(
-									serverOrigin,
-									'/@id/astro/runtime/client/dev-toolbar/entrypoint.js',
-								),
+								src: '/@id/astro/runtime/client/dev-toolbar/entrypoint.js',
 							},
 							children: '',
 						});
@@ -229,10 +208,7 @@ export function createRunnableEnvironment({
 						});
 					} else if (script.stage === 'page' && isPage(filePath, settings)) {
 						scripts.add({
-							props: {
-								type: 'module',
-								src: resolveDevScriptSrc(serverOrigin, `/@id/${PAGE_SCRIPT_ID}`),
-							},
+							props: { type: 'module', src: `/@id/${PAGE_SCRIPT_ID}` },
 							children: '',
 						});
 					}
