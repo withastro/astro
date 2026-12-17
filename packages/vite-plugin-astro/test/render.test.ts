@@ -125,14 +125,14 @@ describe('render API in dev, when a server environment resolves renderer entrypo
 
 	it('updates the renderer-url after the client dependency optimizer changes its browser hash', async () => {
 		const mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
-		const before = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
-		assert.match(before, /\?v=/);
+		const initialUrl = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(initialUrl, /\?v=/);
 
 		changeClientBrowserHash(server, 'rerun');
 		await fetch(new URL('/', server.resolvedUrls!.local[0]));
 
-		const after = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
-		assert.match(after, /\?v=rerun$/);
+		const updatedUrl = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(updatedUrl, /\?v=rerun$/);
 	});
 
 	it('tells non-runnable server environments to drop their modules after the browser hash changes', async () => {
