@@ -28,6 +28,8 @@ export interface SerializedWorkerError {
 	message: string;
 	name?: string;
 	stack?: string;
+	code?: string;
+	entryPath?: string;
 	type?: string;
 	title?: string;
 	hint?: string;
@@ -153,7 +155,10 @@ class PrerenderWorkerPool {
 	#routes = new WeakMap<RouteData, SerializedRoute>();
 	#staticPathsByRequest = new Map<string, string>();
 	#closing = false;
-	#buildMetadata: Required<StaticPathsMetadata> = { staticImages: [], referencedImages: [] };
+	#buildMetadata: {
+		staticImages: NonNullable<StaticPathsMetadata['staticImages']>;
+		referencedImages: NonNullable<StaticPathsMetadata['referencedImages']>;
+	} = { staticImages: [], referencedImages: [] };
 	readonly #workerConcurrency: number;
 	readonly #workerData: ParallelPrerenderWorkerData;
 	readonly #options: StaticBuildOptions;

@@ -145,6 +145,8 @@ export type SSRManifest = {
 	};
 	internalFetchHeaders?: Record<string, string>;
 	logLevel: AstroLoggerLevel;
+	/** Set when `experimental.incrementalBuild` is enabled so `StaticPaths` queries static `getCacheKey()` exports. */
+	incrementalBuild?: boolean;
 };
 
 export type SSRActions = {

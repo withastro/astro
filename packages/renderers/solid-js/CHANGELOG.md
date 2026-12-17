@@ -1,5 +1,11 @@
 # @astrojs/solid-js-renderer
 
+## 0.2.2
+
+### Patch Changes
+
+- [#19038](https://github.com/withastro/astro/pull/19038) [`adcd9e3`](https://github.com/withastro/astro/commit/adcd9e32c173892731d669bf5eed393a24e7e6b7) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a spurious `Astro.request.headers` warning logged for every prerendered page that renders a Solid island
+
 ## 0.2.1
 
 ### Patch Changes

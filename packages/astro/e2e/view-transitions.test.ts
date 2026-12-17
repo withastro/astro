@@ -2142,6 +2142,50 @@ test.describe('View Transitions', () => {
 		);
 	});
 
+	test('page-load event waits for inlined module scripts under a Content-Security-Policy', async ({
+		page,
+		astro,
+	}) => {
+		const lines: string[] = [];
+		page.on('console', (msg) => {
+			const txt = msg.text();
+			txt.startsWith('[test] ') && lines.push(txt.substring(7));
+		});
+
+		// The policy allows same-origin and inline scripts, but not data: URLs.
+		await page.goto(astro.resolveUrl('/csp-one'));
+		await page.click('#click-csp-inline-module');
+		await page.waitForURL('**/csp-inline-module');
+		await page.waitForLoadState('networkidle');
+		expect(lines.join(', '), 'should raise page-load after inline module, with no violation').toBe(
+			'inline module, page-load',
+		);
+	});
+
+	test('page-load event waits for inlined module scripts with an import', async ({
+		page,
+		astro,
+		browserName,
+	}) => {
+		test.skip(
+			browserName === 'firefox',
+			'Firefox runs a later external module script before an inserted inline module that is still loading an import',
+		);
+		const lines: string[] = [];
+		page.on('console', (msg) => {
+			const txt = msg.text();
+			txt.startsWith('[test] ') && lines.push(txt.substring(7));
+		});
+
+		await page.goto(astro.resolveUrl('/inline-module-start'));
+		await page.click('#click-import');
+		await page.waitForURL('**/inline-module-import');
+		await page.waitForLoadState('networkidle');
+		expect(lines.join(', '), 'should raise page-load after inline module').toBe(
+			'inline module, page-load',
+		);
+	});
+
 	test('fallback triggers animation if not skipped', async ({ page, astro }) => {
 		await page.addInitScript(() =>
 			Object.defineProperty(document, 'startViewTransition', { value: undefined }),
