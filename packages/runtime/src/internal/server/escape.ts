@@ -158,8 +158,8 @@ export function unescapeHTML(
 			!ArrayBuffer.isView(str) &&
 			!(str instanceof Response)
 		) {
-			// `set:html` opts into raw HTML, so other objects (e.g. a unified `VFile` or a DOM
-			// element) render their string form unescaped. `renderChild` escapes these objects
+			// `set:html` opts into raw HTML, so other objects with a string representation
+			// render their string form unescaped. `renderChild` escapes these objects
 			// when they appear as plain expressions. See #18990.
 			return markHTMLString(String(str));
 		}

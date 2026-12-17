@@ -53,8 +53,8 @@ export function transformSlots(vnode: AstroVNode) {
 function markRawChildren(child: any): any {
 	if (typeof child === 'string') return markHTMLString(child);
 	if (Array.isArray(child)) return child.map((c) => markRawChildren(c));
-	// `set:html` opts into raw HTML, so other objects (e.g. a unified `VFile` or a DOM element)
-	// render their string form unescaped. See #18990.
+	// `set:html` opts into raw HTML, so other objects with a string representation render
+	// their string form unescaped. See #18990.
 	if (child && typeof child === 'object' && !isVNode(child) && !isHTMLString(child)) {
 		return markHTMLString(String(child));
 	}
