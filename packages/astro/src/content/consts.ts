@@ -13,6 +13,7 @@ export const MARKDOWN_CONTENT_ENTRY_FLAG = 'astroMarkdownContentEntry';
 
 export const VIRTUAL_MODULE_ID = 'astro:content';
 export const RESOLVED_VIRTUAL_MODULE_ID = '\0' + VIRTUAL_MODULE_ID;
+export const CONTENT_FIELDS_ID = 'astro/content/fields';
 export const DATA_STORE_VIRTUAL_ID = 'astro:data-layer-content';
 export const RESOLVED_DATA_STORE_VIRTUAL_ID = '\0' + DATA_STORE_VIRTUAL_ID;
 export const COLLECTIONS_METADATA_VIRTUAL_ID = 'astro:collections-metadata';

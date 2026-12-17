@@ -53,7 +53,10 @@ describe('Glob Loader', () => {
 			},
 		});
 		const layer = new ContentLayer({
-			settings: createMinimalSettings(project, { contentEntryTypes: [createMarkdownEntryType()] }),
+			settings: createMinimalSettings(project, {
+				config: { experimental: { standardSchema: true } },
+				contentEntryTypes: [createMarkdownEntryType()],
+			}),
 			store: new MutableDataStore(),
 			logger: defaultLogger,
 			contentConfigObserver: createTestConfigObserver({ posts }),
@@ -81,7 +84,10 @@ describe('Glob Loader', () => {
 			},
 		});
 		const layer = new ContentLayer({
-			settings: createMinimalSettings(project, { contentEntryTypes: [markdownContentEntryType] }),
+			settings: createMinimalSettings(project, {
+				config: { experimental: { standardSchema: true } },
+				contentEntryTypes: [markdownContentEntryType],
+			}),
 			store: new MutableDataStore(),
 			logger: defaultLogger,
 			contentConfigObserver: createTestConfigObserver({ posts }),

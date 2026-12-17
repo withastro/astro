@@ -86,7 +86,10 @@ describe('Content Intellisense', () => {
 			),
 		);
 		try {
-			await fixture.sync({ root: fileURLToPath(fixture.config.root) });
+			await fixture.sync({
+				root: fileURLToPath(fixture.config.root),
+				experimental: { standardSchema: true },
+			});
 			for (const suffix of ['schema', 'entry']) {
 				assert.equal(
 					await fixture.pathExists(`../../.astro/collections/data-cl.${suffix}.json`),

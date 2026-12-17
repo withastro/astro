@@ -1,5 +1,6 @@
 import type { FSWatcher } from 'vite';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import type * as z from 'zod/v4/core';
 import type { AstroIntegrationLogger } from '../../core/logger/core.js';
 import type { AstroConfig } from '../../types/public/config.js';
 import type {
@@ -63,7 +64,10 @@ export interface LoaderContext {
 	collectionMetadata?: AnyCollectionMetadata;
 }
 
-export type Loader<TDescriptors extends CollectionDescriptors = CollectionDescriptors> = {
+export type Loader<
+	TDescriptors extends CollectionDescriptors = CollectionDescriptors,
+	S extends StandardSchemaV1 = z.$ZodType,
+> = {
 	/** Unique name of the loader, e.g. the npm package name */
 	name: string;
 	/** Do the actual loading of the data */
@@ -72,17 +76,20 @@ export type Loader<TDescriptors extends CollectionDescriptors = CollectionDescri
 	descriptors?: TDescriptors;
 } & (
 	| {
-			/** Default Standard Schema validator for entries. A schema in the collection config takes precedence. */
-			schema?: StandardSchemaV1;
+			/**
+			 * Default validator for entries. A schema in the collection config takes precedence.
+			 * Validators other than Zod 4 require `experimental.standardSchema`.
+			 */
+			schema?: S;
 	  }
 	| {
 			/**
 			 * Builds a default validator and TypeScript source that exports an `Entry` type.
 			 * Use this when the schema depends on data fetched at build time. A schema in the
-			 * collection config takes precedence.
+			 * collection config takes precedence. Validators other than Zod 4 require `experimental.standardSchema`.
 			 */
 			createSchema?: () => Promise<{
-				schema: StandardSchemaV1;
+				schema: S;
 				types: string;
 			}>;
 	  }

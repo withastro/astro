@@ -279,7 +279,6 @@ declare module 'astro:content' {
 
 	/**
 	 * The schema preserves `slug` when it receives a legacy reference object.
-	 * @deprecated Use `reference(collection, id)` from `astro/content/fields` in a schema transform. This export will be removed in Astro 8.
 	 */
 	export function reference<
 		C extends
@@ -331,25 +330,12 @@ declare module 'astro:content' {
 	/** @deprecated Use `getEntry()` instead. This function will be removed in Astro 8. */
 	export const getDataEntryById: (...args: any[]) => any;
 
-	// TODO: remove in Astro 8
-	/**
-	 * @deprecated Use `DataMap`, which maps a collection to the type of its `data` rather than
-	 * to a record of its entries. This type will be removed in Astro 8.
-	 */
 	export type DataEntryMap = {
 		[C in CollectionKey]: Record<string, CollectionEntry<C>>;
 	};
-	// TODO: remove in Astro 8
-	/** @deprecated Use `CollectionKey` for both content and data collections. This type will be removed in Astro 8. */
 	export type ContentCollectionKey = CollectionKey;
-	// TODO: remove in Astro 8
-	/** @deprecated Use `CollectionKey` for both content and data collections. This type will be removed in Astro 8. */
 	export type DataCollectionKey = CollectionKey;
-	// TODO: remove in Astro 8
-	/** @deprecated Use `CollectionEntry<C>['data']`. This type will be removed in Astro 8. */
 	export type InferEntrySchema<C extends CollectionKey> = ResolvedDataMap[C];
-	// TODO: remove in Astro 8
-	/** @deprecated Use `CollectionEntry<C>['data']`. This type will be removed in Astro 8. */
 	export type InferLoaderSchema<C extends CollectionKey, L = never> = [L] extends [never]
 		? ResolvedDataMap[C]
 		: L extends { schema: import('@standard-schema/spec').StandardSchemaV1<unknown, infer Output> }
@@ -358,7 +344,7 @@ declare module 'astro:content' {
 }
 
 declare module 'astro/content/fields' {
-	export const image: typeof import('../dist/content/image.js').image;
+	export const experimental_image: typeof import('../dist/content/image.js').image;
 
 	/**
 	 * Creates an entry reference in a schema transform. Numeric IDs become strings.
@@ -366,7 +352,9 @@ declare module 'astro/content/fields' {
 	 * The returned reference always uses `id`.
 	 * @throws If the lookup is invalid or refers to a different collection.
 	 */
-	export function reference<C extends import('astro:content').CollectionKey | (string & {})>(
+	export function experimental_reference<
+		C extends import('astro:content').CollectionKey | (string & {}),
+	>(
 		collection: C,
 		lookup: import('../dist/content/runtime.js').ReferenceLookup<C>,
 	): C extends import('astro:content').CollectionKey

@@ -1,9 +1,47 @@
 import { describe, it } from 'node:test';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { expectTypeOf } from 'expect-type';
 import { defineCollection, defineLiveCollection, type SchemaContext } from 'astro/content/config';
 import type { InferCollectionData, InferData, InferLiveData } from 'astro/content/config';
 import type { LiveLoader, Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
+import type { BaseSchema } from 'astro:content';
+
+declare const zodLoader: Loader<{ library: 'docs' }>;
+declare const base: BaseSchema;
+declare const standard: StandardSchemaV1<unknown, { title: string }>;
+
+describe('Loader schema compatibility', () => {
+	it('keeps the Zod 4 default for integrations that read schemas', async () => {
+		z.core.safeParse(base, {});
+		if ('schema' in zodLoader && zodLoader.schema) z.core.safeParse(zodLoader.schema, {});
+		if ('createSchema' in zodLoader && zodLoader.createSchema) {
+			z.core.safeParse((await zodLoader.createSchema()).schema, {});
+		}
+	});
+
+	it('accepts Standard Schema loaders and preserves descriptor and output types', () => {
+		const common = {
+			name: 'docs',
+			load: async () => {},
+			descriptors: { library: 'docs' } as const,
+		};
+		type DocsLoader = Loader<{ library: 'docs' }, StandardSchemaV1>;
+		const docs = defineCollection({ loader: { ...common, schema: standard } satisfies DocsLoader });
+		const dynamic: DocsLoader = {
+			...common,
+			createSchema: async () => ({
+				schema: standard,
+				types: 'export type Entry = { title: string }',
+			}),
+		};
+		defineCollection({ loader: dynamic });
+		expectTypeOf(docs.loader.descriptors.library).toEqualTypeOf<'docs'>();
+		expectTypeOf<InferData<{ collections: { docs: typeof docs } }>['docs']>().toEqualTypeOf<{
+			title: string;
+		}>();
+	});
+});
 
 const schema = z.object({ title: z.string() });
 

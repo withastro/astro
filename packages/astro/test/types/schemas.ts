@@ -11,7 +11,7 @@ import type { SvgOptimizer } from '../../dist/assets/svg/types.js';
 import type { SvgOptimizerSchema } from '../../dist/assets/svg/config.js';
 import type { ImageInputFormat, ImageMetadata } from '../../dist/assets/types.js';
 import type { SchemaContext } from '../../dist/content/config.js';
-import { image } from 'astro/content/fields';
+import { experimental_image as image } from 'astro/content/fields';
 import type { getImage } from '../../dist/assets/index.js';
 
 describe('fonts', () => {

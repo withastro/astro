@@ -66,6 +66,7 @@ export const ASTRO_CONFIG_DEFAULTS = {
 		collectionStorage: 'single-file',
 		collectionMetadata: false,
 		collectionStorageDrivers: false,
+		standardSchema: false,
 	},
 } satisfies AstroUserConfig & {
 	server: { open: boolean };

@@ -15,7 +15,7 @@ import {
 	type ReferenceDataEntry,
 	type RenderResult,
 } from 'astro:content';
-import { reference } from 'astro/content/fields';
+import { experimental_reference as reference } from 'astro/content/fields';
 
 declare module 'astro:content' {
 	interface DataMap {
@@ -80,8 +80,7 @@ describe('DataMap', () => {
 		expectTypeOf<InferLoaderSchema<'authors', Loader>>().toEqualTypeOf<number>();
 	});
 
-	// TODO: remove in Astro 8
-	it('still resolves the deprecated `DataEntryMap`', () => {
+	it('resolves `DataEntryMap`', () => {
 		expectTypeOf<DataEntryMap['blog'][string]>().toEqualTypeOf<CollectionEntry<'blog'>>();
 	});
 });

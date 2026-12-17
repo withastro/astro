@@ -17,7 +17,10 @@ describe('Content layer dev restart', () => {
 	let devServer: DevServer;
 
 	before(async () => {
-		fixture = await loadFixture({ root: './fixtures/content-layer-dev-restart/' });
+		fixture = await loadFixture({
+			root: './fixtures/content-layer-dev-restart/',
+			experimental: { standardSchema: true },
+		});
 		devServer = await fixture.startDevServer();
 	});
 

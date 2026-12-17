@@ -987,7 +987,7 @@ export const MiddlewareCantBeLoaded = {
  * @description
  * When using the default image services, `Image`'s and `getImage`'s `src` parameter must be either an imported image or a URL, it cannot be a string of a filepath.
  *
- * For local images in a build-time collection, pass the path to [`image()` from `astro/content/fields`](https://docs.astro.build/en/guides/images/#images-in-content-collections) in a schema transform. Use the resulting field from the queried entry as the image's `src`.
+ * For local images in a build-time collection, use the [schema context's `image()` helper](https://docs.astro.build/en/guides/images/#images-in-content-collections). With `experimental.standardSchema` enabled, you can also pass the path to `experimental_image()` from `astro/content/fields` in a schema transform. Use the resulting field from the queried entry as the image's `src`.
  *
  * ```astro
  * ---
@@ -1867,14 +1867,31 @@ export const InvalidContentEntryDataError = {
  * The schema for the **blog** collection is not a valid schema.
  * @description
  * The collection or its loader provided an invalid `schema`. Pass a validator that implements
- * [Standard Schema](https://standardschema.dev/), such as a Zod or Valibot object schema.
+ * [Standard Schema](https://standardschema.dev/). Validators other than Zod 4 require
+ * `experimental.standardSchema`.
  */
 export const InvalidCollectionSchemaError = {
 	name: 'InvalidCollectionSchemaError',
 	title: 'Collection schema is not a valid schema.',
 	message: (collection: string) =>
 		`The schema for the **${collection}** collection is not a valid schema.`,
-	hint: 'Astro collection schemas must implement the Standard Schema interface (https://standardschema.dev). Zod, Valibot and ArkType schemas all do.',
+	hint: 'Use Zod 4 or enable `experimental.standardSchema` to use another Standard Schema validator (https://standardschema.dev).',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message The `blog` collection uses Valibot. Set `experimental.standardSchema` to `true` in `astro.config.mjs` or use Zod 4.
+ * @description
+ * Enable `experimental.standardSchema` in your Astro configuration to import `astro/content/fields`
+ * or use a validator other than Zod 4 in a collection, loader, or JSON action.
+ */
+export const StandardSchemaNotEnabled = {
+	name: 'StandardSchemaNotEnabled',
+	title: 'Standard Schema support is disabled.',
+	message: (subject: string, vendor?: string) =>
+		vendor === undefined
+			? `To import ${subject}, set \`experimental.standardSchema\` to \`true\` in \`astro.config.mjs\`.`
+			: `${subject} uses ${vendor}. Set \`experimental.standardSchema\` to \`true\` in \`astro.config.mjs\` or use Zod 4.`,
 } satisfies ErrorData;
 
 /**
@@ -2163,7 +2180,7 @@ export const FileGlobNotSupported = {
  * @see
  *  - [Defining collection references](https://docs.astro.build/en/guides/content-collections/#defining-collection-references)
  * @description
- * `reference(collection, lookup)` from `astro/content/fields` received an invalid lookup.
+ * `experimental_reference(collection, lookup)` from `astro/content/fields` received an invalid lookup.
  * Pass a string or numeric entry ID, or a reference object that belongs to the named collection.
  */
 export const InvalidContentReferenceError = {
@@ -2338,12 +2355,12 @@ export const ActionCalledFromServerError = {
  * @see
  * - [Action input](https://docs.astro.build/en/reference/modules/astro-actions/#input-validator)
  * - [Using validators with form inputs](https://docs.astro.build/en/guides/actions/#using-validators-with-form-inputs)
- * @message The deprecated `input` option of a form action only supports Zod schemas, but received a `valibot` schema.
+ * @message The `input` option of a form action only supports Zod 4 schemas, but received a `valibot` schema.
  * @description
  * The action's `input` is not a supported schema. For JSON actions, pass a
- * [Standard Schema](https://standardschema.dev/) validator. For form actions, omit `input`
- * and validate the submitted `FormData` in the handler. The deprecated `input` option
- * for form actions accepts only Zod schemas.
+ * Zod 4 schema or enable `experimental.standardSchema` to use another
+ * [Standard Schema](https://standardschema.dev/) validator. For form actions, use Zod 4
+ * or omit `input` and validate the submitted `FormData` in the handler.
  */
 export const ActionsInvalidInputSchemaError = {
 	name: 'ActionsInvalidInputSchemaError',
@@ -2351,10 +2368,10 @@ export const ActionsInvalidInputSchemaError = {
 	message: (vendor?: string) =>
 		vendor === undefined
 			? 'The `input` of an action is not a valid schema.'
-			: `The deprecated \`input\` option of a form action only supports Zod schemas, but received a \`${vendor}\` schema.`,
+			: `The \`input\` option of a form action only supports Zod 4 schemas, but received a \`${vendor}\` schema.`,
 	hint: (vendor?: string) =>
 		vendor === undefined
-			? 'Astro action schemas must implement the Standard Schema interface (https://standardschema.dev). Zod, Valibot and ArkType schemas all do.'
+			? 'Use Zod 4 for `input`. For JSON actions, enable `experimental.standardSchema` to use another Standard Schema validator (https://standardschema.dev).'
 			: 'Omit `input` and parse the `FormData` inside your handler to validate a form with any Standard Schema validator. See https://docs.astro.build/en/guides/actions/ for more information on actions.',
 } satisfies ErrorData;
 

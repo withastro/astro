@@ -8,11 +8,32 @@ import {
 	LiveCollectionValidationError,
 } from '../../../dist/content/loaders/errors.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
+import { createGetLiveEntry } from '../../../dist/content/runtime.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';
 import { createTempDir, createTestConfigObserver, createMinimalSettings } from './test-helpers.ts';
 
 describe('Content Layer - Live Loaders', () => {
 	const root = createTempDir();
+
+	it('runs an async Zod transform once per live entry', async () => {
+		let calls = 0;
+		const getLiveEntry = createGetLiveEntry({
+			liveCollections: {
+				posts: {
+					type: 'live',
+					schema: z.object({ title: z.string().transform(async () => ++calls) }),
+					loader: {
+						name: 'live',
+						loadEntry: async () => ({ id: 'one', data: { title: 'Hello' } }),
+						loadCollection: async () => ({ entries: [] }),
+					},
+				},
+			},
+		});
+		const { entry } = await getLiveEntry('posts', 'one');
+		assert.equal(entry?.data.title, 1);
+		assert.equal(calls, 1);
+	});
 
 	it('accepts a callable live collection schema', () => {
 		const schema = Object.assign(() => assert.fail('Expected a static schema'), {

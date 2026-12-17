@@ -301,6 +301,7 @@ async function getContentEntryModule(
 				collectionConfig,
 				params.shouldEmitFile,
 				pluginContext,
+				params.config.experimental.standardSchema,
 			)
 		: unvalidatedData;
 
@@ -336,6 +337,7 @@ async function getDataEntryModule(
 				collectionConfig,
 				params.shouldEmitFile,
 				pluginContext,
+				params.config.experimental.standardSchema,
 			)
 		: unvalidatedData;
 

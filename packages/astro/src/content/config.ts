@@ -77,20 +77,15 @@ export interface MetaStore {
 	has: (key: string) => boolean;
 }
 
-/**
- * A [Standard Schema](https://standardschema.dev/) validator for collection entries.
- * The schema's output determines the type of `entry.data`.
- */
-export type BaseSchema = StandardSchemaV1;
+export type BaseSchema = zCore.$ZodType;
 
 /**
  * A schema that can additionally describe itself as JSON Schema, per
  * https://standardschema.dev/json-schema. Astro uses this to generate the `.schema.json`
  * files that give data collections autocompletion and validation in editors.
  *
- * This is a capability, not a requirement: a collection schema is only ever typed as
- * `BaseSchema`, and the extra methods are detected at runtime. Validators that do not
- * implement the JSON Schema spec still work; only the generated JSON Schema is skipped.
+ * Astro checks for these methods at runtime. If the validator doesn't implement them,
+ * Astro skips JSON Schema generation and still validates entries.
  */
 export type JSONSchemaCapableSchema = StandardSchemaV1 & StandardJSONSchemaV1;
 
@@ -101,27 +96,12 @@ export type InferSchemaOutput<S> = S extends StandardSchemaV1
 
 export type { ImageFunction };
 
-/** @deprecated Pass the schema directly to `defineCollection()` and import `image` from `astro/content/fields`. This type will be removed in Astro 8. */
-export interface SchemaContext {
-	/**
-	 * @deprecated Import `image` from `astro/content/fields` and call it with the image
-	 * path in a schema transform. The context helper will be removed in Astro 8.
-	 * Local image metadata is available after validation:
-	 *
-	 * ```js
-	 * schema: z.object({
-	 *   cover: z.string().transform((src) => image(src)),
-	 * })
-	 * ```
-	 */
-	image: ImageFunction;
-}
+export type SchemaContext = { image: ImageFunction };
 
-/** @deprecated Use a static Standard Schema validator instead. Schema factories will be removed in Astro 8. */
-type SchemaFactory<S extends BaseSchema> = (context: SchemaContext) => S;
+type SchemaFactory<S extends StandardSchemaV1> = (context: SchemaContext) => S;
 
 type LoaderConstraint<TData extends { id: string }> =
-	| Loader
+	| Loader<CollectionDescriptors, StandardSchemaV1>
 	| (() =>
 			| Array<TData>
 			| Promise<Array<TData>>
@@ -129,12 +109,13 @@ type LoaderConstraint<TData extends { id: string }> =
 			| Promise<Record<string, Omit<TData, 'id'> & { id?: string }>>);
 
 type ContentLayerConfig<
-	S extends BaseSchema,
+	S extends StandardSchemaV1,
 	TLoader extends LoaderConstraint<{ id: string }>,
 	TDescriptors extends CollectionDescriptors = CollectionDescriptors,
 > = {
 	// TODO: Remove the legacy collection type option in Astro 8.
 	type?: 'content_layer';
+	/** Overrides the loader's schema. Validators other than Zod 4 require `experimental.standardSchema`. */
 	schema?: S | SchemaFactory<S>;
 	loader: TLoader;
 	/**
@@ -149,24 +130,29 @@ type ContentLayerConfig<
 	storage?: CollectionStorageDescriptor;
 };
 
-type DataCollectionConfig<S extends BaseSchema> = {
+type DataCollectionConfig<S extends StandardSchemaV1> = {
 	type: 'data';
+	/** Validators other than Zod 4 require `experimental.standardSchema`. */
 	schema?: S | SchemaFactory<S>;
 };
 
-type ContentCollectionConfig<S extends BaseSchema> = {
+type ContentCollectionConfig<S extends StandardSchemaV1> = {
 	type?: 'content';
+	/** Validators other than Zod 4 require `experimental.standardSchema`. */
 	schema?: S | SchemaFactory<S>;
 	loader?: never;
 };
 
 export type LiveCollectionConfig<
 	L extends LiveLoader,
-	S extends BaseSchema | undefined = undefined,
+	S extends StandardSchemaV1 | undefined = undefined,
 	TDescriptors extends CollectionDescriptors = CollectionDescriptors,
 > = {
 	type?: 'live';
-	/** Validates entries at query time. Its parsed output takes precedence over the loader's data type. */
+	/**
+	 * Validates entries at query time. Its parsed output takes precedence over the loader's data type.
+	 * Validators other than Zod 4 require `experimental.standardSchema`.
+	 */
 	schema?: S;
 	loader: L;
 	/**
@@ -177,7 +163,7 @@ export type LiveCollectionConfig<
 };
 
 export type CollectionConfig<
-	S extends BaseSchema = BaseSchema,
+	S extends StandardSchemaV1 = StandardSchemaV1,
 	TLoader extends LoaderConstraint<{ id: string }> = LoaderConstraint<{ id: string }>,
 	TDescriptors extends CollectionDescriptors = CollectionDescriptors,
 > =
@@ -187,7 +173,7 @@ export type CollectionConfig<
 
 export function defineLiveCollection<
 	L extends LiveLoader,
-	S extends BaseSchema | undefined = undefined,
+	S extends StandardSchemaV1 | undefined = undefined,
 	const TDescriptors extends CollectionDescriptors = Record<never, never>,
 >(config: LiveCollectionConfig<L, S, TDescriptors>): LiveCollectionConfig<L, S, TDescriptors> {
 	const importerFilename = getImporterFilename();
@@ -257,7 +243,7 @@ export function defineCollection<T extends CollectionConfig, const D extends Col
 ): Omit<T, 'descriptors'> & { descriptors?: D };
 export function defineCollection<T extends CollectionConfig>(config: T): T;
 export function defineCollection<
-	S extends BaseSchema,
+	S extends StandardSchemaV1,
 	TLoader extends LoaderConstraint<{ id: string }> = LoaderConstraint<{ id: string }>,
 	const TDescriptors extends CollectionDescriptors = Record<never, never>,
 >(config: CollectionConfig<S, TLoader, TDescriptors>): CollectionConfig<S, TLoader, TDescriptors>;
@@ -299,14 +285,18 @@ type Defined<T> = Exclude<T, undefined>;
 
 type HasSchema<S> = [Defined<S>] extends [never] ? false : true;
 
-type ResolveSchema<S> = S extends BaseSchema ? S : S extends SchemaFactory<infer R> ? R : never;
+type ResolveSchema<S> = S extends StandardSchemaV1
+	? S
+	: S extends SchemaFactory<infer R>
+		? R
+		: never;
 
 type CollectionSchema<TCollection> = 'schema' extends keyof TCollection
 	? ResolveSchema<Defined<TCollection['schema']>>
 	: never;
 
 type LoaderSchema<TCollection> = TCollection extends { loader: { schema: infer S } }
-	? Extract<S, BaseSchema>
+	? Extract<S, StandardSchemaV1>
 	: never;
 
 type InferSchemaData<TCollection> =

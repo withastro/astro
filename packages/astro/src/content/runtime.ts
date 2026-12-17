@@ -8,6 +8,7 @@ import { imageSrcToImportId } from '../assets/utils/resolveImports.js';
 import { recordContentEntryRender } from '@astrojs/runtime/_internal/core/render-scope/record.js';
 import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { isRemotePath, prependForwardSlash } from '../core/path.js';
+import { checkCollectionSchema, validateSchema } from '../runtime/server/standard-schema.js';
 import {
 	type AstroComponentFactory,
 	createComponent,
@@ -53,6 +54,17 @@ type LiveCollectionConfigMap = Record<
 	{ loader: LiveLoader; type: typeof LIVE_CONTENT_TYPE; schema?: StandardSchemaV1 }
 >;
 
+export function checkLiveCollectionSchemas(
+	collections: LiveCollectionConfigMap,
+	standardSchema: boolean,
+) {
+	for (const [name, collection] of Object.entries(collections)) {
+		if (collection.schema !== undefined) {
+			checkCollectionSchema(collection.schema, name, standardSchema);
+		}
+	}
+}
+
 const cacheHintSchema = z.object({
 	tags: z.array(z.string()).optional(),
 	lastModified: z.date().optional(),
@@ -64,7 +76,7 @@ async function parseLiveEntry(
 	collection: string,
 ): Promise<{ entry?: LiveDataEntry; error?: LiveCollectionError }> {
 	try {
-		const parsed = await schema['~standard'].validate(entry.data);
+		const parsed = await validateSchema(schema, entry.data);
 		if (parsed.issues) {
 			return {
 				error: new LiveCollectionValidationError(collection, entry.id, parsed.issues),

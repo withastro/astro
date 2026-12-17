@@ -13,13 +13,11 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import * as z from 'zod/v4';
 import type { JSONSchemaCapableSchema } from './config.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
-import { AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
-import { isSchemaFactory } from '../core/errors/standard-schema.js';
+import { AstroErrorData, createSafeError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import { isRelativePath } from '../core/path.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { ContentEntryType } from '../types/public/content.js';
-import type { InjectedType } from '../types/public/integrations.js';
 import {
 	COLLECTIONS_DIR,
 	CONTENT_LAYER_TYPE,
@@ -41,6 +39,7 @@ import {
 	getEntrySlug,
 	getEntryType,
 	reloadContentConfigObserver,
+	resolveCollectionSchema,
 } from './utils.js';
 import { getContentConfigLoadPromise } from './config-prewarm.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../core/constants.js';
@@ -307,12 +306,13 @@ export async function createContentTypesGenerator({
 
 		debounceTimeout && clearTimeout(debounceTimeout);
 		const runEventsSafe = async () => {
-			try {
-				await runEvents();
-			} catch {
-				// Prevent frontmatter errors from crashing the server. The errors
-				// are still reported on page reflects as desired.
-				// Errors still crash dev from *starting*.
+			const error = await runEvents().catch(createSafeError);
+			if (error) {
+				logger.error('content', error.message);
+				viteServer.environments.client.hot.send({
+					type: 'error',
+					err: { ...error, message: error.message, stack: error.stack ?? '' },
+				});
 			}
 		};
 		debounceTimeout = setTimeout(runEventsSafe, 50 /* debounce to batch chokidar events */);
@@ -328,6 +328,7 @@ export async function createContentTypesGenerator({
 
 		events = [];
 		const observable = contentConfigObserver.get();
+		if (observable.status === 'error') return observable.error;
 		if (eventResponses.some((r) => r.shouldGenerateTypes)) {
 			await writeContentFiles({
 				fs,
@@ -376,74 +377,6 @@ function normalizeConfigPath(from: string, to: string) {
 	return `"${isRelativePath(normalizedPath) ? '' : './'}${normalizedPath}"` as const;
 }
 
-const createSchemaResultCache = new Map<string, { schema: StandardSchemaV1; types: string }>();
-
-async function getCreateSchemaResult<T extends keyof ContentConfig['collections']>(
-	collection: ContentConfig['collections'][T],
-	collectionKey: T,
-) {
-	const cached = createSchemaResultCache.get(collectionKey);
-	if (cached) {
-		return cached;
-	}
-
-	if (
-		collection?.type === CONTENT_LAYER_TYPE &&
-		typeof collection.loader === 'object' &&
-		!collection.loader.schema &&
-		collection.loader.createSchema
-	) {
-		const result = await collection.loader.createSchema();
-		createSchemaResultCache.set(collectionKey, result);
-		return result;
-	}
-}
-
-async function getContentLayerSchema<T extends keyof ContentConfig['collections']>(
-	collection: ContentConfig['collections'][T],
-	collectionKey: T,
-): Promise<StandardSchemaV1 | undefined> {
-	if (collection?.type !== CONTENT_LAYER_TYPE || typeof collection.loader === 'function') {
-		return;
-	}
-	if (collection.loader.schema) {
-		return collection.loader.schema;
-	}
-	const result = await getCreateSchemaResult(collection, collectionKey);
-	return result?.schema;
-}
-
-async function typeForCollection<T extends keyof ContentConfig['collections']>(
-	collection: ContentConfig['collections'][T] | undefined,
-	collectionKey: T,
-): Promise<{ type: string; injectedType?: InjectedType }> {
-	if (!collection) {
-		return { type: 'any' };
-	}
-	const inferred = { type: `InferCollectionData<ContentConfig, ${collectionKey}>` };
-	if (
-		collection.schema ||
-		!collection.type ||
-		typeof collection.loader === 'function' ||
-		!collection.loader ||
-		collection.loader.schema
-	) {
-		return inferred;
-	}
-	const result = await getCreateSchemaResult(collection, collectionKey);
-	if (!result) {
-		return inferred;
-	}
-	const base = `loaders/${collectionKey.slice(1, -1)}`;
-	return {
-		type: `import("./${base}.js").Entry`,
-		injectedType: {
-			filename: `${base}.ts`,
-			content: result.types,
-		},
-	};
-}
-
 async function writeContentFiles({
 	fs,
 	contentPaths,
@@ -480,7 +413,8 @@ async function writeContentFiles({
 	const generatedSchemas = new Set<string>();
 	const contentCollectionsMap: CollectionEntryMap = {};
 	for (const collectionKey of Object.keys(collectionEntryMap).sort()) {
-		const collectionConfig = contentConfig?.collections[JSON.parse(collectionKey)];
+		const collectionName = JSON.parse(collectionKey);
+		const collectionConfig = contentConfig?.collections[collectionName];
 		const collection = collectionEntryMap[collectionKey];
 		if (
 			collectionConfig?.type &&
@@ -509,9 +443,20 @@ async function writeContentFiles({
 			return;
 		}
 
-		const { type, injectedType } = await typeForCollection(collectionConfig, collectionKey);
-
-		if (injectedType) {
+		const resolved =
+			collectionConfig &&
+			(await resolveCollectionSchema(
+				collectionConfig,
+				collectionName,
+				settings.config.experimental.standardSchema,
+				// The input schema describes the image path in the data file, before validation.
+				() => z.string(),
+			));
+		let type = collectionConfig ? `InferCollectionData<ContentConfig, ${collectionKey}>` : 'any';
+		if (resolved?.types !== undefined) {
+			const base = `loaders/${collectionKey.slice(1, -1)}`;
+			type = `import("./${base}.js").Entry`;
+			const injectedType = { filename: `${base}.ts`, content: resolved.types };
 			if (settings.injectedTypes.some((t) => t.filename === CONTENT_TYPES_FILE)) {
 				// If it's the first time, we inject types the usual way. sync() will handle creating files and references. If it's not the first time, we just override the dts content
 				const url = new URL(injectedType.filename, settings.dotAstroDir);
@@ -524,12 +469,16 @@ async function writeContentFiles({
 
 		dataMapEntries.push(`${collectionKey}: ${type};`);
 
-		if (
-			collectionConfig &&
-			(collectionConfig.schema || (await getContentLayerSchema(collectionConfig, collectionKey)))
-		) {
+		if (collectionConfig && resolved?.schema) {
 			if (
-				await generateJSONSchema(fs, collectionConfig, collectionKey, collectionSchemasDir, logger)
+				await generateJSONSchema(
+					fs,
+					collectionConfig,
+					resolved.schema,
+					collectionKey,
+					collectionSchemasDir,
+					logger,
+				)
 			) {
 				generatedSchemas.add(collectionKey);
 			}
@@ -666,21 +615,11 @@ function getLibraryOptions(vendor: string): Record<string, unknown> | undefined 
 async function generateJSONSchema(
 	fsMod: typeof import('node:fs'),
 	collectionConfig: CollectionConfig,
+	collectionSchema: StandardSchemaV1,
 	collectionKey: string,
 	collectionSchemasDir: URL,
 	logger: AstroLogger,
 ) {
-	let collectionSchema = isSchemaFactory(collectionConfig.schema)
-		? collectionConfig.schema({
-				// The input schema describes the image path in the data file, before validation.
-				image: () => z.string() as any,
-			})
-		: collectionConfig.schema;
-
-	if (!collectionSchema && collectionConfig.type === CONTENT_LAYER_TYPE) {
-		collectionSchema = await getContentLayerSchema(collectionConfig, collectionKey);
-	}
-
 	const collectionName = collectionKey.replace(/"/g, '');
 	const schemaJsonPath = new URL(`./${collectionName}.schema.json`, collectionSchemasDir);
 	const entrySchemaPath = new URL(`./${collectionName}.entry.json`, collectionSchemasDir);

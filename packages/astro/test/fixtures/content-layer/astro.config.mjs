@@ -45,5 +45,6 @@ export default defineConfig({
 	},
 	experimental: {
 		contentIntellisense: true,
+		standardSchema: true,
 	},
 });

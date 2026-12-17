@@ -26,6 +26,7 @@ import {
 import type { AstroLogger } from '../core/logger/core.js';
 import { appendForwardSlash } from '../core/path.js';
 import { normalizePath } from '../core/viteUtils.js';
+import { checkCollectionSchema, validateSchema } from '../runtime/server/standard-schema.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { AstroConfig } from '../types/public/config.js';
 import type { ContentEntryType, DataEntryType } from '../types/public/content.js';
@@ -153,6 +154,37 @@ function contentConfigParser(logger: AstroLogger, collectionMetadata: boolean) {
 export type ContentConfig = z.infer<ReturnType<typeof contentConfigParser>> & { digest?: string };
 export type CollectionConfig = ContentConfig['collections'][string];
 
+function getStaticSchema(collection: CollectionConfig) {
+	if (collection.schema !== undefined) return collection.schema;
+	if (collection.type === CONTENT_LAYER_TYPE && typeof collection.loader === 'object') {
+		return collection.loader.schema;
+	}
+}
+
+export async function resolveCollectionSchema(
+	collection: CollectionConfig,
+	name: string,
+	standardSchema: boolean,
+	image: () => z.ZodType = () => z.string().transform((src) => createImageField(src)),
+): Promise<{ schema?: StandardSchemaV1; types?: string }> {
+	let schema = getStaticSchema(collection);
+	let types: string | undefined;
+	if (schema === undefined) {
+		if (
+			collection.type !== CONTENT_LAYER_TYPE ||
+			typeof collection.loader !== 'object' ||
+			!collection.loader.createSchema
+		) {
+			return {};
+		}
+		({ schema, types } = await collection.loader.createSchema());
+	} else if (isSchemaFactory(schema)) {
+		schema = schema({ image });
+	}
+	checkCollectionSchema(schema, name, standardSchema);
+	return { schema, types };
+}
+
 type EntryInternal = {
 	rawData: string | undefined;
 	filePath: string;
@@ -193,6 +225,7 @@ export async function getEntryData<
 	collectionConfig: CollectionConfig,
 	shouldEmitFile: boolean,
 	pluginContext?: Rolldown.PluginContext,
+	standardSchema = false,
 ): Promise<TOutputData> {
 	let data = entry.unvalidatedData as TOutputData;
 
@@ -200,29 +233,20 @@ export async function getEntryData<
 	const imageResolver = entry._internal.imageResolver;
 
 	if (isSchemaFactory(schema)) {
-		const { filePath } = entry._internal;
-		if (pluginContext) {
-			const schemaContext = {
-				image: createImage(pluginContext, shouldEmitFile, filePath),
-			};
-			schema = schema(schemaContext);
-		} else if (collectionConfig.type === CONTENT_LAYER_TYPE) {
-			const schemaContext = {
-				image: () => z.string().transform((val) => createImageField(val)),
-			};
-			schema = schema(schemaContext);
-		}
+		const image = pluginContext
+			? createImage(pluginContext, shouldEmitFile, entry._internal.filePath)
+			: undefined;
+		({ schema } = await resolveCollectionSchema(
+			collectionConfig,
+			entry.collection,
+			standardSchema,
+			image,
+		));
 	}
 
 	try {
 		if (schema) {
-			if (!isStandardSchema(schema)) {
-				throw new AstroError({
-					...AstroErrorData.InvalidCollectionSchemaError,
-					message: AstroErrorData.InvalidCollectionSchemaError.message(entry.collection),
-				});
-			}
-			const result = await schema['~standard'].validate(data);
+			const result = await validateSchema(schema, data);
 			if (result.issues) {
 				throw new AstroError({
 					...AstroErrorData.InvalidContentEntryDataError,
@@ -530,28 +554,6 @@ export function isDeferredModule(viteId: string): boolean {
 	return flags.has(CONTENT_MODULE_FLAG);
 }
 
-function firstInvalidCollectionSchema(
-	collections: ContentConfig['collections'],
-): string | undefined {
-	for (const [name, collection] of Object.entries(collections)) {
-		const schema = collection.schema;
-		if (schema !== undefined && !isStandardSchema(schema) && !isSchemaFactory(schema)) {
-			return name;
-		}
-		const loader = 'loader' in collection ? collection.loader : undefined;
-		if (
-			loader !== undefined &&
-			typeof loader === 'object' &&
-			'schema' in loader &&
-			loader.schema !== undefined &&
-			!isStandardSchema(loader.schema)
-		) {
-			return name;
-		}
-	}
-	return undefined;
-}
-
 function invalidateConfigModule(environment: RunnableDevEnvironment, configPathname: string) {
 	// Module graph lookups are keyed by Vite-normalized paths (forward slashes on Windows).
 	const file = normalizePath(configPathname);
@@ -606,12 +608,11 @@ async function loadContentConfig({
 		settings.config.experimental.collectionMetadata,
 	).safeParse(unparsedConfig);
 	if (config.success) {
-		const invalidCollection = firstInvalidCollectionSchema(config.data.collections);
-		if (invalidCollection !== undefined) {
-			throw new AstroError({
-				...AstroErrorData.InvalidCollectionSchemaError,
-				message: AstroErrorData.InvalidCollectionSchemaError.message(invalidCollection),
-			});
+		for (const [name, collection] of Object.entries(config.data.collections)) {
+			const schema = getStaticSchema(collection);
+			if (schema !== undefined && !isSchemaFactory(schema)) {
+				checkCollectionSchema(schema, name, settings.config.experimental.standardSchema);
+			}
 		}
 		validateCollectionStorage(
 			config.data.collections,

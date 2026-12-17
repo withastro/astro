@@ -2,4 +2,4 @@
 '@astrojs/yaml2ts': patch
 ---
 
-Updates Markdown frontmatter type checking to use `CollectionEntry<C>['data']` in place of the deprecated `InferEntrySchema<C>` type
+Updates Markdown frontmatter type checking to use the collection's inferred `CollectionEntry<C>['data']` type

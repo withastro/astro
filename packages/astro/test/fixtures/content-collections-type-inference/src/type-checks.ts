@@ -48,7 +48,7 @@ const _standardDataCheck: StandardData = { headline: 123 };
 const _standardDataOk: StandardData = { headline: 'Hello' };
 
 import { reference, type ReferenceDataEntry } from 'astro:content';
-import { reference as referenceField } from 'astro/content/fields';
+import { experimental_reference as referenceField } from 'astro/content/fields';
 
 const _blogRef: ReferenceDataEntry<'blog'> = referenceField('blog', 'my-post');
 const _blogRefFromNumber: ReferenceDataEntry<'blog'> = referenceField('blog', 1);

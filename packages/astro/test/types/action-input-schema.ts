@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { expectTypeOf } from 'expect-type';
-import type { ActionInputError } from '../../dist/actions/runtime/entrypoints/server.js';
-import { defineAction } from '../../dist/actions/runtime/server.js';
+import {
+	type ActionInputError,
+	defineAction,
+} from '../../dist/actions/runtime/entrypoints/server.js';
 import type { ActionInputSchema } from '../../dist/actions/runtime/types.js';
 import { z } from '../../dist/zod.js';
 

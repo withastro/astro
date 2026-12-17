@@ -17,6 +17,7 @@ import {
 	COLLECTIONS_METADATA_FILE,
 	COLLECTIONS_METADATA_VIRTUAL_ID,
 	COLLECTION_STORAGE_VIRTUAL_ID,
+	CONTENT_FIELDS_ID,
 	CONTENT_MODULE_FLAG,
 	CONTENT_RENDER_FLAG,
 	DATA_STORE_CHUNK_FILE_NAME_PATTERN,
@@ -223,10 +224,16 @@ export function astroContentVirtualModPlugin({
 		resolveId: {
 			filter: {
 				id: new RegExp(
-					`^(${VIRTUAL_MODULE_ID}|${DATA_STORE_VIRTUAL_ID}|${COLLECTIONS_METADATA_VIRTUAL_ID}|${COLLECTION_STORAGE_VIRTUAL_ID}|${MODULES_MJS_ID}|${ASSET_IMPORTS_VIRTUAL_ID})$|^${DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}|(?:\\?|&)${CONTENT_MODULE_FLAG}(?:&|=|$)`,
+					`^(${VIRTUAL_MODULE_ID}|${CONTENT_FIELDS_ID}|${DATA_STORE_VIRTUAL_ID}|${COLLECTIONS_METADATA_VIRTUAL_ID}|${COLLECTION_STORAGE_VIRTUAL_ID}|${MODULES_MJS_ID}|${ASSET_IMPORTS_VIRTUAL_ID})$|^${DATA_STORE_CHUNK_VIRTUAL_ID_PREFIX}|(?:\\?|&)${CONTENT_MODULE_FLAG}(?:&|=|$)`,
 				),
 			},
 			async handler(id, importer) {
+				if (id === CONTENT_FIELDS_ID && !settings.config.experimental.standardSchema) {
+					throw new AstroError({
+						...AstroErrorData.StandardSchemaNotEnabled,
+						message: AstroErrorData.StandardSchemaNotEnabled.message(`\`${id}\``),
+					});
+				}
 				if (id === VIRTUAL_MODULE_ID) {
 					// Live content config can't import the virtual module directly,
 					// because it would create a circular dependency from the collection exports.
@@ -526,7 +533,9 @@ async function generateContentEntryFile({
 				'/* @@LIVE_CONTENT_CONFIG@@ */',
 				contentPaths.liveConfig.exists
 					? // Dynamic import so it extracts the chunk and avoids a circular import
-						`const liveCollections = (await import(${JSON.stringify(fileURLToPath(contentPaths.liveConfig.url))})).collections;`
+						`import { checkLiveCollectionSchemas } from 'astro/content/runtime';
+						const liveCollections = (await import(${JSON.stringify(fileURLToPath(contentPaths.liveConfig.url))})).collections;
+						checkLiveCollectionSchemas(liveCollections, ${settings.config.experimental.standardSchema});`
 					: 'const liveCollections = {};',
 			);
 	}

@@ -1,5 +1,5 @@
 import { defineCollection, reference } from 'astro:content';
-import { reference as referenceField } from 'astro/content/fields';
+import { experimental_reference as referenceField } from 'astro/content/fields';
 import { z } from 'astro/zod';
 import type { Loader } from 'astro/loaders';
 

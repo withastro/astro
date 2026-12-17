@@ -8,7 +8,7 @@ For build-time collections, `entry.data` uses the output type of the collection 
 
 #### Typing collections by hand
 
-`DataMap` replaces `DataEntryMap` as the interface to augment when you type a collection yourself, or when an integration ships one Astro cannot infer. It maps a collection name to the type of its entry `data`, rather than to a record of its entries:
+Augment `DataMap` to declare the data type of a collection that Astro can't infer. Each key is a collection name and each value is the type of `entry.data`:
 
 ```ts
 declare module 'astro:content' {
@@ -31,11 +31,3 @@ declare module 'astro:content' {
   }
 }
 ```
-
-#### Deprecations
-
-The following types are deprecated and will be removed in Astro 8:
-
-- To declare collection data, replace `DataEntryMap` with `DataMap`.
-- To read the data type of collection `C`, replace `InferEntrySchema<C>` or `InferLoaderSchema<C>` with `CollectionEntry<C>['data']`.
-- To refer to a collection name, replace `ContentCollectionKey` or `DataCollectionKey` with `CollectionKey`.

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { z } from 'zod';
 import { defineCollection } from '../../../dist/content/config.js';
 import { createReference } from '../../../dist/content/runtime.js';
-import { reference as referenceField } from '../../../dist/content/fields.js';
+import { experimental_reference as referenceField } from '../../../dist/content/fields.js';
 import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';

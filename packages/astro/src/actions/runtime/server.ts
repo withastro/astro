@@ -1,6 +1,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { stringify as devalueStringify } from 'devalue';
-import type * as z from 'zod/v4/core';
+import * as z from 'zod/v4/core';
 import { shouldAppendForwardSlash } from '../../core/build/util.js';
 import { REDIRECT_STATUS_CODES } from '../../core/constants.js';
 import { getFetchStateFromAPIContext } from '../../core/fetch/fetch-state.js';
@@ -15,6 +15,11 @@ import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
 import { isStandardSchema } from '../../core/errors/standard-schema.js';
 import { removeTrailingForwardSlash } from '../../core/path.js';
 import { BodySizeLimitError, readBodyWithLimit } from '../../core/request-body.js';
+import {
+	checkStandardSchema,
+	isZod4,
+	validateSchema,
+} from '../../runtime/server/standard-schema.js';
 import type { APIContext } from '../../types/public/index.js';
 import { ACTION_QUERY_PARAMS, ACTION_RPC_ROUTE_PATTERN } from '../consts.js';
 import {
@@ -35,147 +40,120 @@ import type {
 	SerializedActionResult,
 } from './types.js';
 
-/**
- * Defines an action that accepts `FormData`. Omit `input` to read and validate the
- * submitted fields in your handler.
- *
- * @see https://docs.astro.build/en/guides/actions/#using-validators-with-form-inputs
- *
- * @example
- * ```ts
- * import { defineAction } from 'astro:actions';
- *
- * export const server = {
- * 	comment: defineAction({
- * 		accept: 'form',
- * 		handler: async (formData) => {
- * 			const comment = formData.get('comment');
- * 			// ...
- * 		},
- * 	}),
- * };
- * ```
- */
-export function defineAction<
-	TOutput,
-	TInputSchema extends z.$ZodType = z.$ZodType<FormData>,
->(params: {
-	accept: 'form';
+export interface DefineAction {
 	/**
-	 * @deprecated Omit `input` and validate the submitted `FormData` in your handler.
-	 * This option accepts only Zod schemas and will be removed in Astro 8.
-	 * To report field errors, throw an `ActionInputError` with your validator's issues:
+	 * Defines an action that accepts `FormData`. With a Zod 4 schema, Astro converts
+	 * the submitted fields and passes the parsed data to your handler. Omit `input`
+	 * to read and validate the submitted fields in your handler.
 	 *
+	 * @see https://docs.astro.build/en/guides/actions/#using-validators-with-form-inputs
+	 *
+	 * @example
 	 * ```ts
-	 * import { parseFormData } from '@standard-community/standard-form';
-	 * import { ActionInputError, defineAction } from 'astro:actions';
-	 * import { z } from 'astro/zod';
+	 * import { defineAction } from 'astro:actions';
 	 *
-	 * const schema = z.object({ email: z.email() });
-	 *
-	 * defineAction({
-	 * 	accept: 'form',
-	 * 	handler: async (formData) => {
-	 * 		const result = await parseFormData(schema, formData);
-	 * 		if (result.issues) throw new ActionInputError(result.issues);
-	 * 		return result.value;
-	 * 	},
-	 * });
+	 * export const server = {
+	 * 	comment: defineAction({
+	 * 		accept: 'form',
+	 * 		handler: (formData) => formData.get('comment'),
+	 * 	}),
+	 * };
 	 * ```
 	 */
-	input?: TInputSchema;
-	handler: ActionHandler<TInputSchema, TOutput>;
-}): ActionClient<TOutput, 'form', TInputSchema> & string;
-/**
- * Defines an action called with JSON, the default.
- *
- * Pass a [Standard Schema](https://standardschema.dev/) validator as `input` to validate
- * the payload. The handler receives the parsed output. If validation fails, Astro returns
- * an `ActionInputError` to the caller without running the handler.
- *
- * @see https://docs.astro.build/en/reference/modules/astro-actions/#input-validator
- *
- * @example
- * ```ts
- * import { defineAction } from 'astro:actions';
- * import * as v from 'valibot';
- *
- * export const server = {
- * 	subscribe: defineAction({
- * 		input: v.object({ channel: v.string() }),
- * 		handler: async ({ channel }) => {
- * 			// ...
- * 		},
- * 	}),
- * };
- * ```
- */
-export function defineAction<
-	TOutput,
-	TInputSchema extends StandardSchemaV1 | undefined = undefined,
->(params: {
-	accept?: 'json';
-	input?: TInputSchema;
-	handler: ActionHandler<TInputSchema, TOutput>;
-}): ActionClient<TOutput, 'json', TInputSchema> & string;
-/**
- * Defines an action, resolving `accept` at runtime.
- *
- * @see https://docs.astro.build/en/guides/actions/
- */
-// TODO: remove in Astro 8, once form actions no longer take an input schema
-export function defineAction<
-	TOutput,
-	TAccept extends ActionAccept | undefined,
-	TInputSchema extends z.$ZodType | undefined = TAccept extends 'form'
-		? z.$ZodType<FormData>
-		: undefined,
->(params: {
-	accept?: TAccept;
-	input?: TInputSchema;
-	handler: ActionHandler<TInputSchema, TOutput>;
-}): ActionClient<TOutput, TAccept, TInputSchema> & string;
-export function defineAction<TOutput>({
-	accept,
-	input: inputSchema,
-	handler,
-}: {
-	input?: StandardSchemaV1;
-	accept?: ActionAccept;
-	handler: ActionHandler<any, TOutput>;
-}): ActionClient<TOutput, ActionAccept, any> & string {
-	if (inputSchema !== undefined) {
-		if (!isStandardSchema(inputSchema)) {
-			throwInvalidInputSchema();
-		}
-		if (accept === 'form' && inputSchema['~standard'].vendor !== 'zod') {
-			throwInvalidInputSchema(inputSchema['~standard'].vendor);
-		}
-	}
+	<TOutput, TInputSchema extends z.$ZodType = z.$ZodType<FormData>>(params: {
+		accept: 'form';
+		/** A Zod 4 schema for the submitted form fields. */
+		input?: TInputSchema;
+		handler: ActionHandler<TInputSchema, TOutput>;
+	}): ActionClient<TOutput, 'form', TInputSchema> & string;
+	/**
+	 * Defines an action called with JSON, the default.
+	 *
+	 * Pass a [Standard Schema](https://standardschema.dev/) validator as `input` to validate
+	 * the payload. The handler receives the parsed output. If validation fails, Astro returns
+	 * an `ActionInputError` to the caller without running the handler.
+	 *
+	 * @see https://docs.astro.build/en/reference/modules/astro-actions/#input-validator
+	 *
+	 * @example
+	 * With `experimental.standardSchema` enabled, validate a subscription with Valibot:
+	 * ```ts
+	 * import { defineAction } from 'astro:actions';
+	 * import * as v from 'valibot';
+	 *
+	 * export const server = {
+	 * 	subscribe: defineAction({
+	 * 		input: v.object({ channel: v.string() }),
+	 * 		handler: ({ channel }) => channel,
+	 * 	}),
+	 * };
+	 * ```
+	 */
+	<TOutput, TInputSchema extends StandardSchemaV1 | undefined = undefined>(params: {
+		accept?: 'json';
+		/** Validators other than Zod 4 require `experimental.standardSchema`. */
+		input?: TInputSchema;
+		handler: ActionHandler<TInputSchema, TOutput>;
+	}): ActionClient<TOutput, 'json', TInputSchema> & string;
+	/**
+	 * Defines an action that resolves `accept` at runtime.
+	 *
+	 * @see https://docs.astro.build/en/guides/actions/
+	 */
+	<
+		TOutput,
+		TAccept extends ActionAccept | undefined,
+		TInputSchema extends z.$ZodType | undefined = TAccept extends 'form'
+			? z.$ZodType<FormData>
+			: undefined,
+	>(params: {
+		accept?: TAccept;
+		input?: TInputSchema;
+		handler: ActionHandler<TInputSchema, TOutput>;
+	}): ActionClient<TOutput, TAccept, TInputSchema> & string;
+}
 
-	const serverHandler =
-		accept === 'form'
-			? getFormServerHandler(handler, inputSchema as z.$ZodType | undefined)
-			: getJsonServerHandler(handler, inputSchema);
-
-	async function safeServerHandler(this: ActionAPIContext, unparsedInput: unknown) {
-		// The ActionAPIContext should always contain the `params` property
-		if (typeof this === 'function' || !isActionAPIContext(this)) {
-			throw new AstroError(ActionCalledFromServerError);
+export function createDefineAction(standardSchema: boolean): DefineAction {
+	return function defineServerAction<TOutput>({
+		accept,
+		input: inputSchema,
+		handler,
+	}: {
+		input?: StandardSchemaV1;
+		accept?: ActionAccept;
+		handler: ActionHandler<any, TOutput>;
+	}): ActionClient<TOutput, ActionAccept, any> & string {
+		if (inputSchema !== undefined && !isStandardSchema(inputSchema)) throwInvalidInputSchema();
+		let serverHandler: (input: unknown, context: ActionAPIContext) => Promise<Awaited<TOutput>>;
+		if (accept === 'form') {
+			if (inputSchema !== undefined && !isZod4(inputSchema)) {
+				throwInvalidInputSchema(inputSchema['~standard'].vendor);
+			}
+			serverHandler = getFormServerHandler(handler, inputSchema);
+		} else {
+			if (inputSchema) checkStandardSchema(inputSchema, standardSchema, 'This JSON action');
+			serverHandler = getJsonServerHandler(handler, inputSchema);
 		}
-		return callSafely(() => serverHandler(unparsedInput, this));
-	}
 
-	Object.assign(safeServerHandler, {
-		orThrow(this: ActionAPIContext, unparsedInput: unknown) {
-			if (typeof this === 'function') {
+		async function safeServerHandler(this: ActionAPIContext, unparsedInput: unknown) {
+			// The ActionAPIContext should always contain the `params` property
+			if (typeof this === 'function' || !isActionAPIContext(this)) {
 				throw new AstroError(ActionCalledFromServerError);
 			}
-			return serverHandler(unparsedInput, this);
-		},
-	});
+			return callSafely(() => serverHandler(unparsedInput, this));
+		}
 
-	return safeServerHandler as ActionClient<TOutput, ActionAccept, any> & string;
+		Object.assign(safeServerHandler, {
+			orThrow(this: ActionAPIContext, unparsedInput: unknown) {
+				if (typeof this === 'function') {
+					throw new AstroError(ActionCalledFromServerError);
+				}
+				return serverHandler(unparsedInput, this);
+			},
+		});
+
+		return safeServerHandler as ActionClient<TOutput, ActionAccept, any> & string;
+	};
 }
 
 function throwInvalidInputSchema(vendor?: string): never {
@@ -184,13 +162,6 @@ function throwInvalidInputSchema(vendor?: string): never {
 		message: ActionsInvalidInputSchemaError.message(vendor),
 		hint: ActionsInvalidInputSchemaError.hint(vendor),
 	});
-}
-
-function createActionInputError(issues: readonly StandardSchemaV1.Issue[], vendor: string) {
-	if (vendor === 'zod') return new ActionInputError(issues);
-	// Other validators can use the same issue codes as Zod. Passing only the Standard Schema
-	// fields lets ActionInputError report these issues as `custom` without guessing their origin.
-	return new ActionInputError(issues.map(({ message, path }) => ({ message, path })));
 }
 
 function getFormServerHandler<TOutput, TInputSchema extends z.$ZodType>(
@@ -207,13 +178,14 @@ function getFormServerHandler<TOutput, TInputSchema extends z.$ZodType>(
 
 		if (!inputSchema) return await handler(unparsedInput, context);
 
-		const { parseFormData } = await import('@standard-community/standard-form');
-		const parsed = await parseFormData(inputSchema, unparsedInput);
+		const { default: createZodFormInput } = await import('@standard-community/standard-form/zod');
+		const toFormInput = await createZodFormInput();
+		const parsed = await z.safeParseAsync(inputSchema, toFormInput(inputSchema, unparsedInput, {}));
 
-		if (parsed.issues) {
-			throw createActionInputError(parsed.issues, inputSchema['~standard'].vendor);
+		if (!parsed.success) {
+			throw new ActionInputError(parsed.error.issues);
 		}
-		return await handler(parsed.value, context);
+		return await handler(parsed.data, context);
 	};
 }
 
@@ -230,9 +202,12 @@ function getJsonServerHandler<TOutput, TInputSchema extends StandardSchemaV1>(
 		}
 
 		if (!inputSchema) return await handler(unparsedInput, context);
-		const parsed = await inputSchema['~standard'].validate(unparsedInput);
+		const parsed = await validateSchema(inputSchema, unparsedInput);
 		if (parsed.issues) {
-			throw createActionInputError(parsed.issues, inputSchema['~standard'].vendor);
+			if (isZod4(inputSchema)) throw new ActionInputError(parsed.issues);
+			// Other validators can use the same issue codes as Zod. Passing only the Standard Schema
+			// fields lets ActionInputError report these issues as `custom` without guessing their origin.
+			throw new ActionInputError(parsed.issues.map(({ message, path }) => ({ message, path })));
 		}
 		return await handler(parsed.value, context);
 	};
