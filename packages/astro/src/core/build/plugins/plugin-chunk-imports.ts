@@ -56,6 +56,12 @@ export function pluginChunkImports(options: StaticBuildOptionsInput): VitePlugin
 			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
 		},
 
+		augmentChunkHash(chunk) {
+			if (chunk.imports.length > 0 || chunk.dynamicImports.length > 0) {
+				return queryString;
+			}
+		},
+
 		async generateBundle(_options, bundle) {
 			await init();
 
