@@ -325,6 +325,11 @@ export class FetchState implements AstroFetchState {
 	#componentInstancePromise: Promise<ComponentInstance> | undefined;
 	/** SSR result for the current page render. */
 	result: SSRResult | undefined;
+	/**
+	 * CSP operations called before the SSR result exists (e.g. from middleware before
+	 * `next()`). They are replayed on every result created by `createResult`.
+	 */
+	#pendingCspOperations: Array<(result: SSRResult) => void> = [];
 	/** Initial props (from container/error handler). */
 	initialProps: Props = {};
 	/** Memoized Astro page partial. */
@@ -577,6 +582,9 @@ export class FetchState implements AstroFetchState {
 			internalFetchHeaders: manifest.internalFetchHeaders,
 		};
 
+		for (const operation of this.#pendingCspOperations) {
+			operation(result);
+		}
 		this.result = result;
 		return result;
 	}
@@ -736,12 +744,11 @@ export class FetchState implements AstroFetchState {
 		}
 		// Dedupe fallback warnings to once per family+kind for the lifetime of this request.
 		const warnedFallback = new Set<string>();
-		const warnFallback = (family: 'script' | 'style', kind: CspKind) => {
-			if (kind === 'default' || !state.result) {
+		const warnFallback = (result: SSRResult, family: 'script' | 'style', kind: CspKind) => {
+			if (kind === 'default') {
 				return;
 			}
-			const directive =
-				family === 'script' ? state.result.scriptDirective : state.result.styleDirective;
+			const directive = family === 'script' ? result.scriptDirective : result.styleDirective;
 			// Astro's element hashes are folded into the `-elem` directive automatically, so the
 			// footgun is specifically user-provided `default`-kind resources on the general directive,
 			// which do NOT carry over to the more specific directive.
@@ -766,27 +773,38 @@ export class FetchState implements AstroFetchState {
 				)}). Because \`${specific}\` overrides \`${general}\` for its scope (browsers do not fall back), those resources will not apply there. Add them to \`${specific}\` as well if needed.`,
 			);
 		};
+		// Middleware runs before the page creates its SSR result, so calls made then are
+		// queued and applied once the result exists.
+		const apply = (operation: (result: SSRResult) => void) => {
+			if (state.result) {
+				operation(state.result);
+			} else {
+				state.#pendingCspOperations.push(operation);
+			}
+		};
 		return {
 			insertDirective(payload) {
-				if (state.result) {
-					state.result.directives = pushDirective(state.result.directives, payload);
-				}
+				apply((result) => {
+					result.directives = pushDirective(result.directives, payload);
+				});
 			},
 			insertScriptResource(payload) {
-				if (!state.result) return;
-				warnFallback('script', normalizeCspResourceEntry(payload).kind);
-				state.result.scriptDirective.resources.push(payload);
+				apply((result) => {
+					warnFallback(result, 'script', normalizeCspResourceEntry(payload).kind);
+					result.scriptDirective.resources.push(payload);
+				});
 			},
 			insertStyleResource(payload) {
-				if (!state.result) return;
-				warnFallback('style', normalizeCspResourceEntry(payload).kind);
-				state.result.styleDirective.resources.push(payload);
+				apply((result) => {
+					warnFallback(result, 'style', normalizeCspResourceEntry(payload).kind);
+					result.styleDirective.resources.push(payload);
+				});
 			},
 			insertStyleHash(payload) {
-				state.result?.styleDirective.hashes.push(payload);
+				apply((result) => result.styleDirective.hashes.push(payload));
 			},
 			insertScriptHash(payload) {
-				state.result?.scriptDirective.hashes.push(payload);
+				apply((result) => result.scriptDirective.hashes.push(payload));
 			},
 		};
 	}
@@ -1314,6 +1332,16 @@ export class FetchState implements AstroFetchState {
 		this.props = null;
 		this.actionApiContext = null;
 		this.apiContext = null;
+	}
+
+	/**
+	 * Drops the current SSR result and any queued CSP operations. Used when
+	 * a user-triggered rewrite re-runs middleware, so the second pass queues
+	 * its `context.csp` calls against the render of the new route.
+	 */
+	resetRenderResult(): void {
+		this.result = undefined;
+		this.#pendingCspOperations = [];
 	}
 
 	resetResponseMetadata(): void {
