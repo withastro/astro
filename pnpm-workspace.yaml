@@ -39,14 +39,8 @@ overrides:
 # Wait until three days after release to install new versions of packages
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
-  - 'cf@1.0.0-rc.0'
   - '@biomejs/*'
-  - 'sharp@0.35.4'
   - '@img/sharp-*'
-  # Required by @astrojs/compiler-binding-wasm32-wasi@0.6.0; remove after 2026-12-10
-  - '@napi-rs/wasm-runtime@1.3.0'
-  # Required for Open VSX trusted publishing; remove after 2026-12-13
-  - 'ovsx@1.5.0'
   # 'fake-data-pkg' is a local package used for testing
   - 'fake-data-pkg@1.0.0'
   # TODO: remove once more stable
@@ -63,16 +57,6 @@ minimumReleaseAgeExclude:
   - wrangler
   - 'satteri'
   - '@bruits/*'
-  # Renovate security update: undici@8.12.2
-  - undici@8.12.2
-  # TODO: remove once the days have passed
-  - '@turbo/darwin-64@2.11.14'
-  - '@turbo/darwin-arm64@2.11.14'
-  - '@turbo/linux-64@2.11.14'
-  - '@turbo/linux-arm64@2.11.14'
-  - '@turbo/windows-64@2.11.14'
-  - '@turbo/windows-arm64@2.11.14'
-  - turbo@2.11.14
 peerDependencyRules:
   allowAny:
     - 'astro'
@@ -81,8 +65,6 @@ peerDependencyRules:
 # Prevent installation of packages where trust level decreases
 trustPolicy: 'no-downgrade'
 trustPolicyExclude:
-  # Netlify dependency they need to update: https://github.com/netlify/primitives/pull/585
-  - 'chokidar@4.0.3'
   # Netlify packages that do not have trusted publishing enabled on npm
   # TODO: Remove once trusted publishing is enabled. Netlify are working on it.
   - '@netlify/serverless-functions-api@2.24.0'

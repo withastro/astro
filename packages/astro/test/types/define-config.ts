@@ -1,16 +1,30 @@
 import { describe, it } from 'node:test';
+import type {
+	RehypePlugins,
+	RemarkPlugins,
+	RemarkRehype,
+	Smartypants,
+} from '@astrojs/internal-helpers/markdown';
 import { expectTypeOf } from 'expect-type';
 import type { GoogleFamilyOptions, GoogleiconsFamilyOptions } from 'unifont';
 import type { LocalFamilyOptions } from '../../dist/assets/fonts/providers/local.js';
 import type { FontFamily, FontProvider } from '../../dist/assets/fonts/types.js';
 import { defineConfig, fontProviders } from '../../dist/config/entrypoint.js';
-import type { AstroUserConfig } from '../../dist/types/public/index.js';
+import type { AstroConfig, AstroUserConfig } from '../../dist/types/public/index.js';
 
 function assertType<T>(data: T, cb: (data: NoInfer<T>) => void) {
 	cb(data);
 }
 
 describe('defineConfig()', () => {
+	it('preserves the resolved Markdown plugin and option types', () => {
+		type Markdown = AstroConfig['markdown'];
+		expectTypeOf<Markdown['remarkPlugins']>().toEqualTypeOf<RemarkPlugins>();
+		expectTypeOf<Markdown['rehypePlugins']>().toEqualTypeOf<RehypePlugins>();
+		expectTypeOf<Markdown['remarkRehype']>().toEqualTypeOf<RemarkRehype>();
+		expectTypeOf<Markdown['smartypants']>().toEqualTypeOf<false | Smartypants | undefined>();
+	});
+
 	it('Infers i18n generics correctly', () => {
 		assertType(defineConfig({}), (config) => {
 			expectTypeOf(config).toEqualTypeOf<AstroUserConfig<never, never, never>>();

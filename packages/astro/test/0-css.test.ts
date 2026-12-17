@@ -403,16 +403,6 @@ describe('CSS', function () {
 			assert.equal((await fixture.fetch(href)).status, 200);
 		});
 
-		// Skipped until upstream fix lands
-		// Our fix: https://github.com/withastro/astro/pull/2106
-		// OG Vite PR: https://github.com/vitejs/vite/pull/5940
-		// Next Vite PR: https://github.com/vitejs/vite/pull/5796
-		it.skip('resolved imported CSS with ?url', async () => {
-			const href = $('link[href$="imported-url.css"]').attr('href');
-			assert.ok(href);
-			assert.equal((await fixture.fetch(href)).status, 200);
-		});
-
 		it('resolves ESM style imports', async () => {
 			const allInjectedStyles = $('style').text().replace(/\s*/g, '');
 

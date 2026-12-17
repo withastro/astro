@@ -157,10 +157,9 @@ export function swapBodyElement(newElement: Element, oldElement: Element) {
 	// their identity and playback state; see reifyMediaElements().
 	const liveMedia = new Set<Element>(oldElement.querySelectorAll('video, audio'));
 
-	// moveBefore() is not yet in TypeScript's DOM lib, feature-detect and wrap.
-	const moveBefore: ((parent: Node, node: Node, child: Node | null) => void) | null =
-		typeof (docEl as any).moveBefore === 'function'
-			? (parent, node, child) => (parent as any).moveBefore(node, child)
+	const moveBefore: ((parent: ParentNode, node: Node, child: Node | null) => void) | null =
+		typeof docEl.moveBefore === 'function'
+			? (parent, node, child) => parent.moveBefore(node, child)
 			: null;
 
 	for (const el of oldElement.querySelectorAll(`[${PERSIST_ATTR}]`)) {

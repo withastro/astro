@@ -73,20 +73,35 @@ describe('AstroCheck with project references', async () => {
 		result = await checker.lint({});
 	});
 
-	it('Finds files from referenced projects', async () => {
-		assert.strictEqual(result.fileChecked, 2);
-	});
-
-	it('Reports errors from referenced projects', async () => {
-		assert.strictEqual(result.errors, 2);
-	});
-
-	it('Includes .astro files from referenced projects', async () => {
-		const rootFileNames = checker.linter.getRootFileNames();
-		assert.ok(
-			rootFileNames.some((fileName) => fileName.endsWith('hasError.astro')),
-			'Expected the referenced project file list to include the .astro file',
+	it('Finds nested project files but skips Vue and Svelte when linting', () => {
+		assert.deepStrictEqual(
+			checker.linter
+				.getRootFileNames()
+				.map((file) => path.basename(file))
+				.sort(),
+			['Component.svelte', 'Component.vue', 'frameworks.astro', 'hasError.astro', 'hasError.ts'],
 		);
+		assert.strictEqual(result.fileChecked, 3);
+	});
+
+	it('Reports Astro and TypeScript errors from referenced projects', () => {
+		assert.strictEqual(result.errors, 2);
+		assert.deepStrictEqual(
+			Object.fromEntries(
+				result.fileResult.map(({ fileUrl, errors }) => [
+					path.basename(fileURLToPath(fileUrl)),
+					errors.map((error) => error.code),
+				]),
+			),
+			{ 'hasError.astro': [2304], 'hasError.ts': [2322] },
+		);
+	});
+
+	it('Can cancel while checking referenced projects', async () => {
+		let checked = 0;
+		const cancelled = await checker.lint({ cancel: () => checked++ > 0 });
+		assert.strictEqual(cancelled.status, 'cancelled');
+		assert.strictEqual(cancelled.fileChecked, 1);
 	});
 });
 

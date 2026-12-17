@@ -39,7 +39,8 @@ describe('Markdoc - propagated assets', () => {
 				if (mode === 'dev') await devServer?.stop();
 			});
 
-			it('Bundles styles', async () => {
+			it('bundles styles for a nested tag in a partial', async () => {
+				assert.equal(stylesDocument.querySelector('section h2')?.textContent, 'Example');
 				let styleContents;
 				if (mode === 'dev') {
 					const styles = stylesDocument.querySelectorAll<HTMLStyleElement>('style');
@@ -54,7 +55,13 @@ describe('Markdoc - propagated assets', () => {
 				}
 			});
 
-			it('[fails] Does not bleed styles to other page', async () => {
+			it('only includes the script on the page that uses its component', () => {
+				const selector = mode === 'dev' ? 'script[src*="LogHello.astro"]' : 'script[type="module"]';
+				assert.ok(scriptsDocument.querySelector(selector));
+				assert.equal(stylesDocument.querySelector(selector), null);
+			});
+
+			it('does not include styles on the scripts page', async () => {
 				if (mode === 'dev') {
 					const styles = scriptsDocument.querySelectorAll<HTMLStyleElement>('style');
 					assert.equal(styles.length, 0);

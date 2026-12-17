@@ -30,6 +30,46 @@ describe('satteri createMdxRenderer', () => {
 
 		assert.match(code, /charset/);
 	});
+
+	it('skips partials, leading layout components, and non-page files', async () => {
+		const renderer = await satteri().createMdxRenderer!(SHARED, {
+			optimize: false,
+			srcDir: SRC_DIR,
+		});
+		for (const [file, content] of [
+			[PAGE_PATH, 'export const partial = true;\n\n# Hello'],
+			[PAGE_PATH, 'import Layout from "./Layout.astro";\n\n{/* Intro */}\n\n<Layout />'],
+			[path.join(SRC_DIR_PATH, 'pages', '_post.mdx'), '# Hello'],
+			[path.join(SRC_DIR_PATH, 'content', 'post.mdx'), '# Hello'],
+		]) {
+			const { code } = await renderer.process(content, file, {});
+			assert.doesNotMatch(code, /charset/);
+		}
+	});
+
+	it('uses the frontmatter returned by user plugins to decide whether to inject the charset', async () => {
+		const renderer = await satteri({
+			hastPlugins: [
+				{
+					name: 'set-layout',
+					after(_root, ctx) {
+						const astro = ctx.data.astro!;
+						astro.frontmatter = {
+							title: 'Updated',
+							layout: astro.frontmatter.layout ? undefined : './Layout.astro',
+						};
+					},
+				},
+			],
+		}).createMdxRenderer!(SHARED, { optimize: false, srcDir: SRC_DIR });
+		const added = await renderer.process('# Hello', PAGE_PATH, {});
+		assert.doesNotMatch(added.code, /charset/);
+		assert.match(added.code, /import __astro_layout_component__ from "\.\/Layout\.astro"/);
+		assert.match(added.code, /"title":"Updated"/);
+		const removed = await renderer.process('# Hello', PAGE_PATH, { layout: './Layout.astro' });
+		assert.match(removed.code, /charset/);
+		assert.doesNotMatch(removed.code, /Layout\.astro/);
+	});
 });
 
 describe('satteri createMdxRenderer with optimize', () => {

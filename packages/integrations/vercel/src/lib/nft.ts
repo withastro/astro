@@ -94,12 +94,10 @@ export async function copyDependenciesToFunction(
 	for (const error of result.warnings) {
 		if (error.message.startsWith('Failed to resolve dependency')) {
 			handleDependencyWarning(error, entryPath, logger);
-		}
-		// parse errors are likely not js and can safely be ignored,
-		// such as this html file in "main" meant for nw instead of node:
-		// https://github.com/vercel/nft/issues/311
-		else if (error.message.startsWith('Failed to parse')) {
-			continue;
+		} else if (error.message.startsWith('Failed to parse ')) {
+			if (/\.[cm]?js as module:/.test(error.message)) {
+				logger.warn(error.message);
+			}
 		} else {
 			throw error;
 		}

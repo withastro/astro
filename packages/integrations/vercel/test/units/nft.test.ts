@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, parse, sep } from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { createFixture } from 'astro/_internal/test/units/test-utils';
 import {
 	copyDependenciesToFunction,
 	findCommonAncestor,
@@ -29,6 +30,40 @@ function createLogger() {
 }
 
 describe('copyDependenciesToFunction', () => {
+	it('copies non-JavaScript dependencies and warns once for invalid JavaScript', async (t) => {
+		const fixture = await createFixture({
+			'entry.mjs': `import 'site'; import './style.css'; import './broken.js';`,
+			'node_modules/site/package.json': '{"main":"index.html"}',
+			'node_modules/site/index.html': '<html></html>',
+			'style.css': 'h1 { color: red }',
+			'broken.js': 'const = ;',
+		});
+		t.after(() => fixture.rm());
+		const root = pathToFileURL(fixture.path + sep);
+		const { logs, logger } = createLogger();
+		await copyDependenciesToFunction(
+			{
+				entry: new URL('entry.mjs', root),
+				outDir: new URL('out/', root),
+				includeFiles: [],
+				excludeFiles: [],
+				root,
+				logger,
+			},
+			{},
+		);
+
+		assert.equal(
+			await fixture.readFile('out/node_modules/site/index.html', 'utf8'),
+			'<html></html>',
+		);
+		assert.equal(await fixture.readFile('out/style.css', 'utf8'), 'h1 { color: red }');
+		assert.equal(await fixture.readFile('out/broken.js', 'utf8'), 'const = ;');
+		const warnings = logs.filter(({ level }) => level === 'warn');
+		assert.equal(warnings.length, 1);
+		assert.match(warnings[0].message, /broken\.js/);
+	});
+
 	it('ignores broad globs when the project root is the trace base', async () => {
 		const root = await fs.mkdtemp(join(tmpdir(), 'astro-vercel-nft-'));
 		try {

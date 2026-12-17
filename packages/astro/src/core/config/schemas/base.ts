@@ -1,7 +1,7 @@
 import type {
-	RehypePlugin as _RehypePlugin,
-	RemarkPlugin as _RemarkPlugin,
-	RemarkRehype as _RemarkRehype,
+	RehypePlugin,
+	RemarkPlugin,
+	RemarkRehype,
 	Smartypants as _Smartypants,
 	ShikiConfig,
 } from '@astrojs/internal-helpers/markdown';
@@ -25,41 +25,15 @@ import {
 } from '../../csp/config.js';
 import { SessionSchema } from '../../session/config.js';
 
-// The below types are required boilerplate to work around a Zod issue since v3.21.2. Since that version,
-// Zod's compiled TypeScript would "simplify" certain values to their base representation, causing references
-// to transitive dependencies that Astro don't depend on (e.g. `mdast-util-to-hast` or `remark-rehype`). For example:
-//
-// ```ts
-// // input
-// type Foo = { bar: string };
-// export const value: Foo;
-//
-// // output
-// export const value: { bar: string }; // <-- `Foo` is gone
-// ```
-//
-// The types below will "complexify" the types so that TypeScript would not simplify them. This way it will
-// reference the complex type directly, instead of referencing nonexistent transitive dependencies.
-//
-// Also, make sure to not index the complexified type, as it would return a simplified value type, which goes
-// back to the issue again. The complexified type should be the base representation that we want to expose.
+type ShikiLang = NonNullable<ShikiConfig['langs']>[number];
+type ShikiTheme = NonNullable<ShikiConfig['theme']>;
+type ShikiTransformer = NonNullable<ShikiConfig['transformers']>[number];
 
+// `Omit<T, never>` gives TypeScript a local name for the options without removing any fields.
+// Otherwise, emitting the schema declarations requires a reference to the transitive
+// `retext-smartypants` dependency (TS2883). https://github.com/withastro/astro/pull/15340
 /** @lintignore */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface ComplexifyUnionObj {}
-
-type ComplexifyWithUnion<T> = T & ComplexifyUnionObj;
-type ComplexifyWithOmit<T> = Omit<T, '__nonExistent'>;
-
-type ShikiLang = ComplexifyWithUnion<NonNullable<ShikiConfig['langs']>[number]>;
-type ShikiTheme = ComplexifyWithUnion<NonNullable<ShikiConfig['theme']>>;
-type ShikiTransformer = ComplexifyWithUnion<NonNullable<ShikiConfig['transformers']>[number]>;
-type RehypePlugin = ComplexifyWithUnion<_RehypePlugin>;
-type RemarkPlugin = ComplexifyWithUnion<_RemarkPlugin>;
-/** @lintignore */
-export type RemarkRehype = ComplexifyWithOmit<_RemarkRehype>;
-/** @lintignore */
-export type Smartypants = ComplexifyWithOmit<_Smartypants>;
+export type Smartypants = Omit<_Smartypants, never>;
 
 // Re-export from the standalone defaults module so consumers that only need
 // ASTRO_CONFIG_DEFAULTS (e.g. the Container API) can import from defaults.js

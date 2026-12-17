@@ -275,13 +275,9 @@ function raiseValidationErrors({
 
 function getUsedTags(markdocAst: Node) {
 	const tags = new Set<string>();
-	const validationErrors = Markdoc.validate(markdocAst);
-	// Hack: run the validator with an empty config and look for 'tag-undefined'.
-	// This is our signal that a tag is being used!
-	for (const { error } of validationErrors) {
-		if (error.id === 'tag-undefined') {
-			const [, tagName] = /Undefined tag: '(.*)'/.exec(error.message) ?? [];
-			tags.add(tagName);
+	for (const node of markdocAst.walk()) {
+		if (node.type === 'tag' && node.tag) {
+			tags.add(node.tag);
 		}
 	}
 	return tags;
