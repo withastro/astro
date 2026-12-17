@@ -34,8 +34,9 @@ describe('AstroCheck without a tsconfig', () => {
 			'valid.astro': `---
 import { getCollection } from 'astro:content';
 const posts = await getCollection('posts');
+const titles: string[] = posts.map((p) => p.data.title);
 ---
-<ul>{posts.map(p => <li>{p.data.title}</li>)}</ul>`,
+{titles}`,
 			'invalid.astro': `---
 import { getCollection } from 'astro:content';
 await getCollection('nonexistent-collection');
