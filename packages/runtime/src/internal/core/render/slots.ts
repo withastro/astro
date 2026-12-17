@@ -3,6 +3,7 @@ import { renderJSX } from '../../server/jsx.js';
 import { isRenderTemplateResult } from '../../server/render/astro/index.js';
 import { chunkToString } from '../../server/render/index.js';
 import { isRenderInstruction } from '../../server/render/instruction.js';
+import { SlotString } from '../../server/render/slot.js';
 import type { SSRResult } from '../../../types.js';
 import { AstroError, AstroErrorData } from '../errors/index.js';
 
@@ -79,7 +80,7 @@ export class Slots {
 			// JSX
 			if (typeof component === 'function') {
 				return await renderJSX(result, (component as any)(...args)).then((res) =>
-					res != null ? String(res) : res,
+					res instanceof SlotString ? chunkToString(result, res) : res != null ? String(res) : res,
 				);
 			}
 		}

@@ -310,8 +310,9 @@ function elMatchesStrategy(el: EventTarget | null, strategy: string): el is HTML
 function isSlowConnection() {
 	if ('connection' in navigator) {
 		// Untyped Chrome-only feature: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/connection
+		// Some browsers (e.g. Samsung Internet) expose the property with a `null` value: https://github.com/withastro/astro/issues/18946
 		const conn = navigator.connection as any;
-		return conn.saveData || /2g/.test(conn.effectiveType);
+		return !!conn && (conn.saveData || /2g/.test(conn.effectiveType));
 	}
 	return false;
 }

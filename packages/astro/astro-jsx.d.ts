@@ -21,6 +21,23 @@ declare namespace astroHTML.JSX {
 		children?: Children;
 	}
 
+	// Packaged Svelte components (`.svelte.d.ts`) take props second; matched structurally since astro can't import svelte types.
+	type LibraryManagedAttributes<C, P> = C extends (props: any) => any
+		? P
+		: C extends (internals: infer I, props: infer Props) => any
+			? unknown extends I
+				? 0 extends 1 & I
+					? P
+					: Props
+				: [keyof I] extends [never]
+					? P
+					: [keyof I] extends [symbol]
+						? [I[keyof I]] extends ['ComponentInternals']
+							? Props
+							: P
+						: P
+			: P;
+
 	// biome-ignore format: bug
 	type AstroComponentDirectives = import('./dist/types/public/elements.js').AstroComponentDirectives;
 	type AstroBuiltinAttributes = import('./dist/types/public/elements.js').AstroBuiltinAttributes;

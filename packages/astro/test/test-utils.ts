@@ -212,13 +212,15 @@ export async function loadFixture(inlineConfig: AstroInlineConfig): Promise<Fixt
 
 			return new Promise<void>((resolve, reject) => {
 				const changeHandler = (fileName: string) => {
-					if (fileName === dataStoreFile || fileName === dataStoreManifestFile) {
+					const changedFile = path.normalize(fileName);
+					if (changedFile === dataStoreFile || changedFile === dataStoreManifestFile) {
 						devServer!.watcher.removeListener('change', changeHandler);
+						clearTimeout(timer);
 						resolve();
 					}
 				};
 				devServer!.watcher.on('change', changeHandler);
-				setTimeout(() => {
+				const timer = setTimeout(() => {
 					devServer!.watcher.removeListener('change', changeHandler);
 					reject(new Error('Data store did not update within timeout'));
 				}, timeout);

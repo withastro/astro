@@ -1,5 +1,13 @@
 # @astrojs/vue
 
+## 7.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd), [`28490a4`](https://github.com/withastro/astro/commit/28490a4d52f4770dd83c9f08bbaca20900197534)]:
+  - @astrojs/internal-helpers@0.14.0
+  - @astrojs/vue-renderer@0.1.4
+
 ## 7.1.6
 
 ### Patch Changes
@@ -30,6 +38,13 @@
 - Updated dependencies [[`ff1cf65`](https://github.com/withastro/astro/commit/ff1cf65c7a9d7f7603d371e08bda8dbc4cf106bf)]:
   - @astrojs/vue-renderer@0.1.0
 
+## 7.1.3-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515)]:
+  - astro@7.4.4-beta.0
+
 ## 7.1.2
 
 ### Patch Changes
@@ -51,6 +66,13 @@
 - [#18277](https://github.com/withastro/astro/pull/18277) [`2715958`](https://github.com/withastro/astro/commit/2715958666b0a706b069d0592da3a070b3796a9b) Thanks [@florian-lefebvre](https://github.com/florian-lefebvre)! - Increases the minimum Node.js version to 22.22.0
   
   The minimum supported Node.js version is now 22.22.0, the latest Node.js 22 release supported by StackBlitz. This change is in line with Astro's [Node.js support policy](https://docs.astro.build/en/upgrade-astro/#support).
+
+## 7.0.4-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
+  - astro@7.4.0-beta.0
 
 ## 7.0.3
 

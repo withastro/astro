@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
-import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
-import type { SSRResult } from '../../../dist/types/public/internal.js';
+import { createMockResult } from '../mocks.ts';
 
 /**
  * Creates a minimal AstroVNode matching the shape used by the JSX runtime.
@@ -13,28 +12,6 @@ function createVNode(type: string, props: Record<string, any> = {}) {
 		props,
 		['astro:jsx']: true,
 	};
-}
-
-/**
- * Creates a minimal SSRResult with the properties needed by renderJSX
- * and renderComponentToString/renderFrameworkComponent.
- */
-function createMockResult(renderers: any[] = []): SSRResult {
-	return {
-		pathname: '/test',
-		renderers,
-		clientDirectives: getDefaultClientDirectives(),
-		compressHTML: false,
-		partial: false,
-		cancelled: false,
-		_metadata: {
-			propagators: new Set(),
-			hasHydrationScript: false,
-			hasDirectives: new Set(),
-			hasRenderedHead: false,
-			rendererSpecificHydrationScripts: new Set(),
-		},
-	} as unknown as SSRResult;
 }
 
 describe('renderJSX custom elements', () => {
@@ -72,7 +49,7 @@ describe('renderJSX custom elements', () => {
 			},
 		};
 
-		const result = createMockResult([mockRenderer]);
+		const result = createMockResult({ renderers: [mockRenderer] });
 		const vnode = createVNode('my-element', { greeting: 'hello' });
 		const output = String(await renderJSX(result, vnode));
 
@@ -92,7 +69,7 @@ describe('renderJSX custom elements', () => {
 			},
 		};
 
-		const result = createMockResult([mockRenderer]);
+		const result = createMockResult({ renderers: [mockRenderer] });
 		const vnode = createVNode('unknown-element', { foo: 'bar', children: 'content' });
 		const output = String(await renderJSX(result, vnode));
 
@@ -129,7 +106,7 @@ describe('renderJSX custom elements', () => {
 			},
 		};
 
-		const result = createMockResult([mockRenderer]);
+		const result = createMockResult({ renderers: [mockRenderer] });
 		const vnode = createVNode('div', { class: 'test', children: 'Hello' });
 		await renderJSX(result, vnode);
 

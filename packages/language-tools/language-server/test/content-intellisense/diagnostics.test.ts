@@ -1,25 +1,29 @@
 import assert from 'node:assert';
 import path from 'node:path';
-import { before, describe, it } from 'node:test';
+import { afterEach, before, describe, it } from 'node:test';
 import type { FullDocumentDiagnosticReport } from '@volar/language-server';
 import { DiagnosticSeverity, Position } from '@volar/language-server';
+import { URI } from 'vscode-uri';
 import { getLanguageServer, type LanguageServer } from '../server.ts';
 import { fixtureDir } from '../test-utils.ts';
 
-// TODO: We can't sync the fixture with these mistakes at all, as such we can't run these tests.
-describe.skip('Content Intellisense - Diagnostics', {
+describe('Content Intellisense - Diagnostics', {
 	skip: Number.parseInt(process.versions.node) === 20,
 }, async () => {
 	let languageServer: LanguageServer;
+	const uri = URI.file(path.join(fixtureDir, 'src/content/caching/caching.md')).toString();
 
 	before(async () => {
 		languageServer = await getLanguageServer();
 	});
 
+	afterEach(() => languageServer.handle.closeTextDocument(uri));
+
 	it('Report errors for missing entries in frontmatter', async () => {
-		const document = await languageServer.handle.openTextDocument(
-			path.join(fixtureDir, 'src', 'content', 'blog', 'missing_property.md'),
+		const document = await languageServer.handle.openInMemoryDocument(
+			uri,
 			'markdown',
+			'---\ndescription: Hello\n---\n',
 		);
 		const diagnostics = (await languageServer.handle.sendDocumentDiagnosticRequest(
 			document.uri,
@@ -34,7 +38,7 @@ describe.skip('Content Intellisense - Diagnostics', {
 
 		assert.deepStrictEqual(firstDiagnostic, {
 			code: 0,
-			message: 'Missing property "description".',
+			message: 'Missing property "title".',
 			range: {
 				start: Position.create(0, 0),
 				end: Position.create(2, 3),
@@ -45,9 +49,10 @@ describe.skip('Content Intellisense - Diagnostics', {
 	});
 
 	it('Report errors for invalid types in frontmatter', async () => {
-		const document = await languageServer.handle.openTextDocument(
-			path.join(fixtureDir, 'src', 'content', 'blog', 'type_error.md'),
+		const document = await languageServer.handle.openInMemoryDocument(
+			uri,
 			'markdown',
+			'---\ntitle: 0\n---\n',
 		);
 		const diagnostics = (await languageServer.handle.sendDocumentDiagnosticRequest(
 			document.uri,
@@ -72,9 +77,10 @@ describe.skip('Content Intellisense - Diagnostics', {
 	});
 
 	it('Report error for missing frontmatter', async () => {
-		const document = await languageServer.handle.openTextDocument(
-			path.join(fixtureDir, 'src', 'content', 'blog', 'no_frontmatter.md'),
+		const document = await languageServer.handle.openInMemoryDocument(
+			uri,
 			'markdown',
+			'Missing frontmatter\n',
 		);
 		const diagnostics = (await languageServer.handle.sendDocumentDiagnosticRequest(
 			document.uri,

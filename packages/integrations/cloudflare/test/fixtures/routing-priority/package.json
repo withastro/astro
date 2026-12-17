@@ -5,8 +5,5 @@
   "dependencies": {
     "astro": "workspace:*",
     "@astrojs/cloudflare": "workspace:*"
-  },
-  "devDependencies": {
-    "wrangler": "^4.168.0"
   }
 }

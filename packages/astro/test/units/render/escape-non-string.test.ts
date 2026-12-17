@@ -3,26 +3,7 @@ import { describe, it } from 'node:test';
 import { jsx } from '@astrojs/runtime/jsx-runtime';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { renderChild } from '@astrojs/runtime/_internal/server/render/any.js';
-import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
-import type { SSRResult } from '../../../dist/types/public/internal.js';
-
-function createMockResult(): SSRResult {
-	return {
-		pathname: '/test',
-		renderers: [],
-		clientDirectives: getDefaultClientDirectives(),
-		compressHTML: false,
-		partial: false,
-		cancelled: false,
-		_metadata: {
-			propagators: new Set(),
-			hasHydrationScript: false,
-			hasDirectives: new Set(),
-			hasRenderedHead: false,
-			rendererSpecificHydrationScripts: new Set(),
-		},
-	} as unknown as SSRResult;
-}
+import { createMockResult } from '../mocks.ts';
 
 async function renderChildToChunks(child: unknown): Promise<unknown[]> {
 	const chunks: unknown[] = [];
@@ -65,7 +46,7 @@ describe('renderChild escapes non-string objects', () => {
 });
 
 describe('renderJSX escapes non-string children', () => {
-	const result = createMockResult();
+	const result = createMockResult({ pathname: '/test' });
 
 	it('escapes a boxed String object', async () => {
 		const output = String(await renderJSX(result, new String(payload)));
