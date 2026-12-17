@@ -57,7 +57,10 @@ describe('@astrojs/preact-renderer: dev', () => {
 	it('server-renders islands that hydrate with the Preact client entrypoint', async () => {
 		const html = await render();
 		assert.match(html, /<astro-island[^>]*><button>count: 3<\/button>/);
-		assert.match(html, /<astro-island[^>]*renderer-url="[^"]*preact\/dist\/client\.js"/);
+		assert.match(
+			html,
+			/<astro-island[^>]*renderer-url="\/node_modules\/\.vite\/deps\/@astrojs_preact-renderer_client__js\.js\?v=[^"]+"/,
+		);
 	});
 
 	it('adds no head script without devtools', async () => {
