@@ -5,7 +5,7 @@ import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
-import { getPageDataByViteID, getPageDatasByClientOnlyID } from '../internal.js';
+import { getClientEntryCssOwners, getPageDataByViteID } from '../internal.js';
 import type { PageBuildData, StaticBuildOptionsInput, StylesheetAsset } from '../types.js';
 import { normalizeEntryId } from './plugin-component-entry.js';
 import { shouldInlineAsset } from './util.js';
@@ -54,23 +54,23 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 	const moduleIdToPropagatedCss: Record<string, Set<string>> = {};
 	// Map of page module specifiers to the CSS module IDs assigned to them by the SSR/prerender builds
 	const pageToSsrCssModules: Record<string, Set<string>> = {};
-	// CSS module IDs that the SSR/prerender builds assigned to propagated assets (e.g. content
-	// entries), which add them to whichever page renders them
-	const propagatedSsrCssModules = new Set<string>();
+	// Map of propagated asset boundary IDs (e.g. `/Users/...blog.mdx?astroPropagatedAssets`) to
+	// the CSS module IDs assigned to them by the SSR/prerender builds
+	const propagatedToSsrCssModules: Record<string, Set<string>> = {};
 
 	/**
-	 * Whether the SSR/prerender build already put every one of `cssModuleIds` on the page,
-	 * excluding CSS that Vite tree-shook because the component it is scoped to (`cssScopeTo`)
-	 * was never rendered on the server (https://github.com/withastro/astro/issues/16251).
+	 * Whether the SSR/prerender build already assigned every one of `cssModuleIds` to the given
+	 * owner (a page or a propagated asset boundary), excluding CSS that Vite tree-shook because
+	 * the component it is scoped to (`cssScopeTo`) was never rendered on the server
+	 * (https://github.com/withastro/astro/issues/16251).
 	 */
 	function hasServerRenderedCss(
-		pageData: PageBuildData,
+		ownerCssModules: Set<string> | undefined,
 		cssModuleIds: string[],
 		ctx: { getModuleInfo: Rolldown.GetModuleInfo },
 	): boolean {
-		const pageCssModules = pageToSsrCssModules[pageData.moduleSpecifier];
 		return cssModuleIds.every((id) => {
-			if (!pageCssModules?.has(id) && !propagatedSsrCssModules.has(id)) return false;
+			if (!ownerCssModules?.has(id)) return false;
 			const cssScopeTo = ctx.getModuleInfo(id)?.meta?.vite?.cssScopeTo as
 				| [string, string]
 				| undefined;
@@ -167,18 +167,43 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					// load it. https://github.com/withastro/astro/issues/17043
 					for (const id of cssModuleIds) {
 						for (const { info, order } of getParentExtendedModuleInfos(id, this)) {
-							const entryPages = getPagesByClientEntry(info.id, order, internals);
+							const { pages: entryPages, propagatedIds } = getOwnersByClientEntry(
+								info.id,
+								order,
+								internals,
+							);
 							if (
 								entryPages.length === 0 &&
+								propagatedIds.length === 0 &&
 								info.importers.length === 0 &&
 								info.dynamicImporters.length === 0
 							) {
 								loadedByUnattributedEntry = true;
 							}
 							for (const { pageData, order: cssOrder } of entryPages) {
-								if (hasServerRenderedCss(pageData, cssModuleIds, this)) continue;
+								if (
+									hasServerRenderedCss(
+										pageToSsrCssModules[pageData.moduleSpecifier],
+										cssModuleIds,
+										this,
+									)
+								) {
+									continue;
+								}
 								appendCSSToPage(pageData, meta, pagesToCss, -1, cssOrder, this.environment.name);
 								for (const cssId of meta.importedCss) cssOnPages.add(cssId);
+							}
+							for (const propagatedId of propagatedIds) {
+								if (
+									hasServerRenderedCss(propagatedToSsrCssModules[propagatedId], cssModuleIds, this)
+								) {
+									continue;
+								}
+								const propagatedCss = (moduleIdToPropagatedCss[propagatedId] ??= new Set());
+								for (const cssId of meta.importedCss) {
+									propagatedCss.add(cssId);
+									cssOnPages.add(cssId);
+								}
 							}
 						}
 					}
@@ -228,7 +253,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 							for (const css of meta.importedCss) {
 								propagatedCss.add(css);
 							}
-							propagatedSsrCssModules.add(id);
+							(propagatedToSsrCssModules[pageInfo.id] ??= new Set()).add(id);
 						} else if (moduleIsTopLevelPage(pageInfo)) {
 							const pageViteID = pageInfo.id;
 							const pageData = getPageDataByViteID(internals, pageViteID);
@@ -355,7 +380,9 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 						propagatedStyles = new Set();
 						internals.propagatedStylesMap.set(moduleId, propagatedStyles);
 					}
-					propagatedStyles.add(sheet);
+					if (!hasStylesheet(propagatedStyles, sheet)) {
+						propagatedStyles.add(sheet);
+					}
 					sheetAddedToPage = true;
 				}
 
@@ -424,27 +451,45 @@ function renameBundleAsset(
 	}
 }
 
+function hasStylesheet(sheets: Iterable<StylesheetAsset>, sheet: StylesheetAsset): boolean {
+	for (const existing of sheets) {
+		if (existing.type === 'external' && sheet.type === 'external' && existing.src === sheet.src) {
+			return true;
+		}
+		if (
+			existing.type === 'inline' &&
+			sheet.type === 'inline' &&
+			existing.content === sheet.content
+		) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /**
- * Returns the pages that load the client module `id` as a hydrated component, a `client:only`
- * component, or a `<script>`, with the order to give the module's CSS on each page.
+ * Returns the direct pages and propagated asset boundaries that load the client module `id`
+ * as a hydrated component, a `client:only` component, or a `<script>`, with the order to give
+ * the module's CSS on each page.
  */
-function getPagesByClientEntry(
+function getOwnersByClientEntry(
 	id: string,
 	order: number,
 	internals: BuildInternals,
-): Array<{ pageData: PageBuildData; order: number }> {
+): {
+	pages: Array<{ pageData: PageBuildData; order: number }>;
+	propagatedIds: string[];
+} {
 	const entryId = normalizeEntryId(id);
+	const owners = getClientEntryCssOwners(internals, entryId);
 	const pages: Array<{ pageData: PageBuildData; order: number }> = [];
-	for (const pageData of internals.pagesByHydratedComponent.get(entryId) ?? []) {
+	for (const pageData of owners.pages) {
 		pages.push({ pageData, order: -1 });
 	}
-	for (const pageData of getPageDatasByClientOnlyID(internals, entryId)) {
-		pages.push({ pageData, order: -1 });
-	}
-	for (const pageData of internals.pagesByScriptId.get(entryId) ?? []) {
+	for (const pageData of owners.scriptPages) {
 		pages.push({ pageData, order });
 	}
-	return pages;
+	return { pages, propagatedIds: [...owners.propagatedIds] };
 }
 
 type ViteMetadata = {

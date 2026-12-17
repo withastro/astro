@@ -4,7 +4,10 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { emptyDir } from '@astrojs/internal-helpers/fs';
 import { createRedirectsFromAstroRoutes, printAsRedirects } from '@astrojs/underscore-redirects';
-import type { Context } from '@netlify/functions';
+import type { Config as EdgeFunctionConfig } from '@netlify/edge-functions';
+import type { Config as FunctionConfig } from '@netlify/functions';
+import type { Config as ServerConfig } from '@netlify/server';
+import type { FunctionContext, ServerContext } from '@netlify/types';
 import netlifyVitePlugin, { type NetlifyPluginOptions } from '@netlify/vite-plugin';
 import type {
 	AstroConfig,
@@ -27,7 +30,8 @@ const { version: packageVersion } = JSON.parse(
 
 export interface NetlifyLocals {
 	netlify: {
-		context: Context;
+		// eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- `ServerContext` is an alias of `FunctionContext` today, the union covers them diverging.
+		context: FunctionContext | ServerContext;
 	};
 }
 
@@ -142,6 +146,7 @@ async function writeNetlifyFrameworkConfig(
 	config: AstroConfig,
 	staticHeaders: RouteToHeaders | undefined,
 	logger: AstroIntegrationLogger,
+	hasServer: boolean,
 ) {
 	const remoteImages = remoteImagesFromAstroConfig(config, logger);
 
@@ -180,6 +185,8 @@ async function writeNetlifyFrameworkConfig(
 		JSON.stringify({
 			images: { remote_images: remoteImages },
 			headers,
+			// Netlify Build before 37.10.0 fails on unknown keys in the server entry's config.
+			...(hasServer && { server: { generator: `@astrojs/netlify@${packageVersion}` } }),
 		}),
 	);
 }
@@ -259,8 +266,9 @@ export interface NetlifyIntegrationConfig {
 	 * Controls when and how middleware executes.
 	 * - 'classic' (default): Middleware runs for prerendered pages at build time, and for SSR pages at request time.
 	 * - 'edge': Middleware is deployed as a separate edge function. Recommended if you want to implement authentication, redirects, or similar things.
+	 * - `{ type: 'edge', ...settings }`: Middleware is deployed as an edge function, with [its settings](https://docs.netlify.com/build/edge-functions/declarations/).
 	 */
-	middlewareMode?: MiddlewareMode;
+	middlewareMode?: MiddlewareMode | NetlifyEdgeMiddlewareOptions;
 
 	/**
 	 * @deprecated Use `middlewareMode: 'edge'` instead.
@@ -304,11 +312,71 @@ export interface NetlifyIntegrationConfig {
 	devFeatures?:
 		| { environmentVariables: boolean; images: boolean; edgeFunctions: boolean }
 		| boolean;
+
+	/**
+	 * Where on-demand rendered pages run.
+	 *
+	 * - `'functions'` (default): a Netlify Function.
+	 * - `{ type: 'functions', ...settings }`: a Netlify Function, with [its settings](https://docs.netlify.com/build/functions/get-started/).
+	 * - `'server'`: [Netlify Server](https://docs.netlify.com/build/server/), a long-lived Node.js process.
+	 *   The project must not have its own server entry in `netlify/server/`.
+	 * - `{ type: 'server', ...settings }`: Netlify Server, with [its settings](https://docs.netlify.com/build/server/configuration/).
+	 *   Each setting given here takes precedence over the same setting in the `[server]` section of `netlify.toml`.
+	 *
+	 * Has no effect on fully static sites.
+	 *
+	 * @default {'functions'}
+	 */
+	onDemandRendering?: 'functions' | 'server' | NetlifyFunctionOptions | NetlifyServerOptions;
 }
+
+// Keeps exclusive settings, such as `memory` and `vcpu`, exclusive.
+type DistributivePick<T, K extends PropertyKey> = T extends unknown
+	? Pick<T, Extract<keyof T, K>>
+	: never;
+
+export type NetlifyFunctionOptions = { type: 'functions' } & DistributivePick<
+	FunctionConfig,
+	'excludedPath' | 'memory' | 'rateLimit' | 'region' | 'vcpu'
+>;
+
+export type NetlifyEdgeMiddlewareOptions = { type: 'edge' } & Pick<
+	EdgeFunctionConfig,
+	'onError' | 'rateLimit'
+> & {
+		/** URL paths the middleware doesn't run on, besides the ones the adapter always excludes. */
+		excludedPath?: EdgeFunctionConfig['excludedPath'];
+	};
+
+export type NetlifyServerOptions = { type: 'server' } & Pick<
+	ServerConfig,
+	'excludedPath' | 'region' | 'scale' | 'size'
+>;
 
 export default function netlifyIntegration(
 	integrationConfig?: NetlifyIntegrationConfig,
 ): AstroIntegration {
+	const onDemandRendering = integrationConfig?.onDemandRendering;
+	const serverOptions: NetlifyServerOptions | undefined =
+		onDemandRendering === 'server'
+			? { type: 'server' }
+			: typeof onDemandRendering === 'object' && onDemandRendering.type === 'server'
+				? onDemandRendering
+				: undefined;
+	const useNetlifyServer = serverOptions !== undefined;
+	const functionOptions: NetlifyFunctionOptions =
+		typeof onDemandRendering === 'object' && onDemandRendering.type === 'functions'
+			? onDemandRendering
+			: { type: 'functions' };
+	const { type: _functionType, ...functionSettings } = functionOptions;
+	const middlewareOptions = integrationConfig?.middlewareMode;
+	const middlewareMode: MiddlewareMode =
+		typeof middlewareOptions === 'object'
+			? middlewareOptions.type
+			: (middlewareOptions ?? (integrationConfig?.edgeMiddleware ? 'edge' : 'classic'));
+	const edgeMiddlewareOptions: NetlifyEdgeMiddlewareOptions =
+		typeof middlewareOptions === 'object' ? middlewareOptions : { type: 'edge' };
+	const { type: _middlewareType, ...middlewareSettings } = edgeMiddlewareOptions;
 	const isRunningInNetlify = Boolean(
 		process.env.NETLIFY || process.env.NETLIFY_LOCAL || process.env.NETLIFY_DEV,
 	);
@@ -329,12 +397,16 @@ export default function netlifyIntegration(
 
 	const ssrBuildDir = () => new URL('./.netlify/build/', rootDir);
 	const ssrOutputDir = () => new URL('./.netlify/v1/functions/ssr/', rootDir);
+	// Netlify Build looks for the server entry at this directory's root, so traced code goes below it.
+	const serverEntryDir = () => new URL('./.netlify/v2/server/', rootDir);
+	const serverOutputDir = () => new URL('./astro/', serverEntryDir());
 	const middlewareOutputDir = () => new URL('.netlify/v1/edge-functions/middleware/', rootDir);
 
 	const cleanFunctions = async () =>
 		await Promise.all([
 			emptyDir(middlewareOutputDir()),
 			emptyDir(ssrOutputDir()),
+			emptyDir(serverEntryDir()),
 			emptyDir(ssrBuildDir()),
 		]);
 
@@ -369,6 +441,12 @@ export default function netlifyIntegration(
 			buildOutput,
 			assets,
 		});
+		if (finalBuildOutput !== 'static') {
+			// On-demand rendering already receives every request that no static file matches.
+			redirects.definitions = redirects.definitions.filter(
+				(definition) => definition.target !== fallback,
+			);
+		}
 
 		if (!redirects.empty()) {
 			await appendFile(new URL('_redirects', outDir), `\n${printAsRedirects(redirects)}\n`);
@@ -430,7 +508,7 @@ export default function netlifyIntegration(
 		const { handler } = await copyDependenciesToFunction(
 			{
 				entry,
-				outDir: ssrOutputDir(),
+				outDir: useNetlifyServer ? serverOutputDir() : ssrOutputDir(),
 				includeFiles: includeFiles,
 				excludeFiles: excludeFiles,
 				logger,
@@ -438,6 +516,26 @@ export default function netlifyIntegration(
 			},
 			TRACE_CACHE,
 		);
+
+		if (serverOptions) {
+			const { type: _type, ...serverSettings } = serverOptions;
+			await writeFile(
+				new URL('./server.mjs', serverOutputDir()),
+				`import { createHandler } from './${handler}';\n\nexport default createHandler(${JSON.stringify({ notFoundContent })});\n`,
+			);
+			// A dynamic import keeps Netlify from bundling the traced output, which would break
+			// its module-relative lookups.
+			await writeFile(
+				new URL('./index.mjs', serverEntryDir()),
+				`const { default: handler } = await import(new URL('./astro/server.mjs', import.meta.url).href);
+
+export default handler;
+
+export const config = ${JSON.stringify({ ...serverSettings, includedFiles: ['astro/**'] }, null, '\t')};
+`,
+			);
+			return;
+		}
 
 		await writeFile(
 			new URL('./ssr.mjs', ssrOutputDir()),
@@ -448,14 +546,15 @@ export default function netlifyIntegration(
 
 			// The config must be inlined here instead of imported because Netlify
 			// parses this file statically to read the config.
-			export const config = {
+			export const config = ${JSON.stringify({
+				...functionSettings,
 				includedFiles: ['**/*'],
 				name: 'Astro SSR',
 				nodeBundler: 'none',
-				generator: '@astrojs/netlify@${packageVersion}',
+				generator: `@astrojs/netlify@${packageVersion}`,
 				path: '/*',
 				preferStatic: true,
-			};
+			})};
 		`,
 		);
 	}
@@ -510,11 +609,17 @@ export default function netlifyIntegration(
 				return onRequest(ctx, next);
 			}
 
-			export const config = {
-				name: "Astro Middleware",
-				generator: "@astrojs/netlify@${packageVersion}",
-				path: "/*", excludedPath: ["/_astro/*", "/.netlify/images/*"]
-			};
+			export const config = ${JSON.stringify({
+				...middlewareSettings,
+				name: 'Astro Middleware',
+				generator: `@astrojs/netlify@${packageVersion}`,
+				path: '/*',
+				excludedPath: [
+					'/_astro/*',
+					'/.netlify/images/*',
+					...[middlewareSettings.excludedPath ?? []].flat(),
+				],
+			})};
 			`,
 		);
 
@@ -554,7 +659,7 @@ export default function netlifyIntegration(
 		}
 	}
 
-	function getLocalDevNetlifyContext(req: IncomingMessage): Context {
+	function getLocalDevNetlifyContext(req: IncomingMessage): FunctionContext {
 		const isHttps = req.headers['x-forwarded-proto'] === 'https';
 		const parseBase64JSON = <T = unknown>(header: string): T | undefined => {
 			if (typeof req.headers[header] === 'string') {
@@ -564,7 +669,7 @@ export default function netlifyIntegration(
 			}
 		};
 
-		const context: Context = {
+		const context: FunctionContext = {
 			get url(): never {
 				throw new Error('Please use Astro.url instead.');
 			},
@@ -720,10 +825,6 @@ export default function netlifyIntegration(
 				rootDir = params.config.root;
 				_config = params.config;
 
-				// Resolve middleware mode with backward compatibility
-				const middlewareMode =
-					integrationConfig?.middlewareMode ??
-					(integrationConfig?.edgeMiddleware ? 'edge' : 'classic');
 				const useStaticHeaders = integrationConfig?.staticHeaders ?? false;
 
 				params.setAdapter({
@@ -770,7 +871,8 @@ export default function netlifyIntegration(
 				await writeRedirects(routes, dir, finalBuildOutput, assets);
 				logger.info('Emitted _redirects');
 
-				if (finalBuildOutput !== 'static') {
+				const hasOnDemandRendering = finalBuildOutput !== 'static';
+				if (hasOnDemandRendering) {
 					let notFoundContent = undefined;
 					try {
 						notFoundContent = await readFile(new URL('./404.html', dir), 'utf8');
@@ -781,7 +883,7 @@ export default function netlifyIntegration(
 						serverEntry: _config.build.serverEntry,
 						notFoundContent,
 					});
-					logger.info('Generated SSR Function');
+					logger.info(useNetlifyServer ? 'Generated Netlify Server' : 'Generated SSR Function');
 				}
 				if (astroMiddlewareEntryPoint) {
 					await writeMiddleware({
@@ -791,7 +893,12 @@ export default function netlifyIntegration(
 					logger.info('Generated Middleware Edge Function');
 				}
 
-				await writeNetlifyFrameworkConfig(_config, staticHeadersMap, logger);
+				await writeNetlifyFrameworkConfig(
+					_config,
+					staticHeadersMap,
+					logger,
+					useNetlifyServer && hasOnDemandRendering,
+				);
 				await writeSkewProtectionConfig(_config);
 			},
 

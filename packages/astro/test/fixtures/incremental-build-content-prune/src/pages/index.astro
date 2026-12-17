@@ -1,0 +1,12 @@
+---
+import { getEntry, render } from 'astro:content';
+
+const intro = await getEntry('partials', 'unkeyed-home');
+const { Content } = await render(intro!);
+---
+<html>
+	<body>
+		<h1>Home</h1>
+		<Content />
+	</body>
+</html>

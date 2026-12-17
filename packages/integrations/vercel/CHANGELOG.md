@@ -1,5 +1,11 @@
 # @astrojs/vercel
 
+## 12.0.2
+
+### Patch Changes
+
+- [#18867](https://github.com/withastro/astro/pull/18867) [`1255896`](https://github.com/withastro/astro/commit/125589636a6a7908858adce4e3d8749e45d10f4e) Thanks [@rarya618](https://github.com/rarya618)! - Fixes pages served through edge middleware sharing one CDN cache entry. With `edgeMiddleware: true` and the `cacheVercel()` provider, the first page to call `Astro.cache.set()` was returned for every path rendered by the serverless function, including routes excluded from ISR and pages that never set a cache. Each path now gets its own cache entry.
+
 ## 12.0.1
 
 ### Patch Changes

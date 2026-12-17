@@ -357,6 +357,10 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						});
 					}
 
+					if (isContentImage) {
+						this.addWatchFile(imageMetadata.fsPath);
+					}
+
 					if (handle) {
 						let emittedImages = emittedImagesByEnvironment.get(this.environment);
 						if (!emittedImages) {
@@ -386,6 +390,12 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 									contents,
 									settings.config.experimental.svgOptimizer,
 								),
+								meta: {
+									astroAsset: {
+										fsPath: imageMetadata.fsPath,
+										handle,
+									},
+								},
 							};
 						}
 						// In SSR builds, any image loaded by the SSR environment could be reachable at
@@ -416,28 +426,75 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 							const metadataWithSvg = { ...imageMetadata, __svgData: svgData };
 							return {
 								code: getImageAssetModule(metadataWithSvg, fsPath, !isSSROnlyEnvironment),
+								meta: {
+									astroAsset: {
+										fsPath: imageMetadata.fsPath,
+										handle,
+										referenced: isSSROnlyEnvironment,
+									},
+								},
 							};
 						}
 						return {
 							code: getImageAssetModule(imageMetadata, fsPath, !isSSROnlyEnvironment),
+							meta: {
+								astroAsset: {
+									fsPath: imageMetadata.fsPath,
+									handle,
+									referenced: isSSROnlyEnvironment,
+								},
+							},
 						};
 					} else {
 						referencedImages.add(imageMetadata.fsPath);
 						return {
 							code: `export default ${JSON.stringify(imageMetadata)}`,
+							meta: {
+								astroAsset: {
+									fsPath: imageMetadata.fsPath,
+									handle,
+									referenced: true,
+								},
+							},
 						};
 					}
 				},
 			},
 			generateBundle() {
-				const emittedImages = emittedImagesByEnvironment.get(this.environment);
-				if (!emittedImages) return;
+				// Reconstruct asset tracking from module metadata as well as the per-environment map so
+				// persistent bundler caches that skip `load` still populate `referencedImages` and
+				// `sharedImageFiles`.
+				const emittedImages = new Map(emittedImagesByEnvironment.get(this.environment));
+				for (const id of this.getModuleIds()) {
+					const assetMeta = this.getModuleInfo(id)?.meta?.astroAsset as
+						| { fsPath?: string; handle?: string; referenced?: boolean }
+						| undefined;
+					if (assetMeta?.fsPath) {
+						if (assetMeta.referenced) {
+							referencedImages.add(assetMeta.fsPath);
+						}
+						if (assetMeta.handle && !emittedImages.has(assetMeta.fsPath)) {
+							emittedImages.set(assetMeta.fsPath, assetMeta.handle);
+						}
+					} else if (assetRegex.test(id)) {
+						const withoutContentFlag = id.includes(CONTENT_IMAGE_FLAG) ? removeQueryString(id) : id;
+						if (withoutContentFlag !== removeQueryString(withoutContentFlag)) {
+							referencedImages.add(removeQueryString(withoutContentFlag));
+						}
+					}
+				}
+				if (emittedImages.size === 0) return;
 				// The bundler writes source images with identical content to a single file, so an
 				// original kept for one source must also be kept for the others.
 				// See https://github.com/withastro/astro/issues/18820
 				const fsPathsByFileName = new Map<string, Set<string>>();
 				for (const [fsPath, handle] of emittedImages) {
-					const fileName = this.getFileName(handle);
+					let fileName: string;
+					try {
+						fileName = this.getFileName(handle);
+					} catch {
+						continue;
+					}
 					let fsPaths = fsPathsByFileName.get(fileName);
 					if (!fsPaths) {
 						fsPaths = new Set();

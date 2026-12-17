@@ -1,26 +1,15 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
 import { type ExportSpecifier, type ImportSpecifier, parse } from 'es-module-lexer/minimal';
 import type { Plugin } from 'vite';
-import { slash } from '@astrojs/internal-helpers/path';
-import type { AstroMetadata } from '@astrojs/internal-helpers/markdown';
 import {
 	ASTRO_IMAGE_ELEMENT,
 	ASTRO_IMAGE_IMPORT,
 	USES_ASTRO_IMAGE_FLAG,
 } from '@astrojs/internal-helpers/mdx';
-import { type FileInfo, getFileInfo } from './utils.js';
+import { type FileInfo, getFileInfo, relativizeToRoot } from './utils.js';
 
 const underscoreFragmentImportRegex = /[\s,{]_Fragment[\s,}]/;
 const astroTagComponentImportRegex = /[\s,{]__astro_tag_component__[\s,}]/;
-
-const isWindows = typeof process !== 'undefined' && process.platform === 'win32';
-
-/** Matches Vite's `normalizePath` so manifest keys line up without a runtime `vite` import. */
-function normalizePath(id: string) {
-	return path.posix.normalize(isWindows ? slash(id) : id);
-}
 
 // These transforms must happen *after* JSX runtime transformations
 export function vitePluginMdxPostprocess(astroConfig: AstroConfig): Plugin {
@@ -39,65 +28,22 @@ export function vitePluginMdxPostprocess(astroConfig: AstroConfig): Plugin {
 				code = injectUnderscoreFragmentImport(code, imports);
 				code = injectMetadataExports(code, exports, fileInfo);
 				code = transformContentExport(code, exports);
-				// `moduleId` and island component paths are looked up in the manifest, whose keys are
-				// stored relative to the project root in builds. The `file` export stays absolute.
+				// `moduleId` is looked up in the manifest, whose keys are stored relative to the
+				// project root in builds. The `file` export stays absolute.
 				code = annotateContentExport(
 					code,
-					isBuild ? relativizeToRoot(id, astroConfig) : id,
+					isBuild ? relativizeToRoot(id, astroConfig.root) : id,
 					this.environment.name === 'ssr' || this.environment.name === 'prerender',
 					imports,
 				);
-				if (isBuild) {
-					const astro = this.getModuleInfo(id)?.meta?.astro as AstroMetadata | undefined;
-					code = relativizeComponentPaths(code, astro, astroConfig);
-				}
 
-				// `transformContentExport` and `relativizeComponentPaths` replace substrings in
-				// place with shorter ones, shifting columns on the affected lines. Returning
-				// `null` keeps the previous map, so those lines keep approximate column mappings.
+				// `transformContentExport` replaces substrings in place with shorter ones, shifting
+				// columns on the affected lines. Returning `null` keeps the previous map, so those
+				// lines keep approximate column mappings.
 				return { code, map: null };
 			},
 		},
 	};
-}
-
-/**
- * Rewrites a project-internal absolute path to be relative to the project root, matching the
- * module keys stored in the manifest. Paths outside the root and module ids with a query string
- * are handled the same way the manifest serializer handles them.
- */
-function relativizeToRoot(id: string, astroConfig: AstroConfig): string {
-	const normalizedRoot = normalizePath(fileURLToPath(astroConfig.root));
-	const normalizedId = normalizePath(id);
-	return normalizedId.startsWith(normalizedRoot)
-		? normalizedId.slice(normalizedRoot.length - 1)
-		: id;
-}
-
-/**
- * Rewrites the island component paths emitted into the compiled MDX code so they match the
- * relativized manifest keys. Only the paths discovered by the MDX processor are touched, which
- * leaves user-authored strings and the public `file` export untouched. The metadata keeps
- * absolute paths because it keys build-time module graph lookups.
- */
-function relativizeComponentPaths(
-	code: string,
-	astro: AstroMetadata | undefined,
-	astroConfig: AstroConfig,
-): string {
-	if (!astro) return code;
-	const components = [
-		...astro.hydratedComponents,
-		...astro.clientOnlyComponents,
-		...astro.serverComponents,
-	];
-	for (const component of components) {
-		const resolvedPath = relativizeToRoot(component.resolvedPath, astroConfig);
-		if (resolvedPath !== component.resolvedPath) {
-			code = code.replaceAll(JSON.stringify(component.resolvedPath), JSON.stringify(resolvedPath));
-		}
-	}
-	return code;
 }
 
 /**

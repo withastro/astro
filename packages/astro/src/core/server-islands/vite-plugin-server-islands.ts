@@ -102,6 +102,11 @@ export function vitePluginServerIslands({
 				id: {
 					include: [/\.(astro|mdx)$/, new RegExp(`^${RESOLVED_SERVER_ISLAND_MANIFEST}$`)],
 				},
+				// Skip `.astro` and `.mdx` modules that do not contain a server island directive so
+				// they bypass this hook (and its `getModuleInfo` lookup) completely.
+				code: {
+					include: [/server:component-directive|\$\$server-islands-map\$\$/],
+				},
 			},
 			async handler(_code, id) {
 				const info = this.getModuleInfo(id);
