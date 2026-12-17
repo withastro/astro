@@ -32,6 +32,13 @@ export type GetStaticPaths = (
 ) => Promise<GetStaticPathsResult> | GetStaticPathsResult;
 
 /**
+ * Return a cache key for a prerendered static route (page or endpoint) when
+ * `experimental.incrementalBuild` is enabled. Returning `undefined` opts out
+ * of caching for that build.
+ */
+export type GetCacheKey = () => Promise<string | number | undefined> | string | number | undefined;
+
+/**
  * paginate() Options
  *
  * [Astro reference](https://docs.astro.build/en/reference/routing-reference/#paginate)

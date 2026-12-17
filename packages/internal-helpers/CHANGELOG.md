@@ -1,5 +1,17 @@
 # @astrojs/internal-helpers
 
+## 0.14.0
+
+### Minor Changes
+
+- [#18633](https://github.com/withastro/astro/pull/18633) [`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f) Thanks [@ematipico](https://github.com/ematipico)! - Adds the metadata of the content collection being rendered to the data of Markdown plugins. This requires enabling the experimental `collectionMetadata` flag in Astro.
+  
+  See the [experimental collection metadata docs](https://docs.astro.build/en/reference/experimental-flags/collection-metadata/) for more information.
+
+### Patch Changes
+
+- [#18939](https://github.com/withastro/astro/pull/18939) [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7827dd) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `security.allowedDomains` entries with a `port` rejecting requests whose `X-Forwarded-Proto` header is uppercase (e.g. `HTTPS`)
+
 ## 0.13.3
 
 ### Patch Changes

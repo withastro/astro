@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import * as vite from 'vite';
 import { globalContentLayer } from '../../content/instance.js';
 import type { MutableDataStore } from '../../content/mutable-data-store.js';
+import { createViteDriverLoader } from '../../content/storage-sync.js';
 import { attachContentServerListeners } from '../../content/server-listeners.js';
 import { globalContentConfigObserver } from '../../content/utils.js';
 import { eventCliSession, telemetry } from '../../events/index.js';
@@ -257,6 +258,8 @@ export async function createContainerWithAutomaticRestart({
 			logger,
 			watcher: restart.container.viteServer.watcher,
 			store,
+			loadStorageDriver: createViteDriverLoader(restart.container.viteServer),
+			dev: true,
 		});
 		contentLayer.watchContentConfig();
 		// A loader error must not reject the watcher callback that triggered the
