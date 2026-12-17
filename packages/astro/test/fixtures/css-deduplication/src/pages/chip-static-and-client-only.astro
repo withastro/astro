@@ -1,0 +1,15 @@
+---
+// A `client:only` island that renders a server-rendered component and has styles of its own
+import { ChipEditor } from '../islands/ChipEditor';
+import { Chip } from '../shared/Chip';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+	</head>
+	<body>
+		<Chip />
+		<ChipEditor client:only="react" />
+	</body>
+</html>

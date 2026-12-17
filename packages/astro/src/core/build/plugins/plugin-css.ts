@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
+import path from 'node:path';
 import type { BuildOptions, ResolvedConfig, Plugin as VitePlugin, Rolldown } from 'vite';
 import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
+import { isBuildableCSSRequest } from '../../../vite-plugin-astro-server/util.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
 import { getClientEntryCssOwners, getPageDataByViteID } from '../internal.js';
@@ -77,6 +80,106 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 			return !cssScopeTo || !!internals.ssrRenderedExports?.get(cssScopeTo[0])?.has(cssScopeTo[1]);
 		});
 	}
+
+	// Client CSS module ID -> name of the CSS-only chunk the planner assigns it to
+	const clientCssChunkNames = new Map<string, string>();
+
+	/**
+	 * Plans how the client build splits CSS. Rolldown chunks modules by the entries
+	 * (islands, scripts) that reach them, but Astro delivers CSS per page, so a chunk's single
+	 * stylesheet can mix CSS a page already has from the server build with CSS it still needs.
+	 * The planner gives every client CSS module a signature: the pages and content entries that
+	 * load it, each marked by whether the server build already put it there. Modules with the same
+	 * signature share one CSS-only chunk, so each page or entry either has all of a client
+	 * stylesheet already or none of it.
+	 * JS chunking is unchanged: the groups only match stylesheets that export nothing to JS
+	 * (not CSS Modules, `?inline`, `?raw` or `?url` imports).
+	 */
+	const clientCssPlannerPlugin: VitePlugin = {
+		name: 'astro:rollup-plugin-client-css-planner',
+		applyToEnvironment(environment) {
+			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
+		},
+		buildEnd() {
+			clientCssChunkNames.clear();
+			const bySignature = new Map<string, string[]>();
+			for (const id of this.getModuleIds()) {
+				if (!isSideEffectCSSRequest(id)) continue;
+				const consumers = new Set<string>();
+				for (const { info } of getParentExtendedModuleInfos(id, this)) {
+					const { pages: entryPages, propagatedIds } = getOwnersByClientEntry(
+						info.id,
+						-1,
+						internals,
+					);
+					if (
+						entryPages.length === 0 &&
+						propagatedIds.length === 0 &&
+						info.importers.length === 0 &&
+						info.dynamicImporters.length === 0
+					) {
+						// Entries not attributed to any page (e.g. `injectScript('page')`)
+						consumers.add('\0unattributed');
+					}
+					for (const { pageData } of entryPages) {
+						// Pages that already have the module stay in the signature: a chunk must be
+						// on the server for all of its pages, or for none of them
+						const onServer = hasServerRenderedCss(
+							pageToSsrCssModules[pageData.moduleSpecifier],
+							[id],
+							this,
+						);
+						consumers.add(`${onServer ? 'server' : 'client'}:${pageData.key}`);
+					}
+					// Content entries get the chunk's CSS unless their server build already has all of it
+					for (const propagatedId of propagatedIds) {
+						const onServer = hasServerRenderedCss(
+							propagatedToSsrCssModules[propagatedId],
+							[id],
+							this,
+						);
+						consumers.add(`${onServer ? 'server' : 'client'}:${propagatedId}`);
+					}
+				}
+				const signature = [...consumers].sort().join('\n');
+				const ids = bySignature.get(signature);
+				if (ids) ids.push(id);
+				else bySignature.set(signature, [id]);
+			}
+			for (const [signature, ids] of bySignature) {
+				ids.sort();
+				const base = path.parse(ids[0].split('?')[0]).name;
+				const hash = createHash('sha256').update(signature).digest('hex').slice(0, 8);
+				for (const id of ids) clientCssChunkNames.set(id, `${base}-${hash}`);
+			}
+		},
+		outputOptions(outputOptions) {
+			// Without CSS code splitting, Vite bundles all CSS into one stylesheet for every page
+			if (
+				!this.environment.config.build.cssCodeSplit ||
+				outputOptions.codeSplitting === false ||
+				outputOptions.inlineDynamicImports === true
+			) {
+				return;
+			}
+			// `clientCssChunkNames` is filled in `buildEnd`, which runs after this hook but before chunking
+			const cssGroup = {
+				test: (id: string) => clientCssChunkNames.has(id),
+				name: (id: string) => clientCssChunkNames.get(id) ?? null,
+				// Rolldown picks groups by priority before array position: outrank the user's groups
+				// so none of them takes a planned CSS module
+				priority: Number.MAX_SAFE_INTEGER,
+				// Override the user's top-level `codeSplitting` limits, which apply to every group
+				// that doesn't set its own and would otherwise drop CSS modules from the plan
+				minSize: 0,
+				maxSize: Number.POSITIVE_INFINITY,
+				minModuleSize: 0,
+				maxModuleSize: Number.POSITIVE_INFINITY,
+				minShareCount: 1,
+			};
+			return { ...outputOptions, ...withCodeSplittingGroup(outputOptions, cssGroup) };
+		},
+	};
 
 	const cssBuildPlugin: VitePlugin = {
 		name: 'astro:rollup-plugin-build-css',
@@ -209,6 +312,20 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					}
 					if (loadedByUnattributedEntry) {
 						for (const cssId of meta.importedCss) cssForUnattributedEntries.add(cssId);
+					}
+				}
+
+				// Stylesheets of hydrated and `client:only` components share order -1, so `cssOrder`
+				// sorts them by depth alone. An island's CSS can span several stylesheets (see
+				// `clientCssPlannerPlugin`); a higher depth for the ones the browser applies first
+				// keeps their import order in the cascade.
+				const ranks = getClientCssRanks(bundle);
+				for (const cssToInfo of Object.values(pagesToCss)) {
+					for (const [cssId, info] of Object.entries(cssToInfo)) {
+						const rank = ranks.get(cssId);
+						if (rank !== undefined && info.order === -1 && info.depth === -1) {
+							info.depth = ranks.size - rank;
+						}
 					}
 				}
 
@@ -415,10 +532,52 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 	};
 
-	return [cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
+	return [clientCssPlannerPlugin, cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
 }
 
 /***** UTILITY FUNCTIONS *****/
+
+const cssModuleRE = /\.module\.\w+(?:$|\?)/;
+const urlRE = /(?:\?|&)url(?:&|$)/;
+
+/** Whether `id` is a stylesheet that only adds CSS to the page and exports nothing */
+function isSideEffectCSSRequest(id: string): boolean {
+	return isBuildableCSSRequest(id) && !cssModuleRE.test(id) && !urlRE.test(id);
+}
+
+type CodeSplittingOptions = Exclude<Rolldown.OutputOptions['codeSplitting'], boolean | undefined>;
+type CodeSplittingGroup = NonNullable<CodeSplittingOptions['groups']>[number];
+
+/**
+ * Returns output options that put `group` first in `codeSplitting.groups` and keep the user's
+ * chunking. Rolldown ignores `manualChunks` and `advancedChunks` once `codeSplitting` is set, so
+ * they are migrated the way Rolldown migrates them: `advancedChunks` is the old name of
+ * `codeSplitting`, and `manualChunks` becomes a group whose `name` calls it.
+ */
+function withCodeSplittingGroup(
+	options: Rolldown.OutputOptions,
+	group: CodeSplittingGroup,
+): Partial<Rolldown.OutputOptions> {
+	const { manualChunks, advancedChunks } = options as Rolldown.OutputOptions & {
+		advancedChunks?: CodeSplittingOptions;
+	};
+	const base: CodeSplittingOptions =
+		typeof options.codeSplitting === 'object' ? options.codeSplitting : (advancedChunks ?? {});
+	const groups: CodeSplittingGroup[] = [group, ...(base.groups ?? [])];
+	if (typeof manualChunks === 'function' && groups.length === 1) {
+		groups.push({
+			name: (id: string, ctx: { getModuleInfo: Rolldown.GetModuleInfo }) =>
+				manualChunks(id, {
+					getModuleInfo: (moduleId: string) => ctx.getModuleInfo(moduleId),
+				} as any),
+		} as CodeSplittingGroup);
+	}
+	return {
+		codeSplitting: { ...base, groups },
+		manualChunks: undefined,
+		advancedChunks: undefined,
+	} as Partial<Rolldown.OutputOptions>;
+}
 
 /**
  * Renames an emitted asset in the bundle and updates every chunk's Vite metadata
@@ -465,6 +624,30 @@ function hasStylesheet(sheets: Iterable<StylesheetAsset>, sheet: StylesheetAsset
 		}
 	}
 	return false;
+}
+
+/**
+ * Ranks the client CSS assets in the order the browser applies them: the CSS of a chunk's
+ * static imports, then the chunk's own CSS, then the CSS of its dynamic imports. An asset
+ * reached from several entries keeps the rank of the first entry that reaches it.
+ */
+function getClientCssRanks(bundle: Rolldown.OutputBundle): Map<string, number> {
+	const ranks = new Map<string, number>();
+	const visited = new Set<string>();
+	const visit = (fileName: string) => {
+		const chunk = bundle[fileName];
+		if (visited.has(fileName) || chunk?.type !== 'chunk') return;
+		visited.add(fileName);
+		for (const imported of chunk.imports) visit(imported);
+		for (const cssId of (chunk.viteMetadata as ViteMetadata).importedCss) {
+			if (!ranks.has(cssId)) ranks.set(cssId, ranks.size);
+		}
+		for (const imported of chunk.dynamicImports) visit(imported);
+	};
+	for (const chunk of Object.values(bundle)) {
+		if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
+	}
+	return ranks;
 }
 
 /**

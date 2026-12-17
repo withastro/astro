@@ -69,7 +69,7 @@ describe('pluginCSS propagated asset deduplication', () => {
 
 		trackClientEntryCssOwners(internals, [boxId], [indexPage], []);
 
-		const [cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
+		const [, cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
 			{ settings } as any,
 			internals,
 		) as any[];
@@ -157,7 +157,7 @@ describe('pluginCSS propagated asset deduplication', () => {
 
 		trackClientEntryCssOwners(internals, [boxId], [], [clientOnlyPostId]);
 
-		const [cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
+		const [, cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
 			{ settings } as any,
 			internals,
 		) as any[];
@@ -246,7 +246,7 @@ describe('pluginCSS propagated asset deduplication', () => {
 
 		trackClientEntryCssOwners(internals, [boxId], [], [hydratedPostId]);
 
-		const [cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
+		const [, cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
 			{ settings } as any,
 			internals,
 		) as any[];
