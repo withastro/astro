@@ -4,6 +4,7 @@ import { before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
 import type { AstroIntegration } from '../dist/types/public/integrations.js';
 import testAdapter from './test-adapter.ts';
+import { testExternalImageService } from './test-external-image-service.ts';
 import { testImageService } from './test-image-service.ts';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
@@ -89,6 +90,33 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.match(src, /^\/_astro\/outsideRender\.[^_/]+_[^_/]+\.webp$/);
 			assert.ok(fixture.pathExists(src));
 			assert.equal((await fixture.glob('_astro/outsideRender.*.*')).length, 1);
+		});
+	});
+
+	describe('build ssg with an external image service', () => {
+		before(async () => {
+			fixture = await loadFixture({
+				root: './fixtures/core-image-deletion/',
+				image: {
+					service: testExternalImageService(),
+				},
+				outDir: './dist/image-deletion-build-ssg-external/',
+			});
+
+			await fixture.build();
+		});
+
+		it('should keep originals that the external service fetches at request time', async () => {
+			const $ = cheerio.load(await fixture.readFile('/index.html'));
+			const srcs = $('img')
+				.map((_, el) => $(el).attr('src')!)
+				.get()
+				.filter((src) => src.startsWith('/.cdn/images'));
+			assert.ok(srcs.length > 0);
+			for (const src of srcs) {
+				const original = new URL(src, 'http://x').searchParams.get('url')!;
+				assert.ok(fixture.pathExists(original), `${original} should exist`);
+			}
 		});
 	});
 
