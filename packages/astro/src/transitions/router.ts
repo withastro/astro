@@ -427,6 +427,10 @@ async function transition(
 
 	if (navigationType !== 'traverse') {
 		if (history.state) scrollPositions.set(history.state.index, { scrollX, scrollY });
+		// Without the Navigation API, a `pushState()` by another script that has not been followed by
+		// a scroll leaves `onRouterEntry` set: the router's entry was left at the current position.
+		else if (!supportsNavigationApi && onRouterEntry)
+			scrollPositions.set(currentHistoryIndex, { scrollX, scrollY });
 		updateScrollPosition({ scrollX, scrollY });
 	}
 	if (samePage(from, to) && !options.formData) {

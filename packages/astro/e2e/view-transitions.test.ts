@@ -574,6 +574,30 @@ test.describe('View Transitions', () => {
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
 	});
 
+	test('Scroll position restored after a third-party pushState() and a router navigation without the Navigation API', async ({
+		page,
+		astro,
+	}) => {
+		await page.addInitScript(() => {
+			// Simulate a browser without the Navigation API
+			// @ts-expect-error -- `navigation` is not optional in the DOM types
+			delete window.navigation;
+		});
+		await page.goto(astro.resolveUrl('/long-page'));
+		await expect(page.locator('#longpage')).toBeVisible();
+		await page.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }));
+		await page.evaluate(() => new Promise(requestAnimationFrame));
+		// No scroll after the pushState(), so only the router navigation can record the position
+		await page.evaluate(() => history.pushState(null, '', '?q=1'));
+		await page.evaluate(() => new Promise(requestAnimationFrame));
+		await page.click('#click-one-again');
+		await expect(page.locator('#one')).toBeVisible();
+		await page.goBack();
+		await page.goBack();
+		await expect(page.locator('#longpage')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+	});
+
 	test('Fragment scroll position restored on back button', async ({ page, astro }) => {
 		// Go to the long page
 		await page.goto(astro.resolveUrl('/long-page'));
