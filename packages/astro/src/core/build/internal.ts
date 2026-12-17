@@ -5,6 +5,12 @@ import { viteID } from '../util.js';
 import type { BuiltContentPruneData, ContentPrunePlan } from './incremental-content-prune.js';
 import type { PageBuildData, StylesheetAsset, ViteID } from './types.js';
 
+export interface ClientEntryCssOwners {
+	pages: Set<PageBuildData>;
+	scriptPages: Set<PageBuildData>;
+	propagatedIds: Set<string>;
+}
+
 export interface BuildInternals {
 	/**
 	 * Maps a key describing the exact set of CSS modules bundled into a chunk of the
@@ -59,6 +65,13 @@ export interface BuildInternals {
 	 * A map for page-specific information by a hydrated component
 	 */
 	pagesByHydratedComponent: Map<string, Set<PageBuildData>>;
+
+	/**
+	 * Direct page and propagated-asset owners of each client entrypoint, recorded without
+	 * crossing `?astroPropagatedAssets` boundaries so client CSS is attributed only to the
+	 * pages and content entries that actually reference the entrypoint.
+	 */
+	clientEntryCssOwners: Map<string, ClientEntryCssOwners>;
 
 	/**
 	 * A map of hydrated components to export names that are discovered during the SSR build.
@@ -192,6 +205,7 @@ export function createBuildInternals(): BuildInternals {
 		pagesByClientOnly: new Map(),
 		pagesByScriptId: new Map(),
 		pagesByHydratedComponent: new Map(),
+		clientEntryCssOwners: new Map(),
 		propagatedStylesMap: new Map(),
 		discoveredHydratedComponents: new Map(),
 		discoveredClientOnlyComponents: new Map(),
@@ -301,35 +315,67 @@ export function trackHydratedComponentPageDatas(
 	}
 }
 
-export function* getPageDatasByClientOnlyID(
+export function trackClientEntryCssOwners(
 	internals: BuildInternals,
-	viteid: ViteID,
-): Generator<PageBuildData, void, unknown> {
-	const pagesByClientOnly = internals.pagesByClientOnly;
-	if (pagesByClientOnly.size) {
-		// 1. Try the viteid
-		let pageBuildDatas = pagesByClientOnly.get(viteid);
-
-		// 2. Try prepending /@fs
-		if (!pageBuildDatas) {
-			let pathname = `/@fs${prependForwardSlash(viteid)}`;
-			pageBuildDatas = pagesByClientOnly.get(pathname);
+	entryIds: string[],
+	pages: PageBuildData[],
+	propagatedIds: string[],
+	isScript = false,
+): void {
+	if (pages.length === 0 && propagatedIds.length === 0) return;
+	for (const entryId of entryIds) {
+		let owners = internals.clientEntryCssOwners.get(entryId);
+		if (!owners) {
+			owners = {
+				pages: new Set(),
+				scriptPages: new Set(),
+				propagatedIds: new Set(),
+			};
+			internals.clientEntryCssOwners.set(entryId, owners);
 		}
-
-		// 3. Remove the file extension
-		// BUG! The compiler partially resolves .jsx to remove the file extension so we have to check again.
-		// We should probably get rid of all `@fs` usage and always fully resolve via Vite,
-		// but this would be a bigger change.
-		if (!pageBuildDatas) {
-			let pathname = `/@fs${prependForwardSlash(removeFileExtension(viteid))}`;
-			pageBuildDatas = pagesByClientOnly.get(pathname);
+		const targetPages = isScript ? owners.scriptPages : owners.pages;
+		for (const pageData of pages) {
+			targetPages.add(pageData);
 		}
-		if (pageBuildDatas) {
-			for (const pageData of pageBuildDatas) {
-				yield pageData;
-			}
+		for (const propagatedId of propagatedIds) {
+			owners.propagatedIds.add(propagatedId);
 		}
 	}
+}
+
+export function getClientEntryCssOwners(
+	internals: BuildInternals,
+	viteid: ViteID,
+): {
+	pages: Set<PageBuildData>;
+	scriptPages: Set<PageBuildData>;
+	propagatedIds: Set<string>;
+} {
+	const pages = new Set<PageBuildData>();
+	const scriptPages = new Set<PageBuildData>();
+	const propagatedIds = new Set<string>();
+	const map = internals.clientEntryCssOwners;
+	if (!map.size) {
+		return { pages, scriptPages, propagatedIds };
+	}
+
+	const fsPath = `/@fs${prependForwardSlash(viteid)}`;
+	const candidateKeys = [
+		viteid,
+		fsPath,
+		// The compiler partially resolves `.jsx` specifiers without a file extension.
+		`/@fs${prependForwardSlash(removeFileExtension(viteid))}`,
+	];
+
+	for (const key of candidateKeys) {
+		const owners = map.get(key);
+		if (!owners) continue;
+		for (const pageData of owners.pages) pages.add(pageData);
+		for (const pageData of owners.scriptPages) scriptPages.add(pageData);
+		for (const propagatedId of owners.propagatedIds) propagatedIds.add(propagatedId);
+	}
+
+	return { pages, scriptPages, propagatedIds };
 }
 
 export function getPageDataByViteID(

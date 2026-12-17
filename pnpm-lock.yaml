@@ -3118,6 +3118,9 @@ importers:
 
   packages/astro/test/fixtures/css-deduplication:
     dependencies:
+      '@astrojs/mdx':
+        specifier: workspace:*
+        version: link:../../../../integrations/mdx
       '@astrojs/react':
         specifier: workspace:*
         version: link:../../../../integrations/react
