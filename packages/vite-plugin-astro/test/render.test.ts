@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createBuilder, createServer, type ViteDevServer } from 'vite';
+import { createBuilder, createServer, DevEnvironment, type ViteDevServer } from 'vite';
 
 const root = fileURLToPath(new URL('./fixtures/standalone/', import.meta.url));
 
@@ -60,6 +60,18 @@ async function restore(file: URL, original: string, hmr: ReturnType<typeof recor
 	hmr.stop();
 }
 
+/**
+ * Stands in for a client dependency optimizer re-run that needs a reload: Vite commits new metadata
+ * with a new browser hash for every dependency, then reloads the page.
+ */
+function changeClientBrowserHash(server: ViteDevServer, browserHash: string) {
+	const optimizer = server.environments.client.depsOptimizer!;
+	const metadata = structuredClone(optimizer.metadata);
+	metadata.browserHash = browserHash;
+	for (const info of Object.values(metadata.optimized)) info.browserHash = browserHash;
+	optimizer.metadata = metadata;
+}
+
 describe('render API in dev, when a server environment resolves renderer entrypoints differently', () => {
 	let server: ViteDevServer;
 
@@ -68,6 +80,15 @@ describe('render API in dev, when a server environment resolves renderer entrypo
 			root,
 			logLevel: 'silent',
 			server: { port: 0 },
+			environments: {
+				// A server environment whose module runner lives outside the Vite process, like workerd.
+				worker: {
+					consumer: 'server',
+					dev: {
+						createEnvironment: (name, config) => new DevEnvironment(name, config, { hot: false }),
+					},
+				},
+			},
 			plugins: [
 				{
 					// Stands in for the dependency optimizer of a server environment with discovery on
@@ -107,17 +128,27 @@ describe('render API in dev, when a server environment resolves renderer entrypo
 		const before = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
 		assert.match(before, /\?v=/);
 
-		// Stands in for an optimizer re-run that needs a reload: Vite commits new metadata with a new
-		// browser hash for every dependency, then reloads the page.
-		const optimizer = server.environments.client.depsOptimizer!;
-		const metadata = structuredClone(optimizer.metadata);
-		metadata.browserHash = 'rerun';
-		for (const info of Object.values(metadata.optimized)) info.browserHash = 'rerun';
-		optimizer.metadata = metadata;
+		changeClientBrowserHash(server, 'rerun');
 		await fetch(new URL('/', server.resolvedUrls!.local[0]));
 
 		const after = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
 		assert.match(after, /\?v=rerun$/);
+	});
+
+	it('tells non-runnable server environments to drop their modules after the browser hash changes', async () => {
+		const hot = server.environments.worker.hot;
+		const payloads: Array<{ type: string }> = [];
+		const send = hot.send;
+		hot.send = (payload: any) => {
+			payloads.push(payload);
+		};
+		try {
+			changeClientBrowserHash(server, 'rerun-worker');
+			await fetch(new URL('/', server.resolvedUrls!.local[0]));
+		} finally {
+			hot.send = send;
+		}
+		assert.deepEqual(payloads, [{ type: 'full-reload', path: '*' }]);
 	});
 });
 

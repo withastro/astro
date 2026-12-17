@@ -140,7 +140,14 @@ export default function vitePluginComponentAssets({
 				if (hash !== browserHash) {
 					browserHash = hash;
 					for (const environment of Object.values(server.environments)) {
-						if (environment.config.consumer === 'server') invalidateDevAssets(environment);
+						if (environment.config.consumer !== 'server') continue;
+						invalidateDevAssets(environment);
+						// The module runner of a non-runnable environment (such as workerd with
+						// `@cloudflare/vite-plugin`) lives elsewhere and keeps its evaluated modules until it
+						// receives an HMR payload. Without `triggeredBy`, `full-reload` clears them all.
+						if (!isRunnableDevEnvironment(environment)) {
+							environment.hot.send({ type: 'full-reload', path: '*' });
+						}
 					}
 				}
 				next();
