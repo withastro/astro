@@ -96,3 +96,27 @@ describe('experimental.incrementalBuild with a prerenderer that did not report r
 		assert.ok(fixture.pathExists(src));
 	});
 });
+
+describe('experimental.incrementalBuild with a restored page that references no images', () => {
+	const root = new URL('./fixtures/incremental-build-referenced-images/', import.meta.url);
+	let fixture: Fixture;
+
+	before(async () => {
+		fs.rmSync(new URL('node_modules/.astro/', root), { recursive: true, force: true });
+		fixture = await loadFixture({
+			root,
+			outDir: './dist/referenced-images-none/',
+			output: 'static',
+			experimental: {
+				incrementalBuild: true,
+			},
+		});
+
+		await fixture.build();
+		await fixture.build();
+	});
+
+	it('still deletes imported images whose src is never used', async () => {
+		assert.equal((await fixture.glob('_astro/unused.*.*')).length, 0);
+	});
+});

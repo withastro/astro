@@ -69,6 +69,13 @@ describe('astro:assets - delete images that are unused', () => {
 			assert.equal((await fixture.glob('_astro/globPageCss.*.jpg')).length, 1);
 		});
 
+		it('should keep SVG components whose src is used', async () => {
+			const $ = cheerio.load(await fixture.readFile('/svg/index.html'));
+			const src = $('#svg-component').attr('src')!;
+			assert.match(src, /^\/_astro\/svgComponent\.[^/]+\.svg$/);
+			assert.ok(fixture.pathExists(src));
+		});
+
 		it('should not delete an image whose identical copy is only used for optimization', async () => {
 			const $ = cheerio.load(await fixture.readFile('/duplicate/index.html'));
 			const src = $('#duplicate').attr('src')!;
