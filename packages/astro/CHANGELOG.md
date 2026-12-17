@@ -1,5 +1,27 @@
 # astro
 
+## 7.5.2
+
+### Patch Changes
+
+- [#19070](https://github.com/withastro/astro/pull/19070) [`a8ec308`](https://github.com/withastro/astro/commit/a8ec308584b95a252acc7de62b45ca04a694fb93) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes islands from renderers with an inline hydration script, such as `@astrojs/solid-js`, failing to hydrate when `security.csp` is enabled. Astro now adds the hydration script's hash to `script-src` automatically.
+
+- [#19014](https://github.com/withastro/astro/pull/19014) [`131575e`](https://github.com/withastro/astro/commit/131575e703d4a4b911e569453babbde7529533a9) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes prefetching throwing a `TypeError` in browsers that expose `navigator.connection` as `null`, such as Samsung Internet
+
+- [#19040](https://github.com/withastro/astro/pull/19040) [`652724f`](https://github.com/withastro/astro/commit/652724f8c640b73473f771abc7b821dc16e7f2e9) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a slowdown at the end of static builds with many redirects and generated pages, where Astro spent time proportional to pages × routes before finishing the build
+
+- [#19071](https://github.com/withastro/astro/pull/19071) [`dc810b3`](https://github.com/withastro/astro/commit/dc810b30833e801b45aae0229fe108df21b3c501) Thanks [@astro-factory-author](https://github.com/apps/astro-factory-author)! - Fixes `memoryCache()` starting a separate background revalidation for every request to a stale entry. Only one revalidation per entry now runs at a time during the `swr` window.
+
+## 7.5.1
+
+### Patch Changes
+
+- [#18969](https://github.com/withastro/astro/pull/18969) [`9a70050`](https://github.com/withastro/astro/commit/9a70050340f4190e355a1cc86fe86f4c1e34d963) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `astro dev --background` and `astro preview --background` failing to start when `--root` is a relative path
+
+- [#18206](https://github.com/withastro/astro/pull/18206) [`db00242`](https://github.com/withastro/astro/commit/db002427d62b50be924ef23972645174a5e921ee) Thanks [@edmundhung](https://github.com/edmundhung)! - Updates `astro add @astrojs/cloudflare@beta` to install `cf`, scaffold `cloudflare.config.ts`, and generate types with `cf`
+- Updated dependencies [[`df3048d`](https://github.com/withastro/astro/commit/df3048d113dc8d8e617c527d8ad1de916ac46f9b)]:
+  - @astrojs/vite-plugin-astro@0.1.6
+
 ## 7.5.0
 
 ### Minor Changes
@@ -489,6 +511,12 @@
 
 - [#18344](https://github.com/withastro/astro/pull/18344) [`df838da`](https://github.com/withastro/astro/commit/df838da6c6d965504fae0d89e12d3e67bdd0f4c6) Thanks [@edmundhung](https://github.com/edmundhung)! - Allows `astro add` to configure tagged versions of official adapters
 
+## 7.4.4-beta.0
+
+### Patch Changes
+
+- [#18539](https://github.com/withastro/astro/pull/18539) [`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515) Thanks [@matthewp](https://github.com/matthewp)! - Allows `astro add` to configure tagged versions of official adapters
+
 ## 7.4.3
 
 ### Patch Changes
@@ -838,6 +866,37 @@
   - @astrojs/internal-helpers@0.13.0
   - @astrojs/markdown-satteri@0.4.4
   - @astrojs/telemetry@3.4.0
+
+## 7.4.0-beta.1
+
+### Minor Changes
+
+- [#18206](https://github.com/withastro/astro/pull/18206) [`db00242`](https://github.com/withastro/astro/commit/db002427d62b50be924ef23972645174a5e921ee) Thanks [@edmundhung](https://github.com/edmundhung)! - Updates `astro add @astrojs/cloudflare@beta` to install `cf`, scaffold `cloudflare.config.ts`, and generate types with `cf`
+
+## 7.4.0-beta.0
+
+### Minor Changes
+
+- [#18112](https://github.com/withastro/astro/pull/18112) [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da) Thanks [@jamesopstad](https://github.com/jamesopstad)! - Allows integrations to control where Astro writes client, server, and prerender build output.
+  
+  Custom prerenderers can access the final output locations through the new `outputDirectories` context:
+  
+  ```ts
+  setPrerenderer((defaultPrerenderer, { outputDirectories }) => {
+    const { client, server, prerender } = outputDirectories
+  
+    return createPrerenderer({
+      defaultPrerenderer,
+      client,
+      server,
+      prerender,
+    })
+  })
+  ```
+
+### Patch Changes
+
+- [#18112](https://github.com/withastro/astro/pull/18112) [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da) Thanks [@jamesopstad](https://github.com/jamesopstad)! - Fixes deployment integrations being unable to use Vite manifests when preparing build output
 
 ## 7.3.8
 

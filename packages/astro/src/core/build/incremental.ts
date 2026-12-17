@@ -80,7 +80,7 @@ function getCachedOutputFile(settings: AstroSettings, outputFile: string): URL {
 	return new URL(outputFile, new URL(INCREMENTAL_OUTPUT_DIR, settings.config.cacheDir));
 }
 
-function readManifest(
+export function readIncrementalManifest(
 	settings: AstroSettings,
 	expectedConfigHash: string,
 	expectedLockfileHash: string,
@@ -154,7 +154,7 @@ export class IncrementalBuildCache {
 			lockfileHash,
 			keyDigest,
 			contentEntryHashes,
-			force ? null : readManifest(settings, configHash, lockfileHash),
+			force ? null : readIncrementalManifest(settings, configHash, lockfileHash),
 		);
 	}
 
