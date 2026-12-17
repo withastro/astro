@@ -135,6 +135,20 @@ describe('Static headers', () => {
 		assert.ok(!csp.includes('https://not-found.example.com'), `/fallback/two CSP: ${csp}`);
 	});
 
+	it('CSP headers of the 404 page are added when an on-demand route responds with 404', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/missing`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `/missing CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 500 page are added when an on-demand route throws', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/boom`);
+		assert.equal(res.status, 500);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://server-error.example.com'), `/boom CSP: ${csp}`);
+	});
+
 	it('passes the request body through to on-demand routes', async () => {
 		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
 			method: 'POST',
