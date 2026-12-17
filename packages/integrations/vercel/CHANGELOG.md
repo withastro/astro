@@ -1,5 +1,11 @@
 # @astrojs/vercel
 
+## 12.0.2
+
+### Patch Changes
+
+- [#18867](https://github.com/withastro/astro/pull/18867) [`1255896`](https://github.com/withastro/astro/commit/125589636a6a7908858adce4e3d8749e45d10f4e) Thanks [@rarya618](https://github.com/rarya618)! - Fixes pages served through edge middleware sharing one CDN cache entry. With `edgeMiddleware: true` and the `cacheVercel()` provider, the first page to call `Astro.cache.set()` was returned for every path rendered by the serverless function, including routes excluded from ISR and pages that never set a cache. Each path now gets its own cache entry.
+
 ## 12.0.1
 
 ### Patch Changes
@@ -84,6 +90,13 @@
 
 - [#18554](https://github.com/withastro/astro/pull/18554) [`3ef9fea`](https://github.com/withastro/astro/commit/3ef9fea973c3a21c65a320407fbb2cf4e947b495) Thanks [@florian-lefebvre](https://github.com/florian-lefebvre)! - Fixes NFT tracing so dynamic path segments no longer glob the whole workspace, which could include unrelated files in function bundles for monorepo projects
 
+## 11.0.18-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`db62f3b`](https://github.com/withastro/astro/commit/db62f3be62b7c0fe358b27a0c1c2f2c1aae07515)]:
+  - astro@7.4.4-beta.0
+
 ## 11.0.17
 
 ### Patch Changes
@@ -122,6 +135,13 @@
 - [#18254](https://github.com/withastro/astro/pull/18254) [`36f3a0c`](https://github.com/withastro/astro/commit/36f3a0cef5e92de5fc4581f998e039024caf7f7c) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes middleware rewrites returning 404 instead of 200 when the 404 page is server-rendered
 - Updated dependencies [[`6987261`](https://github.com/withastro/astro/commit/69872618b7b7c915b2bd51a4b41e3a3e3116f3bb), [`62b13ba`](https://github.com/withastro/astro/commit/62b13ba3e0068057a47fbfc2ab8842b263c68f0d)]:
   - @astrojs/internal-helpers@0.12.0
+
+## 11.0.12-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da), [`c68d737`](https://github.com/withastro/astro/commit/c68d737f2de8ef8d3c1c0ba455dccbf2563fa7da)]:
+  - astro@7.4.0-beta.0
 
 ## 11.0.11
 

@@ -50,7 +50,7 @@
     "@types/mdast": "^4.0.4",
     "picomatch": "^4.0.7",
     "retext-smartypants": "^6.2.0",
-    "shiki": "^4.6.0",
+    "shiki": "^4.6.1",
     "smol-toml": "^1.9.1",
     "unified": "^11.0.5",
     "yaml": "^2.9.1"

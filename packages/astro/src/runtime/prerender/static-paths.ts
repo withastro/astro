@@ -111,6 +111,9 @@ export class StaticPaths {
 			metadata: metadata && {
 				staticImages: metadata.staticImages,
 				referencedImages: metadata.referencedImages,
+				...(metadata.contentEntryKeys.length > 0
+					? { contentEntryKeys: metadata.contentEntryKeys }
+					: {}),
 			},
 		};
 	}
@@ -129,7 +132,23 @@ export class StaticPaths {
 
 		// Static route - single pathname
 		if (route.pathname) {
-			paths.push({ pathname: route.pathname, route });
+			let cacheKey: string | undefined;
+			if (
+				manifest.incrementalBuild &&
+				route.origin !== 'internal' &&
+				(route.type === 'page' || route.type === 'endpoint')
+			) {
+				const componentInstance = this.#app.getComponentByRoute
+					? await this.#app.getComponentByRoute(route)
+					: await getEnvironment(manifest).getComponentByRoute(manifest, route);
+				if (typeof componentInstance.getCacheKey === 'function') {
+					const rawKey = await componentInstance.getCacheKey();
+					if (rawKey !== undefined) {
+						cacheKey = String(rawKey);
+					}
+				}
+			}
+			paths.push({ pathname: route.pathname, route, cacheKey });
 			return paths;
 		}
 

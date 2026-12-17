@@ -57,6 +57,7 @@
     "react-dom": "^19.3.1"
   },
   "peerDependencies": {
+    "astro": "^7.4.9",
     "@types/react": "^17.0.50 || ^18.0.21 || ^19.0.0",
     "@types/react-dom": "^17.0.17 || ^18.0.6 || ^19.0.0",
     "oxc-transform-react": ">=0.145.0 <0.157.0",

@@ -1,5 +1,11 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.6
+
+### Patch Changes
+
+- [#19034](https://github.com/withastro/astro/pull/19034) [`df3048d`](https://github.com/withastro/astro/commit/df3048d113dc8d8e617c527d8ad1de916ac46f9b) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `astro build` failing with `Cannot find the built path for ...` on Astro 7.4.x for pages with hydrated framework components
+
 ## 0.1.5
 
 ### Patch Changes

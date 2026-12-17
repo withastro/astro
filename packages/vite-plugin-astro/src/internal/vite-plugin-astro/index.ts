@@ -41,6 +41,13 @@ export interface AstroCompilePluginOptions {
 	internalURL?: string;
 	/** See `CompileProps.transitionsAnimationURL`. */
 	transitionsAnimationURL?: string;
+	/**
+	 * Whether builds emit component ids and island component paths relative to the project root.
+	 * See `CompileProps.rootRelativeIds`.
+	 *
+	 * @default true
+	 */
+	rootRelativeIds?: boolean;
 }
 
 const astroFileToCompileMetadataWeakMap = new WeakMap<
@@ -84,6 +91,7 @@ export default function astro({
 	toolbarEnabled: getToolbarEnabled,
 	internalURL,
 	transitionsAnimationURL,
+	rootRelativeIds = true,
 }: AstroCompilePluginOptions): vite.Plugin[] {
 	let server: vite.ViteDevServer | undefined;
 	let compile: (
@@ -183,6 +191,7 @@ export default function astro({
 							inlineComponentAssets,
 							internalURL,
 							transitionsAnimationURL,
+							rootRelativeIds,
 						},
 						astroFileToCompileMetadata,
 					});
@@ -219,15 +228,17 @@ export default function astro({
 					// through the metadata from `astroFileToCompileMetadata`. It should always exist as Astro
 					// modules are compiled first, then its virtual modules.
 					const filename = normalizePath(normalizeFilename(parsedId.filename, config.root));
+					this.addWatchFile(filename);
 					let compileMetadata = astroFileToCompileMetadata.get(filename);
 					if (!compileMetadata) {
-						// If `compileMetadata` doesn't exist in dev, that means the virtual module may have been invalidated.
-						// We try to re-compile the main Astro module (`filename`) first before retrieving the metadata again.
-						if (server) {
-							const code = await loadId(server.pluginContainer, filename);
-							// `compile` should re-set `filename` in `astroFileToCompileMetadata`
-							if (code != null) await compile(code, filename);
-						}
+						// In dev, the virtual module may have been invalidated independently of the parent.
+						// In build, a persistent bundler cache may skip `transform` on the parent `.astro`
+						// module before its virtual style/script modules are loaded. Recompile the parent
+						// module to populate `astroFileToCompileMetadata`.
+						const code = server
+							? await loadId(server.pluginContainer, filename)
+							: await fs.promises.readFile(filename, 'utf-8').catch(() => null);
+						if (code != null) await compile(code, filename);
 
 						compileMetadata = astroFileToCompileMetadata.get(filename);
 					}
@@ -369,7 +380,7 @@ export default function astro({
 						}
 					}
 
-					if (this.environment.config.command === 'build') {
+					if (rootRelativeIds && this.environment.config.command === 'build') {
 						// Shortening the embedded component paths in place shifts columns on those
 						// lines; the compiler's sourcemap is returned unchanged.
 						transformResult.code = relativizeComponentPaths(transformResult, config.root);

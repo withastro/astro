@@ -1,14 +1,16 @@
 import type { Plugin as VitePlugin } from 'vite';
 import type { PluginMetadata as AstroPluginMetadata } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-astro/types.js';
 import { removeQueryString } from '../../path.js';
-import { getTopLevelPageModuleInfos } from '../graph.js';
+import { getDirectPageAndPropagatedOwners, getTopLevelPageModuleInfos } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
 import {
 	getPageDataByViteID,
+	trackClientEntryCssOwners,
 	trackClientOnlyPageDatas,
 	trackHydratedComponentPageDatas,
 	trackScriptPageDatas,
 } from '../internal.js';
+import type { PageBuildData } from '../types.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 
 export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
@@ -28,6 +30,18 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 				if (!info?.meta?.astro) continue;
 
 				const astro = info.meta.astro as AstroPluginMetadata['astro'];
+				const hasClientEntries =
+					astro.hydratedComponents.length > 0 ||
+					astro.clientOnlyComponents.length > 0 ||
+					astro.scripts.length > 0;
+				if (!hasClientEntries) continue;
+
+				const directOwners = getDirectPageAndPropagatedOwners(id, this);
+				const directPages: PageBuildData[] = [];
+				for (const pageInfo of directOwners.pages) {
+					const pageData = getPageDataByViteID(internals, pageInfo.id);
+					if (pageData) directPages.push(pageData);
+				}
 
 				if (astro.hydratedComponents.length) {
 					const hydratedComponents: string[] = [];
@@ -57,6 +71,12 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 
 						trackHydratedComponentPageDatas(internals, newPageData, hydratedComponents);
 					}
+					trackClientEntryCssOwners(
+						internals,
+						hydratedComponents,
+						directPages,
+						directOwners.propagatedIds,
+					);
 				}
 
 				if (astro.clientOnlyComponents.length) {
@@ -84,6 +104,12 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 
 						trackClientOnlyPageDatas(internals, newPageData, clientOnlys);
 					}
+					trackClientEntryCssOwners(
+						internals,
+						clientOnlys,
+						directPages,
+						directOwners.propagatedIds,
+					);
 				}
 
 				// When directly rendering scripts, we don't need to group them together when bundling,
@@ -107,6 +133,13 @@ export function pluginAnalyzer(internals: BuildInternals): VitePlugin {
 
 						trackScriptPageDatas(internals, newPageData, scriptIds);
 					}
+					trackClientEntryCssOwners(
+						internals,
+						scriptIds,
+						directPages,
+						directOwners.propagatedIds,
+						true,
+					);
 				}
 			}
 		},

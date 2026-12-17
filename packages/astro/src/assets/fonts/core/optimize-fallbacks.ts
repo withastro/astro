@@ -5,6 +5,34 @@ import { isGenericFontFamily, unifontFontFaceDataToProperties } from '../utils.j
 
 export interface CollectedFontForMetrics extends FontFileData {
 	data: Partial<unifont.FontFaceData>;
+	unicodeRange?: Array<string>;
+}
+
+const FIRST_PRINTABLE_ASCII = 0x20;
+const LAST_PRINTABLE_ASCII = 0x7e;
+
+/**
+ * Returns how many printable ASCII code points (U+0020-007E) a `unicode-range` includes. Capsize
+ * averages `xWidthAvg` over Latin sample characters (mostly space and lowercase letters), so a file
+ * covering fewer of them is measured on more `.notdef` glyphs. A missing range covers every code point.
+ */
+export function countPrintableAsciiCoverage(unicodeRange: Array<string> | undefined): number {
+	const ranges = unicodeRange
+		?.flatMap((value) => value.split(','))
+		.map((value) => {
+			const range = value.trim().replace(/^u\+/i, '');
+			const [start, end = start] = range.includes('?')
+				? [range.replaceAll('?', '0'), range.replaceAll('?', 'F')]
+				: range.split('-');
+			return [Number.parseInt(start, 16), Number.parseInt(end, 16)];
+		});
+	let count = 0;
+	for (let codePoint = FIRST_PRINTABLE_ASCII; codePoint <= LAST_PRINTABLE_ASCII; codePoint++) {
+		if (!ranges || ranges.some(([start, end]) => start <= codePoint && codePoint <= end)) {
+			count++;
+		}
+	}
+	return count;
 }
 
 /**
@@ -43,15 +71,21 @@ function weightDistanceFrom400(weight: Partial<unifont.FontFaceData>['weight']):
 }
 
 /**
- * Returns the collected font that best represents regular Latin text: Latin subset first,
- * then normal style, then the weight closest to 400. Capsize computes `xWidthAvg` from Latin
- * sample characters, so measuring another subset (eg. cyrillic) or an italic skews the metrics.
+ * Returns the collected font that best represents regular Latin text: the widest printable ASCII
+ * coverage first, then Latin subset, then normal style, then the weight closest to 400. Capsize
+ * computes `xWidthAvg` from Latin sample characters, so measuring a file without them (eg. a CJK
+ * `unicode-range` slice, see https://github.com/withastro/astro/issues/18979), another subset
+ * (eg. cyrillic) or an italic skews the metrics.
  * See https://github.com/withastro/astro/issues/18736
  */
 function pickFontForMetrics(
 	collectedFonts: Array<CollectedFontForMetrics>,
 ): CollectedFontForMetrics {
-	const score = ({ data }: CollectedFontForMetrics): [number, number, number] => [
+	const score = ({
+		data,
+		unicodeRange,
+	}: CollectedFontForMetrics): [number, number, number, number] => [
+		-countPrintableAsciiCoverage(unicodeRange),
 		data.meta?.subset === undefined || data.meta.subset === 'latin' ? 0 : 1,
 		data.style === undefined || data.style === 'normal' ? 0 : 1,
 		weightDistanceFrom400(data.weight),
