@@ -7,16 +7,36 @@ const noPnpm = async () => {
 };
 
 describe('astro add with pnpm', () => {
-	it('approves workerd builds via --allow-build with pnpm v11.23+', async () => {
+	it('approves unconfigured workerd builds via --allow-build with pnpm v11.23+', async () => {
 		for (const version of ['11.23.0', '11.28.5', '12.10.1']) {
 			const approval = await getPnpmBuildApproval(
 				['react', '@astrojs/cloudflare'],
 				async () => version,
-				noPnpm,
+				async () => '{"esbuild":true}',
 			);
 			assert.deepEqual(approval.flags, ['--allow-build=workerd'], version);
 			assert.equal(approval.approve, undefined, version);
 		}
+	});
+
+	it('skips --allow-build on pnpm v11.23+ when workerd already has an allowBuilds entry', async () => {
+		for (const allowBuilds of ['{"workerd":false}', '{"esbuild":true,"workerd":true}']) {
+			const approval = await getPnpmBuildApproval(
+				['@astrojs/cloudflare'],
+				async () => '11.28.5',
+				async () => allowBuilds,
+			);
+			assert.deepEqual(approval, { flags: [] }, allowBuilds);
+		}
+	});
+
+	it('falls back to --allow-build on pnpm v11.23+ when reading allowBuilds fails', async () => {
+		const approval = await getPnpmBuildApproval(
+			['@astrojs/cloudflare'],
+			async () => '11.28.5',
+			noPnpm,
+		);
+		assert.deepEqual(approval.flags, ['--allow-build=workerd']);
 	});
 
 	it('does not approve builds for pnpm versions before v11 or unknown versions', async () => {
@@ -66,6 +86,20 @@ describe('astro add with pnpm', () => {
 			]);
 		});
 
+		it('does not run config set on pnpm v11.0 - v11.22 when allowBuilds already has workerd', async () => {
+			const calls: string[][] = [];
+			const approval = await getPnpmBuildApproval(
+				['@astrojs/cloudflare'],
+				async () => '11.5.1',
+				async (args) => {
+					calls.push(args);
+					return '{"esbuild":true,"workerd":false}';
+				},
+			);
+			await approval.approve!();
+			assert.deepEqual(calls, [['--workspace-root', 'config', 'get', 'allowBuilds', '--json']]);
+		});
+
 		it('falls back to the current directory outside a pnpm workspace', async () => {
 			const calls: string[][] = [];
 			const approval = await getPnpmBuildApproval(
@@ -93,10 +127,15 @@ describe('astro add with pnpm', () => {
 	});
 
 	describe('mergeAllowBuilds', () => {
-		it('keeps existing entries and approves the packages', () => {
+		it('keeps existing entries (including explicit false) and approves unconfigured packages', () => {
 			assert.deepEqual(mergeAllowBuilds('{"esbuild":true,"workerd":false}', ['workerd']), {
 				esbuild: true,
-				workerd: true,
+				workerd: false,
+			});
+			assert.deepEqual(mergeAllowBuilds('{"esbuild":true,"workerd":false}', ['workerd', 'sharp']), {
+				esbuild: true,
+				workerd: false,
+				sharp: true,
 			});
 		});
 

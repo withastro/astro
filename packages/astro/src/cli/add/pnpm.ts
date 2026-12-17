@@ -22,9 +22,11 @@ export interface PnpmBuildApproval {
  * pnpm v11+ enables `strictDepBuilds` by default, which makes `pnpm add` exit with
  * `ERR_PNPM_IGNORED_BUILDS` when a new dependency has an unapproved build script.
  *
- * - pnpm v11.23+: pass `--allow-build=<pkg>`, which pnpm merges into the existing `allowBuilds`.
+ * - pnpm v11.23+: pass `--allow-build=<pkg>` only for packages without an existing entry in
+ *   `allowBuilds`, so explicit project settings (e.g. `workerd: false`) are respected instead of
+ *   triggering `ERR_PNPM_OVERRIDING_IGNORED_BUILT_DEPENDENCIES`.
  * - pnpm v11.0–v11.22: `--allow-build` replaces the existing `allowBuilds` map rather than merging
- *   into it, so the packages are merged into the existing map via `pnpm config set` instead.
+ *   into it, so missing packages are merged into the existing map via `pnpm config set` instead.
  * - Older or unknown versions: nothing. They don't fail on unapproved builds and may not support
  *   the flag (pnpm v9 rejects it as an unknown option).
  *
@@ -45,18 +47,18 @@ export async function getPnpmBuildApproval(
 	const [major, minor] = ((await getVersion()) ?? '').split('.').map((n) => Number.parseInt(n, 10));
 	if (!(major >= 11)) return { flags: [] };
 	if (major > 11 || minor >= 23) {
-		return { flags: packages.map((name) => `--allow-build=${name}`) };
+		const { existing } = await readAllowBuildsConfigBestEffort(runPnpm);
+		const unconfigured = packages.filter((name) => !Object.hasOwn(existing, name));
+		return { flags: unconfigured.map((name) => `--allow-build=${name}`) };
 	}
 	return { flags: [], approve: () => mergeAllowBuildsConfig(packages, runPnpm) };
 }
 
-/** Adds `packages` to the `allowBuilds` setting of the pnpm workspace, keeping existing entries. */
-async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Promise<void> {
+async function readAllowBuildsConfigStrict(
+	runPnpm: RunPnpm,
+): Promise<{ scope: string[]; current: string }> {
 	// `allowBuilds` lives in the workspace root's `pnpm-workspace.yaml`. `--workspace-root` targets
-	// it from nested packages, but errors outside a workspace. In that case, pnpm creates
-	// `pnpm-workspace.yaml` in the current directory.
-	// - `pnpm config get/set`: https://pnpm.io/cli/config
-	// - `--workspace-root`: https://pnpm.io/pnpm-cli#-w---workspace-root
+	// it from nested packages, but errors outside a workspace.
 	let scope: string[] = ['--workspace-root'];
 	let current: string;
 	try {
@@ -64,6 +66,29 @@ async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Pro
 	} catch {
 		scope = [];
 		current = await runPnpm(['config', 'get', 'allowBuilds', '--json']);
+	}
+	return { scope, current };
+}
+
+async function readAllowBuildsConfigBestEffort(
+	runPnpm: RunPnpm,
+): Promise<{ scope: string[]; existing: Record<string, unknown> }> {
+	try {
+		const { scope, current } = await readAllowBuildsConfigStrict(runPnpm);
+		return { scope, existing: parseAllowBuilds(current) };
+	} catch {
+		return { scope: [], existing: {} };
+	}
+}
+
+/** Adds unconfigured `packages` to the `allowBuilds` setting of the pnpm workspace, keeping existing entries. */
+async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Promise<void> {
+	// - `pnpm config get/set`: https://pnpm.io/cli/config
+	// - `--workspace-root`: https://pnpm.io/pnpm-cli#-w---workspace-root
+	const { scope, current } = await readAllowBuildsConfigStrict(runPnpm);
+	const existing = parseAllowBuilds(current);
+	if (packages.every((name) => Object.hasOwn(existing, name))) {
+		return;
 	}
 	const merged = mergeAllowBuilds(current, packages);
 	await runPnpm([
@@ -78,15 +103,24 @@ async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Pro
 	]);
 }
 
-/** Merges `packages` as approved into the JSON output of `pnpm config get allowBuilds --json`. */
-export function mergeAllowBuilds(current: string, packages: string[]): Record<string, unknown> {
+function parseAllowBuilds(current: string): Record<string, unknown> {
 	let existing: unknown;
 	try {
 		existing = JSON.parse(current);
 	} catch {}
-	const merged: Record<string, unknown> =
-		existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {};
-	for (const name of packages) merged[name] = true;
+	return existing && typeof existing === 'object' && !Array.isArray(existing)
+		? { ...existing }
+		: {};
+}
+
+/** Merges unconfigured `packages` as approved into the JSON output of `pnpm config get allowBuilds --json`. */
+export function mergeAllowBuilds(current: string, packages: string[]): Record<string, unknown> {
+	const merged = parseAllowBuilds(current);
+	for (const name of packages) {
+		if (!Object.hasOwn(merged, name)) {
+			merged[name] = true;
+		}
+	}
 	return merged;
 }
 

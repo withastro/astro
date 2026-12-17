@@ -300,7 +300,7 @@ describe('assertWranglerConfigMigrated', () => {
 		it(`throws when ${file} exists without cloudflare.config.ts`, () => {
 			writeFileSync(join(root, file), '');
 
-			assert.throws(() => assertWranglerConfigMigrated(root), /cf migrate --bundler vite/);
+			assert.throws(() => assertWranglerConfigMigrated(root), /`npx cf migrate` to generate/);
 		});
 	}
 
