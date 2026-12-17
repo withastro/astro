@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import nodeFs from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
+import { COLLECTION_FILES_FILE } from '../../../dist/content/consts.js';
+import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { globalContentLayer } from '../../../dist/content/instance.js';
+import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
+import { getAssetImportsFile, getModulesImportsFile } from '../../../dist/content/paths.js';
 import { astroContentVirtualModPlugin } from '../../../dist/content/vite-plugin-content-virtual-mod.js';
 import { syncInternal } from '../../../dist/core/sync/index.js';
 import { createBasicSettings, createFixture, defaultLogger } from '../test-utils.ts';
@@ -236,5 +241,45 @@ describe('Content Layer - dev and production import map isolation', () => {
 			/\.\/hidden\.png/,
 			'dev sync must not overwrite the production asset import map',
 		);
+	});
+
+	it('ignores dev import map writes when rewriting the collection files', async () => {
+		const fixture = await createFixture({});
+		const settings = await createBasicSettings({ root: fixture.path });
+		settings.config.experimental.collectionMetadata = true;
+		nodeFs.mkdirSync(settings.dotAstroDir, { recursive: true });
+		const store = await MutableDataStore.fromFile(new URL('data-store.json', settings.dotAstroDir));
+		const layer = new ContentLayer({
+			settings,
+			logger: defaultLogger,
+			store,
+			// @ts-expect-error - the store write listener only needs a watcher to be present
+			watcher: new EventEmitter(),
+			// @ts-expect-error - a config that never loads is enough here
+			contentConfigObserver: { get: () => ({ status: 'loading' }), subscribe: () => () => {} },
+			dev: true,
+		});
+		const collectionFiles = new URL(COLLECTION_FILES_FILE, settings.dotAstroDir);
+
+		try {
+			store.addAssetImports(['./image.png'], 'src/data/posts/post.md');
+			await store.writeAssetImports(getAssetImportsFile(settings, true));
+			store.addModuleImport('src/data/posts/post.mdx');
+			await store.writeModuleImports(getModulesImportsFile(settings, true));
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			assert.equal(
+				nodeFs.existsSync(collectionFiles),
+				false,
+				'writing the dev import maps must not rewrite the collection files',
+			);
+
+			// Other store writes still rewrite them
+			store.set('posts', 'post', { id: 'post', data: {} });
+			await store.waitUntilSaveComplete();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			assert.equal(nodeFs.existsSync(collectionFiles), true);
+		} finally {
+			layer.dispose();
+		}
 	});
 });
