@@ -5,6 +5,7 @@ import type * as z from 'zod/v4';
 import type { AstroPluginCli } from './internal/cli.js';
 import { type AstroPluginOptions, AstroPluginOptionsSchema } from './options.js';
 import type { AstroRenderer, ClientDirectiveConfig } from '@astrojs/runtime/types';
+import { hostAstroUsesRootRelativeIds } from './internal/core/host-astro.js';
 import compilePlugins, { type AstroCompileConfig } from './internal/vite-plugin-astro/index.js';
 import clientDirectivesPlugin from './vite-plugin-client-directives/index.js';
 import componentAssetsPlugin from './vite-plugin-component-assets/index.js';
@@ -145,6 +146,8 @@ export default function astro(options: AstroPluginOptions = {}, cli?: AstroPlugi
 			toolbarEnabled: cli?.toolbarEnabled ?? (() => false),
 			internalURL: cli?.internalURL,
 			transitionsAnimationURL: cli?.transitionsAnimationURL,
+			// Without `cli`, the component assets plugin below writes the manifest with root-relative keys.
+			rootRelativeIds: cli ? hostAstroUsesRootRelativeIds(cli.compileConfig.root) : true,
 		}),
 		...renderersPlugin({ renderers, root: parsed.root, skipRenderers: cli?.skipRenderers }),
 		// The modules of the render API. The `astro` CLI renders pages itself.

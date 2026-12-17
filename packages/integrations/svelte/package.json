@@ -42,7 +42,7 @@
     "@astrojs/svelte-renderer": "workspace:^",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte2tsx": "^0.7.64",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "devDependencies": {
     "@testing-library/svelte": "^5.4.2",

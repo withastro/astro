@@ -1,5 +1,11 @@
 # @astrojs/sitemap
 
+## 3.7.8
+
+### Patch Changes
+
+- [#19017](https://github.com/withastro/astro/pull/19017) [`db7c788`](https://github.com/withastro/astro/commit/db7c788fba659d8fe57c48782ecce56d1f616aa5) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes i18n fallback pages of dynamic routes (pages using `getStaticPaths()`) missing from the generated sitemap.
+
 ## 3.7.7
 
 ### Patch Changes

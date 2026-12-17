@@ -1,24 +1,38 @@
 import crypto from 'node:crypto';
 import nodeFs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Plugin as VitePlugin } from 'vite';
 import { FONTS_SERVER_ADDRESS_PLACEHOLDER } from '../../../assets/fonts/constants.js';
 import { BEFORE_HYDRATION_SCRIPT_ID } from '@astrojs/vite-plugin-astro/_internal/vite-plugin-scripts/index.js';
-import { PROPAGATED_ASSET_FLAG } from '../../../content/consts.js';
+import { MODULES_MJS_VIRTUAL_ID, PROPAGATED_ASSET_FLAG } from '../../../content/consts.js';
 import { hasContentFlag } from '../../../content/utils.js';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { removeQueryString } from '../../path.js';
 import { CSS_LANGS_RE, rootRelativePath } from '../../viteUtils.js';
 import { moduleIsTopLevelPage } from '../graph.js';
 import { PAGE_SCRIPT_ID } from '../../../vite-plugin-scripts/index.js';
-import { isContentDataIncrementalModule } from '../incremental-metadata.js';
+import {
+	type BuiltContentPruneData,
+	generatePrunedContentModulesCode,
+	type PrerenderCssChunk,
+} from '../incremental-content-prune.js';
+import {
+	createContentDataIncrementalMetadata,
+	isContentDataIncrementalModule,
+} from '../incremental-metadata.js';
 import type { BuildInternals } from '../internal.js';
 import { getPageDataByViteID } from '../internal.js';
 import type { PageBuildData, StylesheetAsset } from '../types.js';
+
+type AstParseFn = (input: string) => { body: readonly any[] };
 
 interface HashableModuleInfo {
 	code?: string | null;
 	importedIds: readonly string[];
 	dynamicallyImportedIds: readonly string[];
+	importers?: readonly string[];
+	dynamicImporters?: readonly string[];
 	meta?: Record<string, any>;
 }
 
@@ -29,6 +43,8 @@ interface ModuleGraph {
 
 interface HashableModuleGraph extends ModuleGraph {
 	getModuleIds(): IterableIterator<string>;
+	getWatchFiles?(): string[];
+	parse?: AstParseFn;
 }
 
 interface TransitiveGraphCache {
@@ -82,6 +98,13 @@ function resolveAssetPlaceholders(graph: ModuleGraph, code: string): string {
 }
 
 /**
+ * Module `meta` key carrying compiled CSS captured during `transform` in the
+ * prerender build. Storing it on module metadata instead of a closure map lets
+ * persistent bundler caches replay it without re-running `transform`.
+ */
+const COMPILED_CSS_META_KEY = 'astroIncrementalCompiledCss';
+
+/**
  * Hash a sorted set of module ids together with each module's compiled output.
  * Hashing the transformed `code` from the bundle (rather than the source file on
  * disk) reflects what actually ships and covers virtual modules, which have no
@@ -95,16 +118,13 @@ function resolveAssetPlaceholders(graph: ModuleGraph, code: string): string {
  * the full output of any CSS preprocessor (Sass partials, Less imports,
  * `additionalData`, etc.) rather than just the entry file on disk (#17974).
  */
-function hashModules(
-	graph: ModuleGraph,
-	sortedIds: string[],
-	compiledCss: Map<string, string>,
-): string {
+function hashModules(graph: ModuleGraph, sortedIds: string[]): string {
 	const hasher = crypto.createHash('sha256');
 	for (const id of sortedIds) {
 		hasher.update(id);
 		hasher.update('\n');
-		const code = graph.getModuleInfo(id)?.code;
+		const info = graph.getModuleInfo(id);
+		const code = info?.code;
 		if (code != null && code.length > 0) {
 			hasher.update(resolveAssetPlaceholders(graph, code));
 		} else if (CSS_LANGS_RE.test(id)) {
@@ -113,8 +133,8 @@ function hashModules(
 			// transform, which includes resolved preprocessor imports (#17974).
 			// Fall back to the raw source file for modules the transform hook
 			// did not see (e.g. virtual CSS modules).
-			const compiled = compiledCss.get(id);
-			if (compiled != null) {
+			const compiled = info?.meta?.[COMPILED_CSS_META_KEY];
+			if (typeof compiled === 'string') {
 				hasher.update(resolveAssetPlaceholders(graph, compiled));
 			} else {
 				try {
@@ -135,10 +155,7 @@ function hashModules(
  * Strongly connected components collapse cycles into a DAG, whose hashes can be
  * folded into every importer without walking shared dependencies again for each root.
  */
-function createTransitiveGraphCache(
-	graph: HashableModuleGraph,
-	compiledCss: Map<string, string> = new Map<string, string>(),
-): TransitiveGraphCache {
+function createTransitiveGraphCache(graph: HashableModuleGraph): TransitiveGraphCache {
 	const modules = new Map<string, HashableModuleInfo | null>();
 	const dependencies = new Map<string, string[]>();
 	const excludedModules = new Set<string>();
@@ -232,7 +249,7 @@ function createTransitiveGraphCache(
 	const ready = unresolvedDependencies.flatMap((count, index) => (count === 0 ? [index] : []));
 	for (const componentIndex of ready) {
 		const hasher = crypto.createHash('sha256');
-		hasher.update(hashModules(graph, components[componentIndex], compiledCss));
+		hasher.update(hashModules(graph, components[componentIndex]));
 		const dependencyHashes = [...componentDependencies[componentIndex]]
 			.map((dependencyIndex) => componentHashes.get(dependencyIndex)!)
 			.sort();
@@ -451,6 +468,166 @@ export function foldBundleOutputs(
 	}
 }
 
+const toPosix = (fsPath: string) => fsPath.replaceAll('\\', '/');
+
+function rootToPosixPrefix(root: URL): string {
+	let fsPath: string;
+	try {
+		fsPath = toPosix(fileURLToPath(root));
+	} catch {
+		fsPath = decodeURIComponent(root.pathname);
+	}
+	return fsPath.endsWith('/') ? fsPath : `${fsPath}/`;
+}
+
+function toProjectFilePath(rootPrefix: string, id: string): string | null {
+	if (!id || id.startsWith('\0')) return null;
+	const clean = toPosix(removeQueryString(id));
+	if (!clean.startsWith(rootPrefix)) return null;
+	const rel = clean.slice(rootPrefix.length);
+	return !rel || /(?:^|\/)(?:node_modules|\.astro)\//.test(rel) ? null : clean;
+}
+
+function collectPrerenderCssChunks(
+	bundle: Record<string, any> | undefined,
+	contentEntryRenderIds: ReadonlySet<string>,
+): PrerenderCssChunk[] {
+	if (!bundle) return [];
+	const allImports = new Map<string, readonly string[]>();
+	const cssChunks = new Map<string, PrerenderCssChunk>();
+	for (const [fileName, out] of Object.entries(bundle)) {
+		if (out?.type !== 'chunk') continue;
+		allImports.set(fileName, out.imports ?? []);
+		if (out.isEntry || out.isDynamicEntry || !(out.viteMetadata?.importedCss?.size > 0)) continue;
+		const modules = Object.keys(out.modules ?? {})
+			.filter(
+				(id) =>
+					!contentEntryRenderIds.has(toPosix(id)) && !hasContentFlag(id, PROPAGATED_ASSET_FLAG),
+			)
+			.sort();
+		if (modules.length > 0) cssChunks.set(fileName, { name: out.name, modules });
+	}
+	if (cssChunks.size === 0) return [];
+	// Post-order DFS so leaf CSS chunks claim their modules before importers in `codeSplitting.groups`.
+	const visited = new Set<string>();
+	const result: PrerenderCssChunk[] = [];
+	const visit = (file: string) => {
+		if (visited.has(file)) return;
+		visited.add(file);
+		for (const dep of allImports.get(file) ?? []) if (allImports.has(dep)) visit(dep);
+		const chunk = cssChunks.get(file);
+		if (chunk) result.push(chunk);
+	};
+	for (const key of [...cssChunks.keys()].sort(
+		(a, b) => cssChunks.get(a)!.name.localeCompare(cssChunks.get(b)!.name) || (a < b ? -1 : 1),
+	)) {
+		visit(key);
+	}
+	return result;
+}
+
+function collectDirectEntryFeatures(
+	graph: HashableModuleGraph,
+	renderId: string,
+	info: HashableModuleInfo,
+): string[] {
+	const features = new Set<string>();
+	const dir = path.posix.dirname(toPosix(renderId));
+	let parsed = false;
+	if (graph.parse && info.code) {
+		try {
+			for (const node of graph.parse(info.code).body) {
+				if (node.type !== 'ImportDeclaration') continue;
+				const raw = String(node.source.value);
+				const spec = raw.startsWith('.') ? path.posix.join(dir, raw) : raw;
+				if (!node.specifiers.length) features.add(`i:${spec}`);
+				for (const s of node.specifiers) {
+					const name =
+						s.type === 'ImportDefaultSpecifier'
+							? 'default'
+							: s.type === 'ImportNamespaceSpecifier'
+								? '*'
+								: (s.imported.name ?? String(s.imported.value));
+					features.add(`i:${spec}\0${name}`);
+				}
+			}
+			parsed = true;
+		} catch {}
+	}
+	if (!parsed) for (const dep of info.importedIds) features.add(`d:${toPosix(dep)}`);
+	for (const dep of info.dynamicallyImportedIds) features.add(`d:${toPosix(dep)}`);
+	for (const c of info.meta?.astro?.hydratedComponents ?? [])
+		features.add(`h:${c.resolvedPath}\0${c.exportName}`);
+	for (const c of info.meta?.astro?.clientOnlyComponents ?? [])
+		features.add(`c:${c.resolvedPath}\0${c.exportName}`);
+	return [...features];
+}
+
+function collectPruneBuildData(
+	graph: HashableModuleGraph,
+	bundle: Record<string, any> | undefined,
+	internals: BuildInternals,
+	root: URL,
+	serverIslandModules: ReadonlySet<string>,
+): BuiltContentPruneData {
+	const rootPrefix = rootToPosixPrefix(root);
+	const allIds = [...graph.getModuleIds()];
+	const contentRenderIds = new Set<string>();
+	const entries = new Map<string, { sourcePath: string; features: string[] }>();
+	const pinnedEntries = new Set<string>();
+	const sharedFilePaths = new Set<string>();
+
+	for (const id of allIds) {
+		if (!hasContentFlag(id, PROPAGATED_ASSET_FLAG)) continue;
+		const renderId = removeQueryString(id);
+		const sourcePath = toPosix(renderId);
+		const entryKey = rootRelativePath(root, renderId, false);
+		contentRenderIds.add(sourcePath);
+		const info = graph.getModuleInfo(renderId);
+		if (serverIslandModules.has(renderId) || (info?.meta?.astro?.scripts?.length ?? 0) > 0) {
+			pinnedEntries.add(entryKey);
+		}
+		entries.set(entryKey, {
+			sourcePath,
+			features: info ? collectDirectEntryFeatures(graph, renderId, info) : [],
+		});
+	}
+
+	for (const id of allIds) {
+		if (hasContentFlag(id, PROPAGATED_ASSET_FLAG)) continue;
+		const projectPath = toProjectFilePath(rootPrefix, id);
+		if (!projectPath) continue;
+		if (contentRenderIds.has(projectPath)) {
+			const info = graph.getModuleInfo(id);
+			const importers = [...(info?.importers ?? []), ...(info?.dynamicImporters ?? [])];
+			if (
+				!importers.some(
+					(imp) =>
+						!hasContentFlag(imp, PROPAGATED_ASSET_FLAG) &&
+						imp !== MODULES_MJS_VIRTUAL_ID &&
+						!toPosix(imp).endsWith('/content-modules.mjs'),
+				)
+			) {
+				continue;
+			}
+		}
+		sharedFilePaths.add(projectPath);
+	}
+	for (const wf of graph.getWatchFiles?.() ?? []) {
+		const projectPath = toProjectFilePath(rootPrefix, wf);
+		if (projectPath && !contentRenderIds.has(projectPath)) sharedFilePaths.add(projectPath);
+	}
+
+	return {
+		sharedFilePaths,
+		entries,
+		pinnedEntries,
+		prerenderCssChunks: internals.contentPrunePlan
+			? []
+			: collectPrerenderCssChunks(bundle, contentRenderIds),
+	};
+}
+
 /**
  * Captures a dependency hash for each prerendered page route during the build.
  *
@@ -463,11 +640,7 @@ export function foldBundleOutputs(
  * render modules sit behind `content-data`-pruned bridges.
  */
 export function pluginIncremental(internals: BuildInternals, root: URL): VitePlugin {
-	// Compiled CSS captured during transform, keyed by module id. Preprocessor
-	// output (Sass, Less, etc.) includes resolved partials and additionalData,
-	// so hashing it instead of the raw source detects changes in transitive
-	// preprocessor dependencies that are invisible to the Vite module graph.
-	const compiledCss = new Map<string, string>();
+	const rootPrefix = rootToPosixPrefix(root);
 
 	return {
 		name: '@astro/plugin-incremental',
@@ -477,21 +650,77 @@ export function pluginIncremental(internals: BuildInternals, root: URL): VitePlu
 				environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client
 			);
 		},
-		transform(code, id) {
+		outputOptions(outputOptions) {
+			const chunks = internals.contentPrunePlan?.previousCache.prerenderCssChunks;
+			const opts = outputOptions as Record<string, any>;
 			if (
-				this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender &&
-				CSS_LANGS_RE.test(id)
+				this.environment?.name !== ASTRO_VITE_ENVIRONMENT_NAMES.prerender ||
+				!chunks?.length ||
+				opts.codeSplitting === false ||
+				opts.manualChunks
 			) {
-				compiledCss.set(id, code);
+				return;
 			}
+			const existing = typeof opts.codeSplitting === 'object' ? opts.codeSplitting : {};
+			const replayGroups = chunks.map(({ name, modules }) => {
+				const set = new Set(modules);
+				return { name, test: (id: string) => set.has(id) };
+			});
+			opts.codeSplitting = {
+				...existing,
+				groups: [...(Array.isArray(existing.groups) ? existing.groups : []), ...replayGroups],
+			};
 		},
-		generateBundle() {
+		load(id) {
+			const plan = internals.contentPrunePlan;
+			if (
+				this.environment?.name !== ASTRO_VITE_ENVIRONMENT_NAMES.prerender ||
+				!plan ||
+				(id !== MODULES_MJS_VIRTUAL_ID && toPosix(removeQueryString(id)) !== plan.contentModulesId)
+			) {
+				return null;
+			}
+			return {
+				code: generatePrunedContentModulesCode(plan),
+				map: { mappings: '' },
+				meta: createContentDataIncrementalMetadata(),
+			};
+		},
+		transform: {
+			filter: {
+				id: CSS_LANGS_RE,
+			},
+			handler(code, id) {
+				if (
+					this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender &&
+					CSS_LANGS_RE.test(id)
+				) {
+					return {
+						meta: {
+							[COMPILED_CSS_META_KEY]: code,
+						},
+					};
+				}
+			},
+		},
+		generateBundle(_options, bundle) {
 			if (this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.client) {
 				foldClientDependencies(this, internals);
+				if (internals.builtContentPruneData) {
+					const built = internals.builtContentPruneData;
+					const contentPaths = new Set([...built.entries.values()].map((e) => e.sourcePath));
+					const watchFiles = (this as { getWatchFiles?: () => string[] }).getWatchFiles?.() ?? [];
+					for (const id of [...this.getModuleIds(), ...watchFiles]) {
+						const projectPath = toProjectFilePath(rootPrefix, id);
+						if (projectPath && !contentPaths.has(projectPath)) {
+							built.sharedFilePaths.add(projectPath);
+						}
+					}
+				}
 				return;
 			}
 
-			const transitiveGraph = createTransitiveGraphCache(this, compiledCss);
+			const transitiveGraph = createTransitiveGraphCache(this);
 			const hashes = new Map<string, string>();
 			const serverIslandComponents = new Set<string>();
 			for (const id of this.getModuleIds()) {
@@ -519,6 +748,13 @@ export function pluginIncremental(internals: BuildInternals, root: URL): VitePlu
 				transitiveGraph.hashes,
 			);
 			internals.serverIslandPageComponents = serverIslandComponents;
+			internals.builtContentPruneData = collectPruneBuildData(
+				this,
+				bundle as Record<string, any> | undefined,
+				internals,
+				root,
+				transitiveGraph.serverIslandModules,
+			);
 		},
 	};
 }
