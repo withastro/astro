@@ -131,6 +131,20 @@ export default function vitePluginComponentAssets({
 		},
 		configureServer(server) {
 			devServer = server;
+			// Asset modules embed renderer URLs from the client dependency optimizer, versioned with its
+			// `browserHash`. An optimizer re-run that changes the hash makes those URLs outdated (Vite
+			// answers them with 504) and reloads the page without any file change reaching `hotUpdate`.
+			let browserHash = server.environments.client?.depsOptimizer?.metadata.browserHash;
+			server.middlewares.use((_req, _res, next) => {
+				const hash = server.environments.client?.depsOptimizer?.metadata.browserHash;
+				if (hash !== browserHash) {
+					browserHash = hash;
+					for (const environment of Object.values(server.environments)) {
+						if (environment.config.consumer === 'server') invalidateDevAssets(environment);
+					}
+				}
+				next();
+			});
 		},
 
 		async buildApp(builder: ViteBuilder) {
@@ -272,16 +286,7 @@ export async function getComponentAssets(moduleId) {
 			handler() {
 				if (this.environment.config.consumer !== 'server') return;
 				// Any change can alter a component tree's stylesheets or islands: re-collect on next render.
-				for (const [moduleId, mod] of this.environment.moduleGraph.idToModuleMap) {
-					if (!moduleId.startsWith(RESOLVED_DEV_ASSETS_PREFIX)) continue;
-					this.environment.moduleGraph.invalidateModule(mod);
-					if (isRunnableDevEnvironment(this.environment)) {
-						const runnerModule = this.environment.runner.evaluatedModules.getModuleById(moduleId);
-						if (runnerModule) {
-							this.environment.runner.evaluatedModules.invalidateModule(runnerModule);
-						}
-					}
-				}
+				invalidateDevAssets(this.environment);
 			},
 		},
 
@@ -422,6 +427,18 @@ export async function getComponentAssets(moduleId) {
 		const environment = (context as unknown as { environment: { config: ResolvedConfig } })
 			.environment;
 		return path.resolve(environment.config.root, environment.config.build.outDir);
+	}
+}
+
+/** Invalidates the per-component dev asset modules so the next render collects them again. */
+function invalidateDevAssets(environment: DevEnvironment) {
+	for (const [moduleId, mod] of environment.moduleGraph.idToModuleMap) {
+		if (!moduleId.startsWith(RESOLVED_DEV_ASSETS_PREFIX)) continue;
+		environment.moduleGraph.invalidateModule(mod);
+		if (isRunnableDevEnvironment(environment)) {
+			const runnerModule = environment.runner.evaluatedModules.getModuleById(moduleId);
+			if (runnerModule) environment.runner.evaluatedModules.invalidateModule(runnerModule);
+		}
 	}
 }
 

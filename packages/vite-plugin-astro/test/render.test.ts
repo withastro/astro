@@ -101,6 +101,24 @@ describe('render API in dev, when a server environment resolves renderer entrypo
 		const response = await fetch(new URL(rendererUrl, server.resolvedUrls!.local[0]));
 		assert.equal(response.status, 200, rendererUrl);
 	});
+
+	it('updates the renderer-url after the client dependency optimizer changes its browser hash', async () => {
+		const mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
+		const before = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(before, /\?v=/);
+
+		// Stands in for an optimizer re-run that needs a reload: Vite commits new metadata with a new
+		// browser hash for every dependency, then reloads the page.
+		const optimizer = server.environments.client.depsOptimizer!;
+		const metadata = structuredClone(optimizer.metadata);
+		metadata.browserHash = 'rerun';
+		for (const info of Object.values(metadata.optimized)) info.browserHash = 'rerun';
+		optimizer.metadata = metadata;
+		await fetch(new URL('/', server.resolvedUrls!.local[0]));
+
+		const after = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(after, /\?v=rerun$/);
+	});
 });
 
 describe('render API in dev', () => {
