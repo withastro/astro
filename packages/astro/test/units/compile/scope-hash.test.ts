@@ -54,6 +54,17 @@ describe('Scoped style hash', () => {
 		assert.equal(mismatched.css, matching.html);
 	});
 
+	it('does not cut the path in the wrong place when lowercasing changes the root length', async () => {
+		// "İ" lowercases to "i̇" (two code units), so a root spelled with "i̇" must not be matched
+		// against a path spelled with "İ" by comparing lowercased strings.
+		const file = path.resolve('/tmp/İ/src/components/Box.astro');
+		const lowered = await compileScope(path.resolve('/tmp/i\u0307'), file);
+		const unrelated = await compileScope(path.resolve('/elsewhere'), file);
+
+		assert.ok(lowered.html);
+		assert.equal(lowered.html, unrelated.html);
+	});
+
 	it('treats a root with different casing as a different directory on case-sensitive filesystems', {
 		skip: isCaseInsensitiveFs,
 	}, async () => {
