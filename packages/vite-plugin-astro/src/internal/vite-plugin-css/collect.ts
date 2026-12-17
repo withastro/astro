@@ -71,16 +71,21 @@ export async function ensureModulesLoaded(
 		)
 			continue;
 
-		// If this module hasn't been transformed yet, fetch it to populate its importedModules.
-		// Modules invalidated since their last transform keep their importedModules and are skipped:
-		// transforming them here would make Vite answer a module runner holding an older copy
-		// `{ cache: true }`, so the runner would keep running stale code (#19078).
-		if (!imp.transformResult && !imp.lastInvalidationTimestamp && !imp.lastHMRTimestamp) {
+		// If this module hasn't been transformed yet, fetch it to populate its importedModules
+		if (!imp.transformResult) {
+			// A module invalidated since its last transform may still be held, as the old copy, by a
+			// module runner. Vite tells a runner its copy is stale only when the server holds no
+			// transform of the module when the runner asks for it (`fetchModule` with `cached: true`),
+			// so the transform made here is dropped again once the graph walk has what it needs (#19078).
+			const invalidated = Boolean(imp.lastInvalidationTimestamp || imp.lastHMRTimestamp);
 			try {
 				await env.fetchModule(imp.id);
 			} catch {
 				// Module may not be fetchable (e.g., virtual modules that resolve differently).
 				// Silently continue — the CSS walk will simply skip modules with empty importedModules.
+			}
+			if (invalidated) {
+				imp.transformResult = null;
 			}
 		}
 
