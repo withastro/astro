@@ -12,11 +12,13 @@ import type {
 	HastPluginDefinition,
 	HastPluginEntry,
 	HastPluginList,
+	MdastContent,
 	MdastPluginDefinition,
 	MdastPluginEntry,
 	MdastPluginList,
 } from 'satteri';
 import { createShikiHighlighter } from '@astrojs/internal-helpers/shiki';
+import type { AnyCollectionMetadata } from '@astrojs/internal-helpers/collections';
 import type {
 	AstroMarkdownOptions,
 	MarkdownHeading,
@@ -33,6 +35,8 @@ declare module 'satteri' {
 
 export interface SatteriAstroData {
 	frontmatter: Record<string, any>;
+	/** The content collection of the entry being rendered, when Astro knows it. */
+	collection?: AnyCollectionMetadata;
 	headings: MarkdownHeading[];
 	localImagePaths: Set<string>;
 	remoteImagePaths: Set<string>;
@@ -49,23 +53,76 @@ async function loadSatteri(): Promise<typeof import('satteri')> {
 
 export function createCollectImagesPlugin(
 	image: AstroMarkdownOptions['image'] = {},
-): MdastPluginDefinition {
+): MdastPluginEntry {
 	const domains = image?.domains ?? [];
 	const remotePatterns = image?.remotePatterns ?? [];
-	return {
-		name: 'collect-images',
-		image(node, ctx) {
-			const url = node.url ? decodeURI(node.url) : undefined;
-			if (!url) return;
 
-			const astro = ctx.data.astro;
-			if (URL.canParse(url)) {
-				if (isRemoteAllowed(url, { domains, remotePatterns })) {
-					astro?.remoteImagePaths.add(url);
-				}
-			} else if (!url.startsWith('/')) {
-				astro?.localImagePaths.add(url);
+	function collect(rawUrl: string | undefined, astro: SatteriAstroData | undefined) {
+		const url = rawUrl ? decodeURI(rawUrl) : undefined;
+		if (!url) return;
+
+		if (URL.canParse(url)) {
+			if (isRemoteAllowed(url, { domains, remotePatterns })) {
+				astro?.remoteImagePaths.add(url);
 			}
+		} else if (!url.startsWith('/')) {
+			astro?.localImagePaths.add(url);
+		}
+	}
+
+	// A factory entry so each compile gets its own reference/definition state,
+	// even when one plugin instance is shared across concurrent renders.
+	return () => {
+		const definitionUrls = new Map<string, string>();
+		const referencedIdentifiers = new Set<string>();
+		return {
+			name: 'collect-images',
+			image(node, ctx) {
+				collect(node.url, ctx.data.astro);
+			},
+			imageReference(node) {
+				referencedIdentifiers.add(node.identifier);
+			},
+			definition(node) {
+				// CommonMark gives the first definition of a label precedence.
+				if (!definitionUrls.has(node.identifier)) {
+					definitionUrls.set(node.identifier, node.url);
+				}
+			},
+			// Definitions can appear after the references that use them, so
+			// reference-style images are resolved once the whole document is visited.
+			after(_root, ctx) {
+				for (const identifier of referencedIdentifiers) {
+					collect(definitionUrls.get(identifier), ctx.data.astro);
+				}
+			},
+		};
+	};
+}
+
+/**
+ * Turns text directives that no plugin claimed (no `data.hName`) back into
+ * their source text, e.g. `:name[label]{key="value"}`. Without this, Sätteri
+ * renders unclaimed directives as nothing, so ordinary text such as `12:30`
+ * loses everything after the colon when `features.directive` is enabled.
+ * See https://github.com/withastro/astro/issues/18804
+ */
+export function createRestoreTextDirectivesPlugin(): MdastPluginDefinition {
+	return {
+		name: 'restore-text-directives',
+		textDirective(node, ctx) {
+			if ((node.data as { hName?: string } | undefined)?.hName) return;
+			const parts: MdastContent[] = [{ type: 'text', value: `:${node.name}` }];
+			if (node.children.length) {
+				parts.push({ type: 'text', value: '[' }, ...node.children, { type: 'text', value: ']' });
+			}
+			const attributes = Object.entries(node.attributes ?? {}).map(([key, value]) =>
+				value ? `${key}="${value}"` : key,
+			);
+			if (attributes.length) {
+				parts.push({ type: 'text', value: `{${attributes.join(' ')}}` });
+			}
+			ctx.replaceNode(node, parts);
 		},
 	};
 }
@@ -304,6 +361,7 @@ export async function createSatteriMarkdownProcessor(
 		async render(content, renderOpts) {
 			const astro: SatteriAstroData = {
 				frontmatter: renderOpts?.frontmatter ?? {},
+				collection: renderOpts?.collection,
 				headings: [],
 				localImagePaths: new Set(),
 				remoteImagePaths: new Set(),
@@ -312,6 +370,7 @@ export async function createSatteriMarkdownProcessor(
 			// Collect last so image-URL rewrites by user plugins are captured.
 			const allMdastPlugins: MdastPluginEntry[] = [
 				...userMdastPlugins,
+				createRestoreTextDirectivesPlugin(),
 				createCollectImagesPlugin(opts?.image),
 			];
 

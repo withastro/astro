@@ -1,0 +1,6 @@
+---
+const { context } = Astro.locals.netlify;
+---
+<p id="request-id">{context.requestId}</p>
+<p id="client-address">{Astro.clientAddress}</p>
+<p id="middleware">{Astro.locals.fromMiddleware}</p>

@@ -20,6 +20,19 @@ declare module 'astro:content' {
 
 	export type CollectionKey = keyof DataEntryMap;
 	export type CollectionEntry<C extends CollectionKey> = Flatten<DataEntryMap[C]>;
+	/** A collection entry read with `{ content: false }`, without `body` and `rendered`. */
+	export type CollectionEntryWithoutContent<C extends CollectionKey> = Omit<
+		CollectionEntry<C>,
+		'body' | 'rendered'
+	>;
+	type ContentOptionEnabled = '@@CONTENT_OPTION_ENABLED@@';
+	/** Requires `experimental.collectionStorageDrivers`. */
+	export type ReadEntryOptions = ContentOptionEnabled extends true
+		? {
+				/** When `false`, entries are returned without `body` and `rendered`, and can't be passed to `render()`. */
+				content?: boolean;
+			}
+		: { content?: never };
 
 	type AllValuesOf<T> = T extends any ? T[keyof T] : never;
 
@@ -36,6 +49,35 @@ declare module 'astro:content' {
 		id: string;
 	};
 
+	export function getCollection<
+		C extends keyof DataEntryMap,
+		E extends CollectionEntryWithoutContent<C>,
+	>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter: (entry: CollectionEntryWithoutContent<C>) => entry is E;
+			content: false;
+		},
+	): Promise<E[]>;
+	export function getCollection<C extends keyof DataEntryMap>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter?: (entry: CollectionEntryWithoutContent<C>) => unknown;
+			content: false;
+		},
+	): Promise<CollectionEntryWithoutContent<C>[]>;
+	export function getCollection<C extends keyof DataEntryMap, E extends CollectionEntry<C>>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter: (entry: CollectionEntry<C>) => entry is E;
+		},
+	): Promise<E[]>;
+	export function getCollection<C extends keyof DataEntryMap>(
+		query: ReadEntryOptions & {
+			name: C;
+			filter?: (entry: CollectionEntry<C>) => unknown;
+		},
+	): Promise<CollectionEntry<C>[]>;
 	export function getCollection<C extends keyof DataEntryMap, E extends CollectionEntry<C>>(
 		collection: C,
 		filter?: (entry: CollectionEntry<C>) => entry is E,
@@ -44,6 +86,62 @@ declare module 'astro:content' {
 		collection: C,
 		filter?: (entry: CollectionEntry<C>) => unknown,
 	): Promise<CollectionEntry<C>[]>;
+
+	type InferDescriptors<T> = T extends { descriptors?: infer D extends object } ? D : {};
+	// The config's descriptors override the loader's with the same key. The index signature lets
+	// code read a key on every collection, including those that don't set it.
+	type MergeDescriptors<TLoader, TConfig> = Omit<
+		InferDescriptors<TLoader>,
+		keyof InferDescriptors<TConfig>
+	> &
+		InferDescriptors<TConfig> & { [key: string]: import('astro').JSONValue | undefined };
+	type BuildTimeCollectionName = Extract<keyof DataEntryMap, string>;
+	type LiveCollectionName = Extract<keyof LiveContentConfig['collections'], string>;
+	// `Extract` keeps the collection config with a loader, out of the configs `defineCollection()` may return
+	type BuildTimeCollectionConfig<C extends BuildTimeCollectionName> = Extract<
+		ContentConfig['collections'][C],
+		{ loader: unknown }
+	>;
+	type BuildTimeCollectionMetadata = {
+		[C in BuildTimeCollectionName]: {
+			name: C;
+			type: 'build-time';
+			loader: { name: string };
+			descriptors: MergeDescriptors<
+				ExtractLoaderConfig<BuildTimeCollectionConfig<C>>,
+				BuildTimeCollectionConfig<C>
+			>;
+		};
+	}[BuildTimeCollectionName];
+	type LiveCollectionMetadata = {
+		[C in LiveCollectionName]: {
+			name: C;
+			type: 'live';
+			loader: { name: string };
+			descriptors: MergeDescriptors<
+				LiveContentConfig['collections'][C]['loader'],
+				LiveContentConfig['collections'][C]
+			>;
+		};
+	}[LiveCollectionName];
+	/**
+	 * Facts about a collection of the project, never its entries, with one variant for each
+	 * collection, and its exact `name` and `descriptors`. Pass `name` to `getCollection()` or
+	 * `getLiveCollection()`, depending on `type`. Code that runs outside the project, like
+	 * integrations and Markdown plugins, uses `AnyCollectionMetadata` from `astro` instead.
+	 */
+	export type CollectionMetadata = BuildTimeCollectionMetadata | LiveCollectionMetadata;
+	/**
+	 * The metadata of the collections that have the descriptors `D`, and optionally the type `T`.
+	 * Use it in a type guard, to narrow the result of `getCollectionsMetadata()` with `filter()`.
+	 */
+	export type CollectionMetadataWith<
+		D extends import('astro').CollectionDescriptors,
+		T extends CollectionMetadata['type'] = CollectionMetadata['type'],
+	> = import('astro').ExtractCollectionMetadata<CollectionMetadata, D, T>;
+
+	/** Returns the metadata of every collection of the project, build-time then live, without loading entries. Requires `experimental.collectionMetadata`. */
+	export function getCollectionsMetadata(): Promise<CollectionMetadata[]>;
 
 	export function getLiveCollection<C extends keyof LiveContentConfig['collections']>(
 		collection: C,
@@ -57,6 +155,22 @@ declare module 'astro:content' {
 		E extends keyof DataEntryMap[C] | (string & {}),
 	>(
 		entry: ReferenceDataEntry<C, E>,
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C> | undefined>;
+	export function getEntry<
+		C extends keyof DataEntryMap,
+		E extends keyof DataEntryMap[C] | (string & {}),
+	>(
+		collection: C,
+		id: E,
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C> | undefined>;
+	export function getEntry<
+		C extends keyof DataEntryMap,
+		E extends keyof DataEntryMap[C] | (string & {}),
+	>(
+		entry: ReferenceDataEntry<C, E>,
+		options?: ReadEntryOptions,
 	): E extends keyof DataEntryMap[C]
 		? Promise<DataEntryMap[C][E]>
 		: Promise<CollectionEntry<C> | undefined>;
@@ -66,6 +180,7 @@ declare module 'astro:content' {
 	>(
 		collection: C,
 		id: E,
+		options?: ReadEntryOptions,
 	): E extends keyof DataEntryMap[C]
 		? string extends keyof DataEntryMap[C]
 			? Promise<DataEntryMap[C][E]> | undefined
@@ -79,6 +194,11 @@ declare module 'astro:content' {
 	/** Resolve an array of entry references from the same collection */
 	export function getEntries<C extends keyof DataEntryMap>(
 		entries: ReferenceDataEntry<C, keyof DataEntryMap[C]>[],
+		options: ReadEntryOptions & { content: false },
+	): Promise<CollectionEntryWithoutContent<C>[]>;
+	export function getEntries<C extends keyof DataEntryMap>(
+		entries: ReferenceDataEntry<C, keyof DataEntryMap[C]>[],
+		options?: ReadEntryOptions,
 	): Promise<CollectionEntry<C>[]>;
 
 	export function render<C extends keyof DataEntryMap>(

@@ -5,9 +5,7 @@ import { loadFixture, type Fixture } from './test-utils.ts';
 
 let fixture: Fixture;
 
-// Svelte made breaking changes to async rendering in a patch.
-// TODO figure out if we need to change our code or not, might just be an upstream bug.
-describe.skip('Async rendering', () => {
+describe('Async rendering', () => {
 	before(async () => {
 		fixture = await loadFixture({
 			root: new URL('./fixtures/async-rendering/', import.meta.url),
@@ -23,7 +21,7 @@ describe.skip('Async rendering', () => {
 			const html = await fixture.readFile('/index.html');
 			const $ = cheerioLoad(html);
 
-			assert.ok($('.weather').text().startsWith('The current temperature at KSC is'));
+			assert.equal($('.weather').text(), 'The current temperature at KSC is 21°C.');
 		});
 	});
 });

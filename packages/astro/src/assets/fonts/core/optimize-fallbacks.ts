@@ -5,6 +5,34 @@ import { isGenericFontFamily, unifontFontFaceDataToProperties } from '../utils.j
 
 export interface CollectedFontForMetrics extends FontFileData {
 	data: Partial<unifont.FontFaceData>;
+	unicodeRange?: Array<string>;
+}
+
+const FIRST_PRINTABLE_ASCII = 0x20;
+const LAST_PRINTABLE_ASCII = 0x7e;
+
+/**
+ * Returns how many printable ASCII code points (U+0020-007E) a `unicode-range` includes. Capsize
+ * averages `xWidthAvg` over Latin sample characters (mostly space and lowercase letters), so a file
+ * covering fewer of them is measured on more `.notdef` glyphs. A missing range covers every code point.
+ */
+export function countPrintableAsciiCoverage(unicodeRange: Array<string> | undefined): number {
+	const ranges = unicodeRange
+		?.flatMap((value) => value.split(','))
+		.map((value) => {
+			const range = value.trim().replace(/^u\+/i, '');
+			const [start, end = start] = range.includes('?')
+				? [range.replaceAll('?', '0'), range.replaceAll('?', 'F')]
+				: range.split('-');
+			return [Number.parseInt(start, 16), Number.parseInt(end, 16)];
+		});
+	let count = 0;
+	for (let codePoint = FIRST_PRINTABLE_ASCII; codePoint <= LAST_PRINTABLE_ASCII; codePoint++) {
+		if (!ranges || ranges.some(([start, end]) => start <= codePoint && codePoint <= end)) {
+			count++;
+		}
+	}
+	return count;
 }
 
 /**
@@ -27,6 +55,47 @@ function deriveFallbackVariant(data: Partial<unifont.FontFaceData>): FallbackVar
 		if (!Number.isNaN(n) && n >= 700) return 'bold';
 	}
 	return 'normal';
+}
+
+function weightDistanceFrom400(weight: Partial<unifont.FontFaceData>['weight']): number {
+	if (weight === undefined) return 0;
+	const [min, max] = Array.isArray(weight)
+		? weight
+		: String(weight)
+				.split(' ')
+				.map((value) => (value === 'bold' ? 700 : value === 'normal' ? 400 : Number(value)));
+	const upper = max ?? min;
+	if (Number.isNaN(min) || Number.isNaN(upper)) return Number.POSITIVE_INFINITY;
+	if (min <= 400 && 400 <= upper) return 0;
+	return Math.min(Math.abs(min - 400), Math.abs(upper - 400));
+}
+
+/**
+ * Returns the collected font that best represents regular Latin text: the widest printable ASCII
+ * coverage first, then Latin subset, then normal style, then the weight closest to 400. Capsize
+ * computes `xWidthAvg` from Latin sample characters, so measuring a file without them (eg. a CJK
+ * `unicode-range` slice, see https://github.com/withastro/astro/issues/18979), another subset
+ * (eg. cyrillic) or an italic skews the metrics.
+ * See https://github.com/withastro/astro/issues/18736
+ */
+function pickFontForMetrics(
+	collectedFonts: Array<CollectedFontForMetrics>,
+): CollectedFontForMetrics {
+	const score = ({
+		data,
+		unicodeRange,
+	}: CollectedFontForMetrics): [number, number, number, number] => [
+		-countPrintableAsciiCoverage(unicodeRange),
+		data.meta?.subset === undefined || data.meta.subset === 'latin' ? 0 : 1,
+		data.style === undefined || data.style === 'normal' ? 0 : 1,
+		weightDistanceFrom400(data.weight),
+	];
+	const isBetter = (a: CollectedFontForMetrics, b: CollectedFontForMetrics) => {
+		const [scoreA, scoreB] = [score(a), score(b)];
+		const index = scoreA.findIndex((value, i) => value !== scoreB[i]);
+		return index !== -1 && scoreA[index] < scoreB[index];
+	};
+	return collectedFonts.reduce((best, collected) => (isBetter(collected, best) ? collected : best));
 }
 
 // Chromium and Firefox synthesize bold only from faces whose weight does not exceed 500.
@@ -130,6 +199,10 @@ export async function optimizeFallbacks({
 	// We prepend the fallbacks with the local fonts
 	fallbacks = [...uniqueFamilyFonts.map(nameForFont), ...fallbacks];
 	let css = '';
+	const metrics = await fontMetricsResolver.getMetrics(
+		family.name,
+		pickFontForMetrics(collectedFonts),
+	);
 
 	for (const { collected, variant, localFonts } of collectedWithLocalFonts) {
 		if (localFonts.length === 0) {
@@ -142,7 +215,6 @@ export async function optimizeFallbacks({
 				? { ...collected.data, weight: capWeight(collected.data.weight) }
 				: collected.data,
 		);
-		const metrics = await fontMetricsResolver.getMetrics(family.name, collected);
 		for (const { font, familyFont } of localFonts) {
 			css += fontMetricsResolver.generateFontFace({
 				metrics,

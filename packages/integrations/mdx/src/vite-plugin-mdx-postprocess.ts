@@ -6,7 +6,7 @@ import {
 	ASTRO_IMAGE_IMPORT,
 	USES_ASTRO_IMAGE_FLAG,
 } from '@astrojs/internal-helpers/mdx';
-import { type FileInfo, getFileInfo } from './utils.js';
+import { type FileInfo, getFileInfo, relativizeToRoot } from './utils.js';
 
 const underscoreFragmentImportRegex = /[\s,{]_Fragment[\s,}]/;
 const astroTagComponentImportRegex = /[\s,{]__astro_tag_component__[\s,}]/;
@@ -22,20 +22,24 @@ export function vitePluginMdxPostprocess(astroConfig: AstroConfig): Plugin {
 			handler(code, id) {
 				const fileInfo = getFileInfo(id, astroConfig);
 				const [imports, exports] = parse(code);
+				const isBuild = this.environment.config.command === 'build';
 
 				// Call a series of functions that transform the code
 				code = injectUnderscoreFragmentImport(code, imports);
 				code = injectMetadataExports(code, exports, fileInfo);
 				code = transformContentExport(code, exports);
+				// `moduleId` is looked up in the manifest, whose keys are stored relative to the
+				// project root in builds. The `file` export stays absolute.
 				code = annotateContentExport(
 					code,
-					id,
+					isBuild ? relativizeToRoot(id, astroConfig.root) : id,
 					this.environment.name === 'ssr' || this.environment.name === 'prerender',
 					imports,
 				);
 
-				// The code transformations above are append-only, so the line/column mappings are the same
-				// and we can omit the sourcemap for performance.
+				// `transformContentExport` replaces substrings in place with shorter ones, shifting
+				// columns on the affected lines. Returning `null` keeps the previous map, so those
+				// lines keep approximate column mappings.
 				return { code, map: null };
 			},
 		},
@@ -63,6 +67,9 @@ export function injectMetadataExports(
 	if (!exports.some(({ n }) => n === 'url')) {
 		code += `\nexport const url = ${JSON.stringify(fileInfo.fileUrl)};`;
 	}
+	// The `file` export is the public `MarkdownInstance.file`, so it keeps the absolute source
+	// path and embeds the build machine's path in the output.
+	// TODO: make `file` relative to the project root in Astro 8
 	if (!exports.some(({ n }) => n === 'file')) {
 		code += `\nexport const file = ${JSON.stringify(fileInfo.fileId)};`;
 	}

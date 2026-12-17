@@ -21,6 +21,16 @@ test.afterAll(async ({ astro }) => {
 });
 
 test.describe('Error display', () => {
+	test('explains why window is unavailable when rendering a React component', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/react-window'));
+		const message = page.locator('vite-error-overlay #message-content');
+		await expect(message).toContainText('browser-specific globals like window or document');
+		await expect(message).toContainText('use the client:only hydration directive');
+	});
+
 	test('detect syntax errors in template', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/astro-syntax-error'), { waitUntil: 'networkidle' });
 

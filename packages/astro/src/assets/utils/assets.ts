@@ -53,6 +53,8 @@ export const ASSETS_ESM_PLUGIN_NAME = 'astro:assets:esm';
 export interface AssetsPluginApi {
 	markReferenced(fsPath: string): void;
 	readonly referencedImages: ReadonlySet<string>;
+	/** Maps a source image path to every source image path emitted to the same output file. */
+	readonly sharedImageFiles: ReadonlyMap<string, ReadonlySet<string>>;
 	/**
 	 * Output file names of images emitted by the prerender environment, mapped to the source
 	 * paths that produced them. Only images whose `src` reads are tracked are included.

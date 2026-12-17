@@ -11,7 +11,9 @@ import {
 	getStyleHashes,
 	getStyleResources,
 	trackScriptIntegrity,
+	trackStyleHashes,
 } from '../../../dist/core/csp/common.js';
+import { createBuildInternals } from '../../../dist/core/build/internal.js';
 import { generateCspDigest } from '@astrojs/runtime/_internal/core/encryption.js';
 
 function buildSettings({ csp, injected }: { csp: any; injected: string[] }): any {
@@ -176,5 +178,41 @@ describe('trackScriptIntegrity()', () => {
 			clientFiles: ['_astro/style.css', 'public.js'],
 		});
 		assert.equal(result, undefined);
+	});
+});
+
+describe('trackStyleHashes()', () => {
+	it('hashes inline styles propagated from content collection entries', async () => {
+		const internals = createBuildInternals();
+		const content = '.red{color:red}\n';
+		internals.propagatedStylesMap.set(
+			'/src/content/posts/hello.mdx?astroPropagatedAssets',
+			new Set([
+				{ type: 'inline', content },
+				{ type: 'external', src: '_astro/hello.css' },
+			]),
+		);
+		const hashes = await trackStyleHashes({
+			internals,
+			settings: { renderers: [] } as any,
+			algorithm: 'SHA-256',
+		});
+		assert.deepStrictEqual(hashes, [await generateCspDigest(content, 'SHA-256')]);
+	});
+
+	it('does not hash the unmerged inline styles of pages', async () => {
+		const internals = createBuildInternals();
+		internals.pagesByViteID.set('/src/pages/index.astro', {
+			styles: [
+				{ depth: 0, order: 0, sheet: { type: 'inline', content: '.a{color:red}\n' } },
+				{ depth: 0, order: 1, sheet: { type: 'inline', content: '.b{color:blue}\n' } },
+			],
+		} as any);
+		const hashes = await trackStyleHashes({
+			internals,
+			settings: { renderers: [] } as any,
+			algorithm: 'SHA-256',
+		});
+		assert.deepStrictEqual(hashes, []);
 	});
 });

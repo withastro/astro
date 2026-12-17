@@ -272,8 +272,7 @@ test.describe('Dev Toolbar', () => {
 		}
 	});
 
-	// FIXME: This PR caused a regression in this test https://github.com/withastro/astro/pull/13383
-	test.skip('tooltip is rendered behind audit list window', async ({ page, astro }) => {
+	test('tooltip is rendered behind audit list window', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/tooltip-position'));
 
 		const toolbar = page.locator('astro-dev-toolbar');
@@ -282,11 +281,29 @@ test.describe('Dev Toolbar', () => {
 
 		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
 		const auditHighlights = auditCanvas.locator('astro-dev-toolbar-highlight');
+		const auditWindow = auditCanvas.locator('astro-dev-toolbar-audit-window');
+		await expect(auditWindow).toBeVisible();
+		await expect(auditHighlights).toHaveCount(4);
 		const highlight = auditHighlights.nth(1);
-
-		await expect(async () => {
-			await highlight.hover({ timeout: 100 });
-		}).rejects.toThrowError();
+		await expect(highlight).toBeVisible();
+		await highlight.focus();
+		const tooltip = highlight.locator('astro-dev-toolbar-tooltip');
+		await expect(tooltip).toBeVisible();
+		const box = (await tooltip.boundingBox())!;
+		const windowOnTop = await auditWindow.evaluate((element, tooltipBox) => {
+			const panel = element.getBoundingClientRect();
+			const left = Math.max(panel.left, tooltipBox.x);
+			const right = Math.min(panel.right, tooltipBox.x + tooltipBox.width);
+			const top = Math.max(panel.top, tooltipBox.y);
+			const bottom = Math.min(panel.bottom, tooltipBox.y + tooltipBox.height);
+			const root = element.getRootNode() as ShadowRoot;
+			return (
+				left < right &&
+				top < bottom &&
+				root.elementFromPoint((left + right) / 2, (top + bottom) / 2) === element
+			);
+		}, box);
+		expect(windowOnTop).toBe(true);
 	});
 
 	test('can open Settings app', async ({ page, astro }) => {

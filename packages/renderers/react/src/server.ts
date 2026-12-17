@@ -1,7 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
-import { incrementId } from './context.js';
+import { incrementComponentIndex, incrementId } from './context.js';
 import StaticHtml from './static-html.js';
 import type { RendererContext, RendererOptions } from './types.js';
 import { createFilter } from '@astrojs/internal-helpers/create-filter';
@@ -20,6 +20,21 @@ function getFilter(opts: RendererOptions | undefined) {
 		filters.set(opts, filter);
 	}
 	return filter;
+}
+
+function isReactElement(value: any): boolean {
+	return value?.['$$typeof'] === reactTypeof || value?.['$$typeof'] === reactTransitionalTypeof;
+}
+
+/**
+ * Whether a component's return value is nothing, a React element, or an array of those. Used to
+ * claim a component whose include/exclude filter matched even when it doesn't return a single
+ * React element (e.g. `null`).
+ */
+function isReactOutput(value: unknown): boolean {
+	if (value == null || typeof value === 'boolean') return true;
+	if (Array.isArray(value)) return value.every(isReactOutput);
+	return isReactElement(value);
 }
 
 async function check(
@@ -50,22 +65,30 @@ async function check(
 		return false;
 	}
 
+	// When the user's include/exclude filter matched, it can break the tie for components
+	// that legitimately render nothing. The trial render still decides everything else.
+	// See https://github.com/withastro/astro/issues/19077
+	const filterMatched = filter != null && metadata?.componentUrl != null;
+
 	let isReactComponent = false;
+	let error: unknown;
 	function Tester(...args: Array<any>) {
 		try {
 			const vnode = Component(...args);
-			if (
-				vnode &&
-				(vnode['$$typeof'] === reactTypeof || vnode['$$typeof'] === reactTransitionalTypeof)
-			) {
+			if (isReactElement(vnode) || (filterMatched && isReactOutput(vnode))) {
 				isReactComponent = true;
 			}
-		} catch {}
+		} catch (e) {
+			error = e;
+		}
 
 		return React.createElement('div');
 	}
 
 	await renderToStaticMarkup.call(this, Tester, props, children);
+
+	// Surface the component's own error if no other renderer claims it.
+	if (!isReactComponent && filterMatched && error) throw error;
 
 	return isReactComponent;
 }
@@ -89,8 +112,10 @@ async function renderToStaticMarkup(
 	metadata?: AstroComponentMetadata,
 ) {
 	let prefix;
+	let componentIndex = 0;
 	if (this && this.result) {
 		prefix = incrementId(this.result);
+		componentIndex = incrementComponentIndex(this.result, Component);
 	}
 	const attrs: Record<string, any> = { prefix };
 	const opts = this?.options ?? {};
@@ -126,6 +151,14 @@ async function renderToStaticMarkup(
 		attrs['data-action-result'] = JSON.stringify(formState[0]);
 		attrs['data-action-key'] = formState[1];
 		attrs['data-action-name'] = formState[2];
+	}
+	// React keys each `useActionState()` by the component's name, key and position in its root,
+	// and applies `formState` wherever the key matches. Every island is its own root, so islands
+	// of one component would share a key, and a form submitted from one would set the state of
+	// all. The prefix keeps these keys apart from short keys such as `'1'` that a user passes.
+	// See https://github.com/withastro/astro/issues/18874
+	if (componentIndex > 0 && newProps.key === undefined) {
+		newProps.key = `astro-island-${componentIndex}`;
 	}
 	const vnode = React.createElement(Component, newProps);
 	const renderOptions = {

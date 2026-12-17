@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
+import { getEnvironment, setEnvironment } from '../../../dist/core/environment/index.js';
 import { FetchState } from '../../../dist/core/fetch/fetch-state.js';
 import {
 	createComponent,
@@ -9,8 +11,9 @@ import {
 	renderComponent,
 	renderHead,
 } from '../../../dist/runtime/server/index.js';
-import type { SSRManifestCSP } from '../../../dist/types/public/internal.js';
+import type { SSRLoadedRenderer, SSRManifestCSP } from '../../../dist/types/public/internal.js';
 import type { TestPipeline } from '../test-utils.ts';
+import type { MiddlewareHandler } from '../../../dist/types/public/common.js';
 import type { AstroLogger } from '../../../dist/core/logger/core.js';
 import { createBasicPipeline, renderThroughMiddleware, SpyLogger } from '../test-utils.ts';
 
@@ -38,6 +41,9 @@ type CspTestConfig = {
 	styleAttrResources?: string[];
 	styleAttrHashes?: string[];
 	streaming?: boolean;
+	shouldInjectCspMetaTags?: boolean;
+	renderers?: SSRLoadedRenderer[];
+	onRequest?: MiddlewareHandler;
 };
 
 function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): TestPipeline {
@@ -57,8 +63,10 @@ function createCspPipeline(config: CspTestConfig = {}, logger?: AstroLogger): Te
 	return createBasicPipeline({
 		...(logger ? { logger } : {}),
 		...(config.streaming !== undefined ? { streaming: config.streaming } : {}),
+		...(config.renderers ? { renderers: config.renderers } : {}),
 		manifest: {
-			shouldInjectCspMetaTags: true,
+			shouldInjectCspMetaTags: config.shouldInjectCspMetaTags ?? true,
+			...(config.onRequest ? { middleware: async () => ({ onRequest: config.onRequest }) } : {}),
 			csp: {
 				cspDestination: config.cspDestination,
 				algorithm: config.algorithm || 'SHA-256',
@@ -165,7 +173,6 @@ describe('CSP Rendering', () => {
 
 		it('does not hash empty children on external stylesheets and scripts', async () => {
 			const pipeline = createCspPipeline();
-			const { setEnvironment } = await import('../../../dist/core/environment/index.js');
 			const { productionEnvironment } = await import(
 				'../../../dist/core/environment/production.js'
 			);
@@ -389,6 +396,78 @@ describe('CSP Rendering', () => {
 			);
 		});
 
+		it('applies CSP values inserted from middleware before next()', async () => {
+			const pipeline = createCspPipeline({
+				onRequest: (context, next) => {
+					context.csp?.insertDirective('img-src https://middleware.example.com');
+					context.csp?.insertScriptResource('https://scripts.middleware.example.com');
+					context.csp?.insertScriptHash('sha256-middlewareScriptHash');
+					context.csp?.insertStyleResource('https://styles.middleware.example.com');
+					context.csp?.insertStyleHash('sha256-middlewareStyleHash');
+					return next();
+				},
+			});
+
+			const { html } = await renderPage(SimplePage, pipeline);
+			const $ = cheerio.load(html);
+			const csp = parseCsp($('meta[http-equiv="Content-Security-Policy"]').attr('content')!);
+
+			assert.deepEqual(csp.get('img-src'), ['https://middleware.example.com']);
+			assert.ok(csp.get('script-src')!.includes('https://scripts.middleware.example.com'));
+			assert.ok(csp.get('script-src')!.includes("'sha256-middlewareScriptHash'"));
+			assert.ok(csp.get('style-src')!.includes('https://styles.middleware.example.com'));
+			assert.ok(csp.get('style-src')!.includes("'sha256-middlewareStyleHash'"));
+		});
+
+		it('applies middleware CSP values for the rewritten route after Astro.rewrite()', async () => {
+			const pipeline = createCspPipeline({
+				onRequest: (context, next) => {
+					const name = context.url.pathname === '/admin' ? 'admin' : 'index';
+					context.csp?.insertScriptResource(`https://${name}.example.com`);
+					return next();
+				},
+			});
+			const AdminPage = createComponent(() => {
+				return render`<html>
+		<head>${renderHead()}</head>
+		<body>${maybeRenderHead()}<h1>Admin</h1></body>
+	</html>`;
+			});
+			const RewritingPage = createComponent((result: any) => {
+				return result.createAstro({}, {}).rewrite('/admin');
+			});
+			const adminRoute = {
+				type: 'page' as const,
+				route: '/admin',
+				pathname: '/admin',
+				component: 'src/pages/admin.astro',
+				params: [] as string[],
+				segments: [] as any[],
+				pattern: /^\/admin$/ as RegExp,
+				distURL: [] as URL[],
+				prerender: true,
+				fallbackRoutes: [] as any[],
+				isIndex: false,
+				origin: 'project' as const,
+			};
+			setEnvironment(pipeline.manifest, {
+				...getEnvironment(pipeline.manifest),
+				tryRewrite: async () => ({
+					routeData: adminRoute as any,
+					componentInstance: { default: AdminPage } as any,
+					newUrl: new URL('http://localhost/admin'),
+					pathname: '/admin',
+				}),
+			});
+
+			const { html } = await renderPage(RewritingPage, pipeline);
+			const $ = cheerio.load(html);
+			const csp = parseCsp($('meta[http-equiv="Content-Security-Policy"]').attr('content')!);
+
+			assert.ok(csp.get('script-src')!.includes('https://admin.example.com'));
+			assert.ok(!csp.get('script-src')!.includes('https://index.example.com'));
+		});
+
 		it('includes hashes inserted by components rendered after the head in non-streaming renders', async () => {
 			const pipeline = createCspPipeline({ streaming: false });
 
@@ -516,6 +595,62 @@ describe('CSP Rendering', () => {
 
 			const meta = $('meta[http-equiv="Content-Security-Policy"]');
 			assert.equal(meta.attr('content'), undefined, 'Should not have CSP meta tag');
+		});
+
+		it('includes renderer hydration script hashes in the streamed CSP header', async () => {
+			const hydrationScript = 'window._$HY={};';
+			const pipeline = createCspPipeline({
+				cspDestination: 'header',
+				streaming: true,
+				renderers: [
+					{
+						name: 'test-renderer',
+						ssr: {
+							check: async () => false,
+							renderToStaticMarkup: async () => ({ html: '' }),
+							renderHydrationScript: () => `<script>${hydrationScript}</script><!--xs-->`,
+						},
+					},
+				],
+			});
+
+			const { response } = await renderPage(SimplePage, pipeline, false);
+
+			const header = response.headers.get('content-security-policy');
+			assert.ok(header, 'Should have CSP header');
+			const digest = createHash('sha256').update(hydrationScript).digest('base64');
+			assert.ok(header.includes(`'sha256-${digest}'`), 'Header should include hydration hash');
+		});
+
+		it('should serve CSP via headers when the adapter handles static headers', async () => {
+			const pipeline = createCspPipeline({
+				cspDestination: 'adapter',
+				styleHashes: ['sha256-test123'],
+			});
+
+			const { response } = await renderPage(SimplePage, pipeline, true);
+
+			const header = response.headers.get('content-security-policy');
+			assert.ok(header, 'Should have CSP header');
+			assert.ok(header.includes('sha256-test123'), 'Header should include hash');
+		});
+
+		it('should not serve CSP headers when CSP injection is disabled, as in dev', async () => {
+			const pipeline = createCspPipeline({
+				cspDestination: 'adapter',
+				shouldInjectCspMetaTags: false,
+				styleHashes: ['sha256-test123'],
+			});
+
+			const { html, response } = await renderPage(SimplePage, pipeline, true);
+			const $ = cheerio.load(html);
+
+			assert.equal(
+				response.headers.get('content-security-policy'),
+				null,
+				'Should not have CSP header',
+			);
+			assert.equal($('meta[http-equiv="Content-Security-Policy"]').length, 0);
 		});
 	});
 

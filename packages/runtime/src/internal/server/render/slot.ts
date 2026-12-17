@@ -3,11 +3,7 @@ import { HTMLString, markHTMLString, unescapeHTML } from '../escape.js';
 import { renderChild } from './any.js';
 import { renderTemplate } from './astro/render-template.js';
 import { chunkToString, type RenderDestination, type RenderInstance } from './common.js';
-import {
-	isScriptInstruction,
-	type RenderInstruction,
-	type RenderScriptInstruction,
-} from './instruction.js';
+import { isScriptInstruction, type RenderInstruction } from './instruction.js';
 
 type RenderTemplateResult = ReturnType<typeof renderTemplate>;
 export type ComponentSlots = Record<string, ComponentSlotValue>;
@@ -19,18 +15,20 @@ const slotString = Symbol.for('astro:slot-string');
 
 /**
  * A part of a slot's content stream: either already-stringified HTML or a
- * position-sensitive script instruction that is resolved (and deduplicated)
- * lazily when the slot is finally stringified.
+ * position-sensitive instruction (a script, or a once-per-page hydration
+ * instruction from a JSX-rendered component) that is resolved (and
+ * deduplicated) lazily when the slot is finally stringified.
  */
-export type SlotStringChunk = string | RenderScriptInstruction;
+export type SlotStringChunk = string | RenderInstruction;
 
 export class SlotString extends HTMLString {
 	public instructions: null | RenderInstruction[];
 	/**
 	 * The slot's content as an ordered stream. Unlike `instructions` (which holds
-	 * position-independent instructions like head/hydration content), scripts are
-	 * kept inline here so they render at their original position instead of being
-	 * hoisted to the start of the slot output.
+	 * position-independent instructions like head/hydration content), scripts and
+	 * the hydration instructions of JSX-rendered components are kept inline here so
+	 * they render at their original position instead of being hoisted to the start
+	 * of the slot output.
 	 */
 	public chunks: SlotStringChunk[];
 	public [slotString]: boolean;

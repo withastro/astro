@@ -104,8 +104,9 @@ async function computeStaticPaths(
 
 	validateGetStaticPathsResult(staticPaths, route);
 
-	const keyedStaticPaths = staticPaths as GetStaticPathsResultKeyed;
-	keyedStaticPaths.keyed = new Map<string, GetStaticPathsItem>();
+	const keyedStaticPaths: GetStaticPathsResultKeyed = Object.assign(staticPaths.slice(), {
+		keyed: new Map<string, GetStaticPathsItem>(),
+	});
 
 	for (const sp of keyedStaticPaths) {
 		const paramsKey = stringifyParams(sp.params, route, trailingSlash);

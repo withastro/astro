@@ -167,21 +167,20 @@ export function getActionContext(context: APIContext): AstroActionContext {
 	let action: AstroActionContext['action'] = undefined;
 
 	if (callerInfo && context.request.method === 'POST' && !actionResultAlreadySet) {
+		const { manifest } = getFetchStateFromAPIContext(context);
+		// Middleware may authorize on `action.name`, so it must be exactly the name passed to
+		// `getAction()` below. When the client appends a trailing slash to action paths, that
+		// slash is not part of the name and is removed for both.
+		const actionName = shouldAppendForwardSlash(manifest.trailingSlash, manifest.buildFormat)
+			? removeTrailingForwardSlash(callerInfo.name)
+			: callerInfo.name;
 		action = {
 			calledFrom: callerInfo.from,
-			name: callerInfo.name,
+			name: actionName,
 			handler: async () => {
-				const { manifest } = getFetchStateFromAPIContext(context);
-				const callerInfoName = shouldAppendForwardSlash(
-					manifest.trailingSlash,
-					manifest.buildFormat,
-				)
-					? removeTrailingForwardSlash(callerInfo.name)
-					: callerInfo.name;
-
 				let baseAction;
 				try {
-					baseAction = await getAction(manifest, callerInfoName);
+					baseAction = await getAction(manifest, actionName);
 				} catch (error) {
 					// Check if this is an ActionNotFoundError by comparing the name property
 					// We use this approach instead of instanceof because the error might be
@@ -258,7 +257,11 @@ export function getActionContext(context: APIContext): AstroActionContext {
 
 function getCallerInfo(ctx: APIContext) {
 	if (ctx.routePattern === ACTION_RPC_ROUTE_PATTERN) {
-		return { from: 'rpc', name: ctx.url.pathname.replace(/^.*\/_actions\//, '') } as const;
+		// Read the name from the path as sent, which keeps the client's encoding of each key.
+		// `ctx.url.pathname` is decoded and partly re-encoded during routing, so it would not
+		// match the only encoding `getAction()` accepts.
+		const pathname = new URL(ctx.request.url).pathname;
+		return { from: 'rpc', name: pathname.replace(/^.*\/_actions\//, '') } as const;
 	}
 	const queryParam = ctx.url.searchParams.get(ACTION_QUERY_PARAMS.actionName);
 	if (queryParam) {
