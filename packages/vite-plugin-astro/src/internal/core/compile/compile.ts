@@ -94,7 +94,10 @@ export async function compile({
 			compact: astroConfig.compressHTML,
 			filename: emittedFilename,
 			inlineComponentAssets,
-			normalizedFilename: normalizeFilename(filename, astroConfig.root),
+			// Only the scope hash ignores root casing. `emittedFilename` must keep the exact-case
+			// check: the build manifest keys it is looked up against are relativized with an exact
+			// (case-sensitive) root match, so both have to agree.
+			normalizedFilename: normalizeFilename(filename, astroConfig.root, isCaseInsensitiveFs),
 			sourcemap: 'both',
 			internalURL,
 			// TODO: remove in Astro v8
@@ -179,7 +182,7 @@ function handleCompileResultErrors(
 // Default filesystems on Windows and macOS are case-insensitive.
 const isCaseInsensitiveFs = process.platform === 'win32' || process.platform === 'darwin';
 
-function normalizeFilename(filename: string, root: URL) {
+function normalizeFilename(filename: string, root: URL, ignoreRootCase = false) {
 	const normalizedFilename = normalizePath(filename);
 	const normalizedRoot = normalizePath(fileURLToPath(root));
 	// The scope hash is derived from this root-relative path. On case-insensitive filesystems the
@@ -190,7 +193,7 @@ function normalizeFilename(filename: string, root: URL) {
 	const prefix = normalizedFilename.slice(0, normalizedRoot.length);
 	if (
 		prefix === normalizedRoot ||
-		(isCaseInsensitiveFs && prefix.toLowerCase() === normalizedRoot.toLowerCase())
+		(ignoreRootCase && prefix.toLowerCase() === normalizedRoot.toLowerCase())
 	) {
 		return normalizedFilename.slice(normalizedRoot.length - 1);
 	} else {
