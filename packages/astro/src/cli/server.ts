@@ -46,16 +46,18 @@ export const previewServerCommand: BackgroundCommandConfig = {
 	envVar: 'ASTRO_PREVIEW_BACKGROUND',
 };
 
+const BACKGROUND_SERVER_ENV_VAR = 'ASTRO_BACKGROUND_SERVER';
+
 /**
  * Whether the current process is a server spawned by `astro <command> --background`, which sets
- * the command's env var to `'1'`. Other values, such as the documented opt-out `0`, mean a
- * foreground server.
+ * `ASTRO_BACKGROUND_SERVER` to the command. The command's own env var does not count: users set
+ * it by hand, to any value, to opt out of agent auto-backgrounding.
  */
 export function isBackgroundServerProcess(
 	config: BackgroundCommandConfig,
 	env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	return env[config.envVar] === '1';
+	return env[BACKGROUND_SERVER_ENV_VAR] === config.command;
 }
 
 export interface BackgroundResult {
@@ -222,7 +224,8 @@ export async function background({
 		windowsHide: true,
 		stdio: ['ignore', logFd, logFd],
 		cwd: rootPath,
-		env: { ...process.env, [config.envVar]: '1' },
+		// `config.envVar` keeps the child out of agent auto-backgrounding, so it does not respawn itself.
+		env: { ...process.env, [config.envVar]: '1', [BACKGROUND_SERVER_ENV_VAR]: config.command },
 	});
 
 	child.unref();
