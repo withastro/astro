@@ -30,7 +30,6 @@ function fakeTypeScriptExtension() {
 		get disposedRegistrations() {
 			return disposedRegistrations;
 		},
-		/** Simulates TypeScript 7 (re)starting its language server. */
 		initialize(sdk: { isCurrent(): boolean }) {
 			for (const listener of listeners) listener(sdk);
 		},

@@ -4,7 +4,6 @@ import * as vscode from 'vscode';
 const TYPESCRIPT_EXTENSION_ID = 'TypeScriptTeam.native-preview';
 export const CONTRIBUTOR_ID = 'astro-build.astro-vscode';
 
-/** The parts of the TypeScript 7 extension API (`typescript/vscode`) that Astro uses. */
 export interface TypeScriptExtensionApi {
 	onLanguageServerInitialized(
 		listener: (sdk: { isCurrent(): boolean }) => unknown,
@@ -21,27 +20,19 @@ export interface TypeScriptExtensionApi {
 }
 
 export interface ContentMapperRegistration extends vscode.Disposable {
-	/** Whether TypeScript 7 currently provides TypeScript features for `.astro` files. */
 	typescriptHandlesAstroFiles(): boolean;
 }
 
 export interface ContentMapperOptions {
-	/** Absolute path to the bundled content mapper server. */
 	mapperPath: string;
-	/** Called when `typescriptHandlesAstroFiles()` may have changed. */
 	onDidChange: () => void;
 	contentMappersEnabled?: () => boolean;
 }
 
-// TypeScript applies `js/ts.*` changes after a debounce, by restarting or stopping its server.
-// Restarts fire `onLanguageServerInitialized`; stops have no event, so check again once it is done.
+// TypeScript stopping its server after a debounced `js/ts.*` change fires no event, so re-check later.
 const SETTINGS_SETTLE_DELAY = 1000;
 
-/**
- * Registers the bundled Astro content mapper for `.astro` files outside of projects that configure
- * one. With it, TypeScript 7 handles every `.astro` file whenever its server runs with content
- * mappers enabled, so ownership does not depend on the workspace's tsconfig files.
- */
+// Covering inferred projects means TypeScript 7 owns every `.astro` file, whatever the tsconfig says.
 export function registerContentMapper(
 	api: TypeScriptExtensionApi,
 	{
@@ -88,7 +79,6 @@ export function registerContentMapper(
 	};
 }
 
-/** Activates TypeScript 7, if installed, and registers the Astro content mapper with it. */
 export async function activateContentMapper(
 	context: vscode.ExtensionContext,
 	onDidChange: () => void,

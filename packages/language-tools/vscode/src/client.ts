@@ -73,8 +73,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 
 	const tsdk = (await getTsdk(context))!.tsdk;
 
-	// When TypeScript 7 starts or stops handling `.astro` files, restart the language server so it
-	// stops or resumes providing its own TypeScript features.
+	// The server picks its TypeScript features at startup, so a change of owner needs a restart.
 	let typescriptHandledByContentMapper = false;
 	const contentMapper = await activateContentMapper(context, () => {
 		if (

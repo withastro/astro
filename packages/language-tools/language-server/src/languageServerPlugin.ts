@@ -39,16 +39,15 @@ export function getLanguageServicePlugins(
 	collectionConfig: CollectionConfig,
 	initializeParams?: InitializeParams,
 ) {
-	// Set by the client when TypeScript 7 handles `.astro` files through the Astro content mapper.
-	// Providing TypeScript features here too would duplicate its diagnostics, completions and hovers.
-	const typeScriptHandledElsewhere =
+	// TypeScript 7 already provides these features; providing them here too would duplicate them.
+	const typeScriptHandledByContentMapper =
 		initializeParams?.initializationOptions?.typescriptHandledByContentMapper === true;
 
 	const LanguageServicePlugins = [
 		createHtmlService(),
 		createCssService(),
 		createEmmetService(),
-		...(typeScriptHandledElsewhere
+		...(typeScriptHandledByContentMapper
 			? []
 			: [
 					...createTypeScriptServices(ts, {
