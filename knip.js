@@ -68,6 +68,7 @@ export default {
 				// Image services
 				'test/test-image-service.ts',
 				'test/test-remote-image-service.ts',
+				'test/test-external-image-service.ts',
 				// Can't detect this file when using inside a vite plugin
 				'src/vite-plugin-app/createAstroServerApp.ts!',
 			],
@@ -91,6 +92,12 @@ export default {
 				// remark/rehype pipeline. Knip flags it because it's referenced from source.
 				'@astrojs/markdown-remark',
 			],
+		},
+		'packages/vite-plugin-astro': {
+			entry: [srcEntry, dtsEntry, testEntry],
+			project,
+			// Resolved from the user's project to read the installed Astro version.
+			ignoreDependencies: ['astro'],
 		},
 		'packages/astro-prism': {
 			entry: [srcEntry, dtsEntry, testEntry],

@@ -87,7 +87,7 @@ describe('Vercel edge middleware', () => {
 		const requestedPaths: string[] = [];
 		const server = http.createServer((req, res) => {
 			requestedPaths.push(req.url!);
-			if (req.url === '/_render') {
+			if (req.url!.startsWith('/_render?')) {
 				res.writeHead(302, { Location: '/target' });
 				res.end();
 				return;
@@ -100,7 +100,10 @@ describe('Vercel edge middleware', () => {
 			const response = await module.default(new Request(`http://127.0.0.1:${port}/foo`), {});
 			assert.equal(response.status, 302);
 			assert.equal(response.headers.get('location'), '/target');
-			assert.deepEqual(requestedPaths, ['/_render']);
+			assert.equal(requestedPaths.length, 1);
+			const forwarded = new URL(requestedPaths[0], 'http://127.0.0.1');
+			assert.equal(forwarded.pathname, '/_render');
+			assert.equal(forwarded.searchParams.get('x_astro_path'), '/foo');
 		} finally {
 			server.close();
 		}
@@ -113,6 +116,25 @@ describe('Vercel edge middleware', () => {
 			root: './fixtures/middleware-without-edge-file/',
 		});
 		await fixture.build({});
+		const entry = new URL(
+			'../.vercel/output/functions/_middleware.func/middleware.mjs',
+			fixture.config.outDir,
+		);
+		const middleware = await import(entry.href);
+		const forwarded = t.mock.method(globalThis, 'fetch', async () => new Response('ok'));
+		await middleware.default(new Request('http://example.com/foo'), {});
+		assert.equal(forwarded.mock.callCount(), 1);
+		const headers = new Headers(forwarded.mock.calls[0].arguments[1]?.headers);
+		assert.deepEqual(JSON.parse(headers.get('x-astro-locals')!), {});
+	});
+
+	it('edge middleware builds when using a dynamic import', {
+		timeout: 30000,
+	}, async (t) => {
+		const fixture = await loadFixture({
+			root: './fixtures/edge-middleware-using-dynamic-import/',
+		});
+		await assert.doesNotReject(fixture.build({}));
 		const entry = new URL(
 			'../.vercel/output/functions/_middleware.func/middleware.mjs',
 			fixture.config.outDir,

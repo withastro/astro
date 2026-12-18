@@ -1,4 +1,4 @@
-import { escapeHTML, Fragment, markHTMLString, Renderer } from '../server/index.js';
+import { escapeHTML, Fragment, isHTMLString, markHTMLString, Renderer } from '../server/index.js';
 
 const AstroJSX = 'astro:jsx';
 const Empty = Symbol('empty');
@@ -53,6 +53,11 @@ export function transformSlots(vnode: AstroVNode) {
 function markRawChildren(child: any): any {
 	if (typeof child === 'string') return markHTMLString(child);
 	if (Array.isArray(child)) return child.map((c) => markRawChildren(c));
+	// `set:html` opts into raw HTML, so other objects with a string representation render
+	// their string form unescaped. See #18990.
+	if (child && typeof child === 'object' && !isVNode(child) && !isHTMLString(child)) {
+		return markHTMLString(String(child));
+	}
 	return child;
 }
 

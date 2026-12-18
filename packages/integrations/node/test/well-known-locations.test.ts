@@ -80,5 +80,42 @@ describe('test URIs beginning with a dot', () => {
 				'dotfolder file should not be served via .well-known path traversal',
 			);
 		});
+
+		for (const url of [
+			'/.well-known/%2e%2e/.hidden-file',
+			'/.well-known/%2E%2E/.hidden-file',
+			'/.well-known/.%2e/.hidden-file',
+			'/.well-known/..%2f.hidden-file',
+			'/.well-known/%2e%2e/.hidden/file.json',
+		]) {
+			it(`denies dotfile access via percent-encoded traversal: ${url}`, async () => {
+				const handler = await fixture.loadNodeAdapterHandler();
+				const { req, res, done } = createRequestAndResponse({ method: 'GET', url });
+
+				handler(req, res);
+				req.send();
+
+				await done;
+				assert.notEqual(
+					res.statusCode,
+					200,
+					'dotfile should not be served via encoded .well-known path traversal',
+				);
+			});
+		}
+
+		it('still serves well-known files through the handler', async () => {
+			const handler = await fixture.loadNodeAdapterHandler();
+			const { req, res, done } = createRequestAndResponse({
+				method: 'GET',
+				url: '/.well-known/apple-app-site-association',
+			});
+
+			handler(req, res);
+			req.send();
+
+			await done;
+			assert.equal(res.statusCode, 200);
+		});
 	});
 });

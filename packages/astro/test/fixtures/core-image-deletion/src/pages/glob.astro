@@ -1,0 +1,12 @@
+---
+const images = import.meta.glob<{ default: ImageMetadata }>('../glob-assets/*.jpg');
+const awaited = (await images['../glob-assets/globAwaited.jpg']()).default;
+const used = (await images['../glob-assets/globUsed.jpg']()).default;
+await images['../glob-assets/globClientCss.jpg']();
+---
+
+<p>{awaited.width}</p>
+<img src={used.src} alt="" />
+<script>
+	import '../styles/client.css';
+</script>

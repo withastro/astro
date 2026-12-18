@@ -2148,6 +2148,101 @@ export const FileGlobNotSupported = {
 
 /**
  * @docs
+ * @message
+ * **Example error message:**<br/>
+ * `getCollectionsMetadata()` requires the `experimental.collectionMetadata` flag.
+ * @description
+ * `getCollectionsMetadata()` was called, but the `experimental.collectionMetadata` flag is not enabled. Enable the flag in your Astro config to list the collections of your project.
+ */
+export const CollectionMetadataNotEnabled = {
+	name: 'CollectionMetadataNotEnabled',
+	title: 'Collection metadata is not enabled.',
+	message: '`getCollectionsMetadata()` requires the `experimental.collectionMetadata` flag.',
+	hint: 'Set `experimental.collectionMetadata` to `true` in your Astro config.',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message
+ * **Example error message:**<br/>
+ * The `content` option of `getCollection()`, `getEntry()` and `getEntries()` requires collection storage drivers.
+ * @description
+ * The `content` option of `getCollection()`, `getEntry()` and `getEntries()` is part of the experimental collection storage drivers, and requires the `experimental.collectionStorageDrivers` flag. Enable the flag in your Astro config, or remove the `content` option.
+ */
+export const ContentOptionNotEnabled = {
+	name: 'ContentOptionNotEnabled',
+	title: 'The `content` option is not enabled.',
+	message:
+		'The `content` option of `getCollection()`, `getEntry()` and `getEntries()` requires collection storage drivers.',
+	hint: 'Set `experimental.collectionStorageDrivers` to `true` in your Astro config, or remove the `content` option.',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message
+ * **Example error message:**<br/>
+ * The collection `docs` sets the `storage` option, but collection storage drivers aren't enabled.
+ * @description
+ * A collection sets the `storage` option, but the `experimental.collectionStorageDrivers` flag is not enabled. Enable the flag in your Astro config, or remove the `storage` option to keep the collection bundled with your site.
+ */
+export const CollectionStorageDriversNotEnabled = {
+	name: 'CollectionStorageDriversNotEnabled',
+	title: 'Collection storage drivers are not enabled.',
+	message: (collection: string) =>
+		`The collection \`${collection}\` sets the \`storage\` option, but collection storage drivers aren't enabled.`,
+	hint: 'Set `experimental.collectionStorageDrivers` to `true` in your Astro config, or remove the `storage` option from the collection.',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message
+ * **Example error message:**<br/>
+ * Could not delete the snapshot `a1b2c3`: the server this build produced reads it.
+ * @description
+ * An integration tried to delete, in the `astro:build:done` hook, the collection storage snapshot that the current build wrote. The server the build produced reads this snapshot, so deleting it would break the deployment.
+ */
+export const CollectionStorageSnapshotInUse = {
+	name: 'CollectionStorageSnapshotInUse',
+	title: 'Cannot delete the snapshot of the current build.',
+	message: (snapshot: string) =>
+		`Could not delete the snapshot \`${snapshot}\`: the server this build produced reads it.`,
+	hint: 'Only delete the snapshots of earlier builds. Compare each snapshot with the `snapshot` of the handle before deleting it.',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message
+ * **Example error message:**<br/>
+ * Could not use the collection storage driver `my-driver`. Its entrypoint must default-export a function that creates the driver.
+ * @description
+ * The entrypoint of a collection storage driver must be a package specifier or the URL of a module whose default export is a function returning the driver. The driver must implement `openWriter()` and `openReader()`, and the writer returned by `openWriter()` must implement `write()` and `commit()`.
+ */
+export const InvalidCollectionStorageDriver = {
+	name: 'InvalidCollectionStorageDriver',
+	title: 'Invalid collection storage driver.',
+	message: (entrypoint: string, reason: string) =>
+		`Could not use the collection storage driver \`${entrypoint}\`. ${reason}`,
+	hint: 'Check that the driver package is installed, and that the `storage` option of your collection uses the function the driver package provides.',
+} satisfies ErrorData;
+
+/**
+ * @docs
+ * @message
+ * **Example error message:**<br/>
+ * The entry `intro` of the collection `docs` was read with `{ content: false }`, so it can't be rendered.
+ * @description
+ * Entries read with `{ content: false }` don't include the content needed to render them. Read the entry without this option, for example with `getEntry()`, before passing it to `render()`.
+ */
+export const RenderEntryWithoutContentError = {
+	name: 'RenderEntryWithoutContentError',
+	title: 'Attempted to render an entry read without its content.',
+	message: (collection: string, id: string) =>
+		`The entry \`${id}\` of the collection \`${collection}\` was read with \`{ content: false }\`, so it can't be rendered.`,
+	hint: 'Pass the entry returned by `getEntry(collection, id)` to `render()` instead.',
+} satisfies ErrorData;
+
+/**
+ * @docs
  * @kind heading
  * @name Action Errors
  */

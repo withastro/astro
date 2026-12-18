@@ -1,0 +1,9 @@
+---
+import unused from '../../assets/unused.jpg';
+
+export function getStaticPaths() {
+	return [{ params: { slug: 'x' }, cacheKey: 'v1' }];
+}
+---
+
+<p>{unused.width}</p>
