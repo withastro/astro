@@ -1,0 +1,17 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { posts } from '../data/posts.ts';
+---
+
+<Layout title="Astro routing in Vite">
+	<h1>Astro routing in Vite</h1>
+	<ul>
+		{
+			posts.map((post) => (
+				<li>
+					<a href={`/blog/${post.slug}/`}>{post.title}</a>
+				</li>
+			))
+		}
+	</ul>
+</Layout>

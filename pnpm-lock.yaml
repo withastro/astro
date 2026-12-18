@@ -473,6 +473,18 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  examples/vite-plugin-router:
+    dependencies:
+      '@astrojs/vite-plugin-astro':
+        specifier: ^0.1.6
+        version: link:../../packages/vite-plugin-astro
+      '@astrojs/vite-plugin-router':
+        specifier: ^0.0.0
+        version: link:../../packages/vite-plugin-router
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
+
   examples/with-markdoc:
     dependencies:
       '@astrojs/markdoc':
@@ -8099,6 +8111,30 @@ importers:
       astro-scripts:
         specifier: workspace:*
         version: link:../../scripts
+      vite:
+        specifier: ^8.3.8
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/vite-plugin-router/test/fixtures/basic:
+    dependencies:
+      '@astrojs/vite-plugin-astro':
+        specifier: workspace:*
+        version: link:../../../../vite-plugin-astro
+      '@astrojs/vite-plugin-router':
+        specifier: workspace:*
+        version: link:../../..
+      vite:
+        specifier: ^8.3.8
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/vite-plugin-router/test/fixtures/server-output:
+    dependencies:
+      '@astrojs/vite-plugin-astro':
+        specifier: workspace:*
+        version: link:../../../../vite-plugin-astro
+      '@astrojs/vite-plugin-router':
+        specifier: workspace:*
+        version: link:../../..
       vite:
         specifier: ^8.3.8
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
