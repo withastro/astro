@@ -212,8 +212,11 @@ export default function createIntegration({
 							needsImagesBinding || needsImagesBindingForDev ? imagesBindingName : false,
 						needsWorkerCache,
 						resolveUrlTransformations:
-							runtimeService === 'cloudflare' && command === 'build'
-								? () => (urlTransformations ??= getUrlTransformations(_config, logger))
+							runtimeService === 'cloudflare' && (command === 'build' || command === 'dev')
+								? () =>
+										(urlTransformations ??= getUrlTransformations(_config, logger, {
+											dev: command === 'dev',
+										}))
 								: undefined,
 					}),
 					...(prerenderEnvironment === 'workerd' && {

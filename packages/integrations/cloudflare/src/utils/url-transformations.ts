@@ -32,6 +32,8 @@ export interface UrlTransformations {
  *
  * @param config - Astro's config.
  * @param logger - Warns about each entry that is ignored, or that allows any origin.
+ * @param options.dev - Whether the settings are for local development, where Miniflare can fetch
+ *   images from hosts Cloudflare can't, such as `localhost`.
  * @returns The settings, without `allowedOrigins` when no remote images are allowed, which leaves
  *   transformations restricted to the Worker's own zone.
  * @throws If the result has more origins than Cloudflare allows.
@@ -39,12 +41,13 @@ export interface UrlTransformations {
 export function getUrlTransformations(
 	config: Pick<AstroConfig, 'image' | 'build'>,
 	logger: AstroIntegrationLogger,
+	{ dev = false }: { dev?: boolean } = {},
 ): UrlTransformations {
 	const origins: string[] = [];
 	let anyOrigin = false;
 
 	for (const domain of new Set(config.image.domains)) {
-		const result = toHostname(domain, 'Astro only matches it as an exact hostname');
+		const result = toHostname(domain, 'Astro only matches it as an exact hostname', dev);
 		if (typeof result === 'string') {
 			origins.push(result);
 		} else {
@@ -55,7 +58,7 @@ export function getUrlTransformations(
 	}
 	const patterns = new Map(config.image.remotePatterns.map((p) => [JSON.stringify(p), p]));
 	for (const pattern of patterns.values()) {
-		const result = toAllowedOrigin(pattern);
+		const result = toAllowedOrigin(pattern, dev);
 		if (result === ANY_ORIGIN) {
 			anyOrigin = true;
 		} else if (typeof result === 'string') {
@@ -67,7 +70,7 @@ export function getUrlTransformations(
 		}
 	}
 	for (const prefix of getAssetsPrefixHostnames(config.build.assetsPrefix)) {
-		const result = toHostname(prefix, 'it is not a hostname');
+		const result = toHostname(prefix, 'it is not a hostname', dev);
 		if (typeof result === 'string') {
 			origins.push(result);
 		} else {
@@ -96,7 +99,7 @@ export function getUrlTransformations(
 	return { allowedOrigins };
 }
 
-function toAllowedOrigin(pattern: RemotePattern): string | Skip {
+function toAllowedOrigin(pattern: RemotePattern, dev: boolean): string | Skip {
 	const protocol = pattern.protocol?.toLowerCase();
 	if (protocol && protocol !== 'http' && protocol !== 'https') {
 		return { skip: 'it allows no HTTP origins.' };
@@ -113,6 +116,7 @@ function toAllowedOrigin(pattern: RemotePattern): string | Skip {
 	const hostname = toHostname(
 		pattern.hostname.replace(WILDCARD_PREFIX_RE, ''),
 		'Astro only supports a leading `*.` or `**.` wildcard, so it never matches',
+		dev,
 	);
 	if (typeof hostname !== 'string') {
 		return hostname;
@@ -130,11 +134,11 @@ function toAllowedOrigin(pattern: RemotePattern): string | Skip {
 	return pathname === '/' ? origin : `${origin}${pathname}`;
 }
 
-function toHostname(value: string, invalidReason: string): string | Skip {
+function toHostname(value: string, invalidReason: string, dev: boolean): string | Skip {
 	if (!HOSTNAME_RE.test(value)) {
 		return { skip: `${invalidReason}.` };
 	}
-	if (!value.includes('.')) {
+	if (!dev && !value.includes('.')) {
 		return {
 			skip: "Cloudflare's allowed origins need at least two labels, such as `example.com`.",
 		};

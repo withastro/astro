@@ -155,6 +155,23 @@ describe('getUrlTransformations', () => {
 		]);
 	});
 
+	it('keeps hosts with a single label in dev', () => {
+		const warnings: string[] = [];
+		const result = getUrlTransformations(
+			{
+				image: {
+					domains: [],
+					remotePatterns: [{ protocol: 'http', hostname: 'localhost', port: '1337' }],
+				},
+				build: {},
+			} as unknown as Config,
+			{ warn: (message: string) => warnings.push(message) } as unknown as AstroIntegrationLogger,
+			{ dev: true },
+		);
+		assert.deepEqual(result, { allowedOrigins: ['localhost'] });
+		assert.deepEqual(warnings, []);
+	});
+
 	it('ignores domains that Astro matches as exact hostnames', () => {
 		const domains = ['*.example.com', 'https://example.com', 'example.com:8080', 'a,b.com', ''];
 		const { result, warnings } = convert({ domains });

@@ -47,9 +47,13 @@ describe('ExternalImageService dev mode', () => {
 		await devServer.stop();
 	});
 
-	it('does not generate /cdn-cgi/image/ URLs in dev mode', async () => {
-		const res = await fixture.fetch('/');
-		const html = await res.text();
-		assert.ok(!html.includes('/cdn-cgi/image/'), 'expected no cdn-cgi URL in dev mode');
+	it('transforms /cdn-cgi/image/ URLs in dev mode', async () => {
+		const html = await (await fixture.fetch('/')).text();
+		const src = /src="(\/cdn-cgi\/image\/[^"]+)"/.exec(html)?.[1].replaceAll('&#38;', '&');
+		assert.ok(src, 'expected a /cdn-cgi/image/ URL in dev mode');
+
+		const res = await fixture.fetch(src, { headers: { Accept: 'image/webp' } });
+		assert.equal(res.status, 200);
+		assert.equal(res.headers.get('content-type'), 'image/webp');
 	});
 });
