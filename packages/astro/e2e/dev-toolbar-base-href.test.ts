@@ -93,10 +93,12 @@ async function expectDevScriptsLoaded(page: Page, viteBase = '') {
 /** Minimal reverse proxy (HTTP and WebSocket) in front of the dev server, on another origin. */
 async function startProxy(target: URL) {
 	const port = Number(target.port);
+	// `URL#hostname` keeps the brackets around IPv6 addresses (e.g. `[::1]`), which Node can't resolve
+	const hostname = target.hostname.replace(/^\[(.*)\]$/, '$1');
 	const server = http.createServer((req, res) => {
 		const upstream = http.request(
 			{
-				host: target.hostname,
+				host: hostname,
 				port,
 				path: req.url,
 				method: req.method,
@@ -110,7 +112,7 @@ async function startProxy(target: URL) {
 		req.pipe(upstream);
 	});
 	server.on('upgrade', (req, socket, head) => {
-		const upstream = net.connect(port, target.hostname, () => {
+		const upstream = net.connect(port, hostname, () => {
 			const headers = Object.entries({ ...req.headers, host: target.host })
 				.map(([key, value]) => `${key}: ${value}`)
 				.join('\r\n');
