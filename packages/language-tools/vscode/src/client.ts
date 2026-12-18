@@ -75,26 +75,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 
 	// The server picks its TypeScript features at startup, so a change of owner needs a restart.
 	let typescriptHandledByContentMapper = false;
-	const contentMapper = await activateContentMapper(context, () => {
-		if (
-			client?.isRunning() &&
-			contentMapper?.typescriptHandlesAstroFiles() !== typescriptHandledByContentMapper
-		) {
+	await activateContentMapper(context, (handled) => {
+		typescriptHandledByContentMapper = handled;
+		if (client?.isRunning()) {
 			client
 				.restart()
 				.catch((error) => console.error('Failed to restart the Astro language server:', error));
 		}
 	});
 
-	const initializationOptions = () => {
-		typescriptHandledByContentMapper = contentMapper?.typescriptHandlesAstroFiles() ?? false;
-		return {
+	const initializationOptions = () =>
+		({
 			typescript: { tsdk },
 			contentIntellisense: hasContentIntellisense,
 			disableAutoImportCache: shouldDisableAutoImportCache,
 			typescriptHandledByContentMapper,
-		} satisfies InitOptions;
-	};
+		}) satisfies InitOptions;
 
 	const clientOptions = {
 		documentSelector: [
