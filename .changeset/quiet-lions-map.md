@@ -2,7 +2,7 @@
 '@astrojs/ts-content-mapper': minor
 ---
 
-Declares `.astro` as the default extension in the content mapper manifest, so a `tsconfig.json` entry no longer needs an `extensions` field:
+Handles `.astro` files by default, so you no longer need to list the extension when adding the content mapper to your `tsconfig.json`:
 
 ```json
 {
