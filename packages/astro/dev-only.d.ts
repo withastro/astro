@@ -21,6 +21,7 @@ declare module 'virtual:astro:adapter-config/client' {
 
 declare module 'virtual:astro:actions/options' {
 	export const shouldAppendTrailingSlash: boolean;
+	export const standardSchema: boolean;
 }
 
 declare module 'virtual:astro:actions/entrypoint' {

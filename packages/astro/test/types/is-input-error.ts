@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { expectTypeOf } from 'expect-type';
 import { isInputError } from '../../dist/actions/runtime/client.js';
-import { defineAction } from '../../dist/actions/runtime/server.js';
+import { defineAction } from '../../dist/actions/runtime/entrypoints/server.js';
 import { z } from '../../dist/zod.js';
 
 const exampleAction = defineAction({

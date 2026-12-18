@@ -162,6 +162,7 @@ export function vitePluginActions({
 						export const shouldAppendTrailingSlash = ${JSON.stringify(
 							shouldAppendForwardSlash(settings.config.trailingSlash, settings.config.build.format),
 						)};
+						export const standardSchema = ${settings.config.experimental.standardSchema};
 					`,
 					};
 				}

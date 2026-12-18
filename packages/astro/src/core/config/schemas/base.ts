@@ -564,6 +564,10 @@ export const AstroConfigSchema = z.object({
 				.boolean()
 				.optional()
 				.default(ASTRO_CONFIG_DEFAULTS.experimental.collectionStorageDrivers),
+			standardSchema: z
+				.boolean()
+				.optional()
+				.default(ASTRO_CONFIG_DEFAULTS.experimental.standardSchema),
 		})
 		.prefault({}),
 	legacy: z

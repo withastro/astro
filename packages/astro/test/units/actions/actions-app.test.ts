@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as devalue from 'devalue';
 import { z } from 'zod';
-import { defineAction, getActionContext } from '../../../dist/actions/runtime/server.js';
+import { createDefineAction, getActionContext } from '../../../dist/actions/runtime/server.js';
 import { ActionError } from '../../../dist/actions/runtime/client.js';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
 import { createTestApp, createPage, createRouteData } from '../mocks.ts';
 import { spreadPart, staticPart } from '../routing/test-helpers.ts';
 import type { RouteData } from '../../../dist/types/public/internal.js';
 
+const defineAction = createDefineAction(false);
 const noopPage = createComponent(() => render``);
 
 const actionRouteData: RouteData = createRouteData({

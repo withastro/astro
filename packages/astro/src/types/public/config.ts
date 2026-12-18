@@ -3711,6 +3711,27 @@ export interface AstroUserConfig<
 		collectionStorageDrivers?: boolean;
 
 		/**
+		 * @name experimental.standardSchema
+		 * @type {boolean}
+		 * @default `false`
+		 * @description
+		 *
+		 * Enables [Standard Schema](https://standardschema.dev/) validators such as Valibot and
+		 * ArkType in build-time and live collections, loaders, and JSON actions.
+		 * Also enables `experimental_image()` and `experimental_reference()` from `astro/content/fields`.
+		 * Zod 4 schemas work with either setting. Form actions only accept Zod 4 schemas.
+		 *
+		 * ```js
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   experimental: { standardSchema: true },
+		 * });
+		 * ```
+		 */
+		standardSchema?: boolean;
+
+		/**
 		 * @name experimental.incrementalBuild
 		 * @type {boolean}
 		 * @default `false`

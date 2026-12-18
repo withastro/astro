@@ -196,6 +196,15 @@ describe('deserializeActionResult', () => {
 		assert.ok(Array.isArray(result.error.issues));
 	});
 
+	it('roundtrips symbols in validation issue paths', () => {
+		const key = Symbol('field');
+		const error = new ActionInputError([{ message: 'Invalid', path: [{ key }, 0, key] }]);
+		const result = deserializeActionResult(serializeActionResult({ data: undefined, error }));
+		assert.ok(result.error instanceof ActionInputError);
+		assert.deepEqual(result.error.issues[0].path, ['Symbol(field)', 0, 'Symbol(field)']);
+		assert.deepEqual(result.error.fields, { 'Symbol(field)': ['Invalid'] });
+	});
+
 	it('roundtrips complex data types', () => {
 		const date = new Date('2024-06-15');
 		const set = new Set(['a', 'b']);

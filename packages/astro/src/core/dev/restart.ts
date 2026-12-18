@@ -251,6 +251,7 @@ export async function createContainerWithAutomaticRestart({
 			logger,
 			watcher: restart.container.viteServer.watcher,
 			store: previousContentLayer.store,
+			viteServer: restart.container.viteServer,
 			loadStorageDriver: createViteDriverLoader(restart.container.viteServer),
 			dev: true,
 		});

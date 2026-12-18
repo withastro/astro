@@ -3,11 +3,16 @@ import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import type { MarkdownRenderer } from '@astrojs/internal-helpers/markdown';
 import PQueue from 'p-queue';
-import type { FSWatcher } from 'vite';
+import type { FSWatcher, ViteDevServer } from 'vite';
 import xxhash from 'xxhash-wasm';
 import type * as z from 'zod/v4';
-import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
+import {
+	AstroError,
+	AstroErrorData,
+	createSafeError,
+} from '@astrojs/runtime/_internal/core/errors/index.js';
 import { normalizeEntrypoint } from '../core/entrypoint.js';
+import { isSchemaFactory } from '../core/errors/standard-schema.js';
 import type { AstroLogger } from '../core/logger/core.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { ContentEntryType, RefreshContentOptions } from '../types/public/content.js';
@@ -40,8 +45,10 @@ import {
 	getEntryData,
 	globalContentConfigObserver,
 	loaderReturnSchema,
+	resolveCollectionSchema,
 	safeStringify,
 } from './utils.js';
+import { createViteImageSourceResolver } from './image.js';
 import { createWatcherWrapper, type WrappedWatcher } from './watcher.js';
 
 export interface ContentLayerOptions {
@@ -50,6 +57,7 @@ export interface ContentLayerOptions {
 	logger: AstroLogger;
 	watcher?: FSWatcher;
 	contentConfigObserver?: ContentObservable;
+	viteServer?: ViteDevServer;
 	/** Creates the driver of collections with a storage driver. Defaults to importing the entrypoint of their descriptor. */
 	loadStorageDriver?: LoadCollectionStorageDriver;
 	/**
@@ -80,6 +88,7 @@ export class ContentLayer {
 	#markdownRenderer?: MarkdownRenderer;
 	#generateDigest?: (data: Record<string, unknown> | string) => string;
 	#contentConfigObserver: ContentObservable;
+	#viteServer?: ViteDevServer;
 	#unsubscribeStoreWrites?: () => void;
 	#lastResolvedConfigDigest?: string;
 	/** The metadata of each build-time collection, when `experimental.collectionMetadata` is enabled. */
@@ -95,6 +104,7 @@ export class ContentLayer {
 		logger,
 		store,
 		watcher,
+		viteServer,
 		contentConfigObserver = globalContentConfigObserver,
 		loadStorageDriver,
 		writesStoredCollections = true,
@@ -107,6 +117,7 @@ export class ContentLayer {
 		this.#store = store;
 		this.#settings = settings;
 		this.#contentConfigObserver = contentConfigObserver;
+		this.#viteServer = viteServer;
 		if (watcher) {
 			this.#watcher = createWatcherWrapper(watcher);
 		}
@@ -168,9 +179,11 @@ export class ContentLayer {
 	 */
 	watchContentConfig() {
 		this.#unsubscribe?.();
-		this.#unsubscribe = this.#contentConfigObserver.subscribe(async (ctx) => {
+		this.#unsubscribe = this.#contentConfigObserver.subscribe((ctx) => {
 			if (ctx.status === 'loaded' && ctx.config.digest !== this.#lastConfigDigest) {
-				this.sync();
+				this.sync().catch((error) => {
+					this.#logger.error('content', createSafeError(error).message);
+				});
 			}
 		});
 	}
@@ -275,6 +288,9 @@ export class ContentLayer {
 	}
 
 	async #doSync(options: RefreshContentOptions) {
+		const imageResolver = this.#viteServer
+			? createViteImageSourceResolver(this.#viteServer)
+			: undefined;
 		let contentConfig = this.#contentConfigObserver.get();
 		const logger = this.#logger.forkIntegrationLogger('content');
 
@@ -385,15 +401,9 @@ export class ContentLayer {
 					return;
 				}
 
-				let { schema } = collection;
 				const loaderName = 'loader' in collection ? (collection as any).loader.name : 'content';
-
-				if (!schema && 'loader' in collection && typeof collection.loader === 'object') {
-					schema = collection.loader.schema;
-					if (!schema && collection.loader.createSchema) {
-						({ schema } = await collection.loader.createSchema());
-					}
-				}
+				const { standardSchema } = this.#settings.config.experimental;
+				const { schema } = await resolveCollectionSchema(collection, name, standardSchema);
 
 				// If loaders are specified, only sync the specified loaders
 				if (
@@ -405,22 +415,27 @@ export class ContentLayer {
 					return;
 				}
 
+				const resolved = { ...collection, schema };
+				const hasFactory = isSchemaFactory(collection.schema);
+				let firstEntry = true;
 				const context = await this.#getLoaderContext({
 					collectionName: name,
-					parseData: ({ id, data, filePath = '' }) =>
-						getEntryData(
+					parseData: ({ id, data, filePath = '', rawData }) => {
+						const config = firstEntry || !hasFactory ? resolved : collection;
+						firstEntry = false;
+						return getEntryData(
 							{
 								id,
 								collection: name,
 								unvalidatedData: data,
-								_internal: {
-									rawData: undefined,
-									filePath,
-								},
+								_internal: { rawData, filePath, imageResolver },
 							},
-							{ ...collection, schema },
+							config,
 							false,
-						),
+							undefined,
+							standardSchema,
+						);
+					},
 					loaderName,
 					refreshContextData: options?.context,
 				});
@@ -556,6 +571,13 @@ export class ContentLayer {
 		const collectionNames = new Set(Object.keys(collections));
 		for (const collectionName of collectionNames) {
 			for (const entry of this.#store.values(collectionName)) {
+				for (const target of entry?.referencedCollections ?? []) {
+					if (!collectionNames.has(target)) {
+						logger.error(
+							`Invalid content reference: entry "${entry.id}" in collection "${collectionName}" references collection "${target}", but that collection does not exist.`,
+						);
+					}
+				}
 				if (entry?.data) {
 					this.#findInvalidReferences(
 						entry.data,
@@ -629,10 +651,7 @@ export class ContentLayer {
 				const collectionsJson = JSON.parse(collections);
 				collectionsJson.entries ??= {};
 
-				for (const { hasSchema, name } of collectionsJson.collections) {
-					if (!hasSchema) {
-						continue;
-					}
+				for (const { name } of collectionsJson.collections) {
 					const entries = this.#store.values(name);
 					if (!entries?.[0]?.filePath) {
 						continue;

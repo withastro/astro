@@ -184,6 +184,7 @@ export async function syncInternal({
 				logger,
 				store,
 				watcher,
+				viteServer: tempViteServer,
 				loadStorageDriver,
 				writesStoredCollections: command !== 'sync',
 				// Dev servers sync through here too when they restart

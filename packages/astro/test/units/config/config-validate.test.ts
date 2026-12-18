@@ -765,4 +765,8 @@ describe('Config Validation', () => {
 			assert.equal(result.experimental.collectionStorageDrivers, false);
 		});
 	});
+
+	it('disables experimental.standardSchema by default', async () => {
+		assert.equal((await validateConfig({})).experimental.standardSchema, false);
+	});
 });

@@ -577,6 +577,12 @@ importers:
       '@oslojs/encoding':
         specifier: ^1.1.0
         version: 1.1.0
+      '@standard-community/standard-form':
+        specifier: ~0.1.2
+        version: 0.1.2(@standard-schema/spec@1.1.0)
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
       am-i-vibing:
         specifier: ^0.5.0
         version: 0.5.0
@@ -2985,6 +2991,12 @@ importers:
         specifier: workspace:*
         version: link:../../..
 
+  packages/astro/test/fixtures/core-image-errors-frontmatter:
+    dependencies:
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
   packages/astro/test/fixtures/core-image-fs-config:
     dependencies:
       astro:
@@ -3268,9 +3280,18 @@ importers:
 
   packages/astro/test/fixtures/data-collections-schema:
     dependencies:
+      '@valibot/to-json-schema':
+        specifier: ^1.8.0
+        version: 1.8.1(valibot@1.6.0)
+      arktype:
+        specifier: ^2.2.10
+        version: 2.2.10
       astro:
         specifier: workspace:*
         version: link:../../..
+      valibot:
+        specifier: ^1.5.0
+        version: 1.6.0(typescript@6.0.3)
 
   packages/astro/test/fixtures/debug-component:
     dependencies:
@@ -8081,6 +8102,12 @@ packages:
       zod:
         optional: true
 
+  '@ark/schema@0.56.9':
+    resolution: {integrity: sha512-3kFUweE9PagqzEC9FEOirBRrVxBj0D6o8UiZDDrCyrcaBepRFHjUezf6MuTk8mKfJ4NKzSsaUCOVK+jzcm+dPw==}
+
+  '@ark/util@0.56.9':
+    resolution: {integrity: sha512-/yA1me+AMmI75VaQ5owz1A1owopAJ0ZZFXy9SI1Q69kErJfxuglQBYjGeOTFyygJjZ9Rf4UjCtD5XTuEiNiGHw==}
+
   '@assemblyscript/loader@0.19.23':
     resolution: {integrity: sha512-ulkCYfFbYj01ie1MDOyxv2F6SpRN1TOj7fQxbP07D6HmeR+gr2JLSmINKjga2emB+b1L2KGrFKBTc+e00p54nw==}
 
@@ -11826,6 +11853,11 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
+  '@standard-community/standard-form@0.1.2':
+    resolution: {integrity: sha512-4Wg94qliSRIwZ6X3PVMAf5VSn7ZqVqoRk/k6CHgiO9x0aEslSsWhJ+0gaHeku96kutQw5J5H5tnZBoP1SlYfpQ==}
+    peerDependencies:
+      '@standard-schema/spec': ^1.1.0
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -12740,6 +12772,12 @@ packages:
   aria-query@5.3.2:
     resolution: {integrity: sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==}
     engines: {node: '>= 0.4'}
+
+  arkregex@0.0.15:
+    resolution: {integrity: sha512-mu9vS4b8kTipqr2AfVIL1NYhGH47CZgPdYFzB762lu4/dsxm7hmNsN3ayDahcM9OhepOpTQc+W744yh4KE+mAw==}
+
+  arktype@2.2.10:
+    resolution: {integrity: sha512-xfum3++1RGjULFBeeXph3XrejEhAfswZlpH/V5m324j8aZ/53tHUd8OPCXE1v5iU/2UEkn/ZDFUT0Exkjv96xA==}
 
   array-buffer-byte-length@1.0.2:
     resolution: {integrity: sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw==}
@@ -17922,6 +17960,12 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
+  '@ark/schema@0.56.9':
+    dependencies:
+      '@ark/util': 0.56.9
+
+  '@ark/util@0.56.9': {}
+
   '@assemblyscript/loader@0.19.23': {}
 
   '@astro-community/astro-embed-baseline-status@0.2.2':
@@ -21610,6 +21654,10 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
+  '@standard-community/standard-form@0.1.2(@standard-schema/spec@1.1.0)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+
   '@standard-schema/spec@1.1.0': {}
 
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.2)':
@@ -22674,6 +22722,16 @@ snapshots:
   aria-query@5.3.1: {}
 
   aria-query@5.3.2: {}
+
+  arkregex@0.0.15:
+    dependencies:
+      '@ark/util': 0.56.9
+
+  arktype@2.2.10:
+    dependencies:
+      '@ark/schema': 0.56.9
+      '@ark/util': 0.56.9
+      arkregex: 0.0.15
 
   array-buffer-byte-length@1.0.2:
     dependencies:

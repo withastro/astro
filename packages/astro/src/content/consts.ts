@@ -13,6 +13,7 @@ export const MARKDOWN_CONTENT_ENTRY_FLAG = 'astroMarkdownContentEntry';
 
 export const VIRTUAL_MODULE_ID = 'astro:content';
 export const RESOLVED_VIRTUAL_MODULE_ID = '\0' + VIRTUAL_MODULE_ID;
+export const CONTENT_FIELDS_ID = 'astro/content/fields';
 export const DATA_STORE_VIRTUAL_ID = 'astro:data-layer-content';
 export const RESOLVED_DATA_STORE_VIRTUAL_ID = '\0' + DATA_STORE_VIRTUAL_ID;
 export const COLLECTIONS_METADATA_VIRTUAL_ID = 'astro:collections-metadata';
@@ -33,6 +34,8 @@ export const ASSET_IMPORTS_RESOLVED_STUB_ID = '\0' + ASSET_IMPORTS_VIRTUAL_ID;
 export const LINKS_PLACEHOLDER = '@@ASTRO-LINKS@@';
 export const STYLES_PLACEHOLDER = '@@ASTRO-STYLES@@';
 export const IMAGE_IMPORT_PREFIX = '__ASTRO_IMAGE_';
+export const IMAGE_FIELD_MARKER = Symbol.for('astro.content.image');
+export const REFERENCE_FIELD_MARKER = Symbol.for('astro.content.reference');
 
 export const CONTENT_FLAGS = [
 	CONTENT_FLAG,

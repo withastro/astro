@@ -131,6 +131,7 @@ export default async function dev(inlineConfig: AstroInlineConfig): Promise<DevS
 				logger,
 				watcher: restart.container.viteServer.watcher,
 				store,
+				viteServer: restart.container.viteServer,
 				loadStorageDriver: createViteDriverLoader(restart.container.viteServer),
 				dev: true,
 			});

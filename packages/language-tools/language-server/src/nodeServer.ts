@@ -134,10 +134,17 @@ connection.onInitialized(() => {
 
 	if (contentIntellisenseEnabled) {
 		extensions.push(...SUPPORTED_FRONTMATTER_EXTENSIONS_KEYS);
-		server.fileWatcher.watchFiles(['**/*.schema.json', '**/collections.json']);
+		server.fileWatcher.watchFiles([
+			'**/*.schema.json',
+			'**/.astro/collections/*.entry.json',
+			'**/collections.json',
+		]);
 		server.fileWatcher.onDidChangeWatchedFiles(({ changes }) => {
 			const shouldReload = changes.some(
-				(change) => change.uri.endsWith('.schema.json') || change.uri.endsWith('collections.json'),
+				(change) =>
+					change.uri.endsWith('.schema.json') ||
+					change.uri.endsWith('.entry.json') ||
+					change.uri.endsWith('collections.json'),
 			);
 
 			if (shouldReload) {

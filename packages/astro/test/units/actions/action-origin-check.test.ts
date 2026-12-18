@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Hono } from 'hono';
-import { defineAction } from '../../../dist/actions/runtime/server.js';
+import { createDefineAction } from '../../../dist/actions/runtime/server.js';
 import { setAmbientManifest } from '../../../dist/core/manifest/ambient.js';
 import { actions, middleware, pages } from '../../../dist/core/hono/index.js';
 import { createPage, createRouteData, createTestApp } from '../mocks.ts';
@@ -9,6 +9,7 @@ import { spreadPart, staticPart } from '../routing/test-helpers.ts';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
 import type { RouteData } from '../../../dist/types/public/internal.js';
 
+const defineAction = createDefineAction(false);
 const noopPage = createComponent(() => render``);
 
 const actionRouteData: RouteData = createRouteData({

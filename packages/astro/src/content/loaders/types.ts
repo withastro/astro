@@ -1,4 +1,5 @@
 import type { FSWatcher } from 'vite';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type * as z from 'zod/v4/core';
 import type { AstroIntegrationLogger } from '../../core/logger/core.js';
 import type { AstroConfig } from '../../types/public/config.js';
@@ -25,6 +26,8 @@ export interface ParseDataOptions<TData extends Record<string, unknown>> {
 	data: TData;
 	/** An optional file path, where the entry represents a local file. */
 	filePath?: string;
+	/** Unparsed entry data with its original line breaks, used to locate validation errors. */
+	rawData?: string;
 }
 
 export interface LoaderContext {
@@ -61,7 +64,10 @@ export interface LoaderContext {
 	collectionMetadata?: AnyCollectionMetadata;
 }
 
-export type Loader<TDescriptors extends CollectionDescriptors = CollectionDescriptors> = {
+export type Loader<
+	TDescriptors extends CollectionDescriptors = CollectionDescriptors,
+	S extends StandardSchemaV1 = z.$ZodType,
+> = {
 	/** Unique name of the loader, e.g. the npm package name */
 	name: string;
 	/** Do the actual loading of the data */
@@ -70,13 +76,20 @@ export type Loader<TDescriptors extends CollectionDescriptors = CollectionDescri
 	descriptors?: TDescriptors;
 } & (
 	| {
-			/** Optionally, define the schema of the data. Will be overridden by user-defined schema */
-			schema?: z.$ZodType;
+			/**
+			 * Default validator for entries. A schema in the collection config takes precedence.
+			 * Validators other than Zod 4 require `experimental.standardSchema`.
+			 */
+			schema?: S;
 	  }
 	| {
-			/** Optionally, provide a function to dynamically provide a schema. Will be overridden by user-defined schema */
+			/**
+			 * Builds a default validator and TypeScript source that exports an `Entry` type.
+			 * Use this when the schema depends on data fetched at build time. A schema in the
+			 * collection config takes precedence. Validators other than Zod 4 require `experimental.standardSchema`.
+			 */
 			createSchema?: () => Promise<{
-				schema: z.$ZodType;
+				schema: S;
 				types: string;
 			}>;
 	  }

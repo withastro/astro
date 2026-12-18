@@ -10,6 +10,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "workspace:*"
+    "@valibot/to-json-schema": "^1.8.0",
+    "arktype": "^2.2.10",
+    "astro": "workspace:*",
+    "valibot": "^1.5.0"
   }
 }

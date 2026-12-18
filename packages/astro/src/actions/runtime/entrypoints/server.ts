@@ -6,11 +6,13 @@ import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
 import type { FetchState } from '../../../core/fetch/fetch-state.js';
 import { getAction } from '../../load.js';
 import { createGetActionPath, createActionsProxy } from '../client.js';
-import { shouldAppendTrailingSlash } from 'virtual:astro:actions/options';
+import { createDefineAction, type DefineAction } from '../server.js';
+import { shouldAppendTrailingSlash, standardSchema } from 'virtual:astro:actions/options';
 
 export { ACTION_QUERY_PARAMS } from '../../consts.js';
-export { ActionError, isActionError, isInputError } from '../client.js';
-export { defineAction, getActionContext } from '../server.js';
+export { ActionError, ActionInputError, isActionError, isInputError } from '../client.js';
+export { getActionContext } from '../server.js';
+export const defineAction: DefineAction = createDefineAction(standardSchema);
 export type {
 	ActionAPIContext,
 	ActionClient,

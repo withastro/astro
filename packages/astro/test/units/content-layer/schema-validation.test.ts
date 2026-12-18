@@ -4,11 +4,50 @@ import { z } from 'zod';
 import { defineCollection } from '../../../dist/content/config.js';
 import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
+import { resolveEntryData } from '../../../dist/content/runtime.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';
+import { defaultLogger, SpyLogger } from '../test-utils.ts';
 import { createTempDir, createTestConfigObserver, createMinimalSettings } from './test-helpers.ts';
 
 describe('Content Layer - Schema Validation', () => {
 	const root = createTempDir();
+
+	it('evaluates a Zod schema factory once per entry', async () => {
+		let calls = 0;
+		const posts = defineCollection({
+			loader: () => [{ id: 'one' }, { id: 'two' }],
+			schema: () => z.object({ sequence: z.number().default(++calls) }),
+		});
+		const store = new MutableDataStore();
+		const layer = new ContentLayer({
+			settings: createMinimalSettings(root),
+			logger: defaultLogger,
+			store,
+			contentConfigObserver: createTestConfigObserver({ posts }),
+		});
+		await layer.sync();
+		assert.equal(store.get('posts', 'one')?.data.sequence, 1);
+		assert.equal(store.get('posts', 'two')?.data.sequence, 2);
+		assert.equal(calls, 2);
+	});
+
+	it('runs an async Zod transform once per entry', async () => {
+		let calls = 0;
+		const posts = defineCollection({
+			loader: () => [{ id: 'one', title: 'Hello' }],
+			schema: z.object({ title: z.string().transform(async () => ++calls) }),
+		});
+		const store = new MutableDataStore();
+		const layer = new ContentLayer({
+			settings: createMinimalSettings(root),
+			logger: defaultLogger,
+			store,
+			contentConfigObserver: createTestConfigObserver({ posts }),
+		});
+		await layer.sync();
+		assert.equal(store.get('posts', 'one')?.data.title, 1);
+		assert.equal(calls, 1);
+	});
 
 	it('parses and coerces Date objects in schemas', async () => {
 		const store = new MutableDataStore();
@@ -614,5 +653,265 @@ describe('Content Layer - Schema Validation', () => {
 		assert.equal(minimalEntry.data.draft, true); // Default value
 		assert.deepEqual(minimalEntry.data.tags, []); // Default value
 		assert.equal(minimalEntry.data.rating, 0); // Default value
+	});
+	describe('Standard Schema validators other than Zod', () => {
+		function stringField(field: string) {
+			return {
+				'~standard': {
+					version: 1 as const,
+					vendor: 'test-validator',
+					validate(value: unknown) {
+						if (typeof value !== 'object' || value === null) {
+							return { issues: [{ message: 'Expected an object' }] };
+						}
+						const received = (value as Record<string, unknown>)[field];
+						if (typeof received !== 'string') {
+							return {
+								issues: [{ message: `Expected a string, got ${typeof received}`, path: [field] }],
+							};
+						}
+						return { value: { ...(value as Record<string, unknown>), [field]: received.trim() } };
+					},
+				},
+			};
+		}
+
+		function setup() {
+			const store = new MutableDataStore();
+			const settings = createMinimalSettings(root, {
+				config: { experimental: { standardSchema: true } },
+			});
+			const logger = new AstroLogger({
+				destination: { write: () => true },
+				level: 'silent',
+			});
+			return { store, settings, logger };
+		}
+
+		function loaderFor(entries: Array<Record<string, unknown>>) {
+			return {
+				name: 'standard-schema-loader',
+				load: async (context: any) => {
+					for (const entry of entries) {
+						const data = await context.parseData({ id: entry.id, data: entry });
+						await context.store.set({ id: entry.id as string, data });
+					}
+				},
+			};
+		}
+
+		it('checks the resolved schema before the loader reads any entries', async () => {
+			const schema = stringField('title');
+			const loader = { name: 'empty', load: async () => assert.fail('Unexpected load') };
+			for (const posts of [
+				defineCollection({ loader, schema: () => schema }),
+				defineCollection({
+					loader: { ...loader, createSchema: async () => ({ schema, types: '' }) },
+				}),
+			]) {
+				const layer = new ContentLayer({
+					settings: createMinimalSettings(root),
+					logger: defaultLogger,
+					store: new MutableDataStore(),
+					contentConfigObserver: createTestConfigObserver({ posts }),
+				});
+				await assert.rejects(layer.sync(), { name: 'StandardSchemaNotEnabled' });
+			}
+		});
+
+		it('checks every factory result when the validator changes between entries', async () => {
+			for (const standardSchema of [false, true]) {
+				let calls = 0;
+				const posts = defineCollection({
+					loader: () => [
+						{ id: 'one', title: 'One' },
+						{ id: 'two', title: ' Two ' },
+					],
+					schema: () => (++calls === 1 ? z.object({ title: z.string() }) : stringField('title')),
+				});
+				const store = new MutableDataStore();
+				const layer = new ContentLayer({
+					settings: createMinimalSettings(root, { config: { experimental: { standardSchema } } }),
+					logger: defaultLogger,
+					store,
+					contentConfigObserver: createTestConfigObserver({ posts }),
+				});
+				if (standardSchema) {
+					await layer.sync();
+					assert.equal(store.get('posts', 'two')?.data.title, 'Two');
+				} else {
+					await assert.rejects(layer.sync(), { name: 'StandardSchemaNotEnabled' });
+				}
+			}
+		});
+
+		it('reports a disabled factory schema during a watched sync', async (t) => {
+			const logger = new SpyLogger();
+			const posts = defineCollection({ loader: () => [], schema: () => stringField('title') });
+			const layer = new ContentLayer({
+				settings: createMinimalSettings(root),
+				logger,
+				store: new MutableDataStore(),
+				contentConfigObserver: createTestConfigObserver({ posts }),
+			});
+			t.after(() => layer.dispose());
+			layer.watchContentConfig();
+			await t.waitFor(() =>
+				assert.ok(
+					logger.logs.some(
+						(log) => log.level === 'error' && log.message.includes('experimental.standardSchema'),
+					),
+				),
+			);
+		});
+
+		it('validates and transforms entries', async () => {
+			const { store, settings, logger } = setup();
+
+			const collections = {
+				posts: defineCollection({
+					loader: loaderFor([{ id: 'one', title: '  Padded title  ' }]),
+					schema: stringField('title'),
+				}),
+			};
+
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await contentLayer.sync();
+
+			const entry: any = store.get('posts', 'one');
+			assert.equal(entry.data.title, 'Padded title');
+		});
+
+		it("reports the validator's own issues", async () => {
+			const { store, settings, logger } = setup();
+
+			const collections = {
+				posts: defineCollection({
+					loader: loaderFor([{ id: 'one', title: 42 }]),
+					schema: stringField('title'),
+				}),
+			};
+
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await assert.rejects(
+				() => contentLayer.sync(),
+				(error: Error) => {
+					assert.match(error.message, /\*\*posts → one\*\* data does not match collection schema/);
+					assert.match(error.message, /\*\*title\*\*: Expected a string, got number/);
+					return true;
+				},
+			);
+		});
+
+		it('awaits asynchronous validation', async () => {
+			const { store, settings, logger } = setup();
+
+			const asyncSchema = {
+				'~standard': {
+					version: 1 as const,
+					vendor: 'test-validator',
+					async validate(value: any) {
+						await Promise.resolve();
+						return { value: { ...value, title: value.title.toUpperCase() } };
+					},
+				},
+			};
+
+			const collections = {
+				posts: defineCollection({
+					loader: loaderFor([{ id: 'one', title: 'shouty' }]),
+					schema: asyncSchema,
+				}),
+			};
+
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await contentLayer.sync();
+
+			const entry: any = store.get('posts', 'one');
+			assert.equal(entry.data.title, 'SHOUTY');
+		});
+
+		it('rejects a schema that is not a Standard Schema validator', async () => {
+			const { store, settings, logger } = setup();
+
+			const collections = {
+				posts: defineCollection({
+					loader: loaderFor([{ id: 'one', title: 'A title' }]),
+					schema: { title: 'string' } as any,
+				}),
+			};
+
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await assert.rejects(
+				() => contentLayer.sync(),
+				(error: Error) => {
+					assert.match(error.message, /is not a valid schema/);
+					return true;
+				},
+			);
+		});
+	});
+
+	describe('Legacy image() fields', () => {
+		it('reads a remote URL back as the URL string', async () => {
+			const store = new MutableDataStore();
+			const settings = createMinimalSettings(root);
+			const logger = new AstroLogger({
+				destination: { write: () => true },
+				level: 'silent',
+			});
+
+			const collections = {
+				posts: defineCollection({
+					loader: {
+						name: 'remote-image-loader',
+						load: async (context: any) => {
+							const data = await context.parseData({
+								id: 'one',
+								data: { cover: 'https://example.com/cover.jpg' },
+							});
+							await context.store.set({ id: 'one', data });
+						},
+					},
+					schema: ({ image }) => z.object({ cover: image() }),
+				}),
+			};
+
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await contentLayer.sync();
+
+			const entry: any = store.get('posts', 'one');
+			assert.equal(resolveEntryData(entry).cover, 'https://example.com/cover.jpg');
+		});
 	});
 });
