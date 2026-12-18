@@ -16,9 +16,8 @@ export async function check(flags: Flags): Promise<boolean | void> {
 	if (typescriptVersion && getMajor(typescriptVersion) >= 7) {
 		logger.error(
 			'check',
-			'astro check does not currently support TypeScript 7.0. To continue using astro check, install TypeScript 6 instead.\n\n' +
-				'astro check will be deprecated in a future Astro release. Experimental support for type-checking Astro files with TypeScript 7.1+ is available through @astrojs/ts-content-mapper. ' +
-				'If your tsconfig.json extends one of Astro\'s presets (e.g. "astro/tsconfigs/strict"), it is already enabled: run `tsc --noEmit --runExternalCode`. Otherwise, see its README for setup instructions:\n' +
+			'astro check does not support TypeScript 7. To type-check Astro files with TypeScript 7, update to TypeScript 7.1 or later and use the Astro content mapper (@astrojs/ts-content-mapper) instead.\n\n' +
+				'If your tsconfig.json extends one of Astro\'s presets (e.g. "astro/tsconfigs/strict"), the content mapper is already enabled: run `tsc --noEmit --runExternalCode`. Otherwise, see its README for setup instructions:\n' +
 				'https://github.com/withastro/astro/tree/main/packages/language-tools/ts-content-mapper#usage',
 		);
 		return true;
