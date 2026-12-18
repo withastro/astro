@@ -103,10 +103,7 @@ export async function compile({
 			compact: astroConfig.compressHTML,
 			filename: emittedFilename,
 			inlineComponentAssets,
-			// Only the scope hash ignores root casing. `emittedFilename` must keep the exact-case
-			// check: the build manifest keys it is looked up against are relativized with an exact
-			// (case-sensitive) root match, so both have to agree.
-			normalizedFilename: normalizeFilename(filename, astroConfig.root, isCaseInsensitiveFs),
+			normalizedFilename: normalizeFilename(filename, astroConfig.root),
 			sourcemap: 'both',
 			internalURL,
 			// TODO: remove in Astro v8
@@ -188,22 +185,10 @@ function handleCompileResultErrors(
 	}
 }
 
-// Default filesystems on Windows and macOS are case-insensitive.
-const isCaseInsensitiveFs = process.platform === 'win32' || process.platform === 'darwin';
-
-function normalizeFilename(filename: string, root: URL, ignoreRootCase = false) {
+function normalizeFilename(filename: string, root: URL) {
 	const normalizedFilename = normalizePath(filename);
 	const normalizedRoot = normalizePath(fileURLToPath(root));
-	// The scope hash is derived from this root-relative path. On case-insensitive filesystems the
-	// root may be typed with a different case than the on-disk path Vite resolves ids to, so compare
-	// the prefix case-insensitively there to keep the hash stable. The prefix is cut to the root length
-	// before lowercasing, because `toLowerCase()` can change a string length (e.g. "İ").
-	// See https://github.com/withastro/astro/issues/18841
-	const prefix = normalizedFilename.slice(0, normalizedRoot.length);
-	if (
-		prefix === normalizedRoot ||
-		(ignoreRootCase && prefix.toLowerCase() === normalizedRoot.toLowerCase())
-	) {
+	if (normalizedFilename.startsWith(normalizedRoot)) {
 		return normalizedFilename.slice(normalizedRoot.length - 1);
 	} else {
 		return normalizedFilename;
