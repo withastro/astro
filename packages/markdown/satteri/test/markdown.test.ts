@@ -136,6 +136,13 @@ describe('satteri markdown', () => {
 			});
 		}
 
+		it('collects and marks a reference-style image with a literal `%`', async () => {
+			const processor = await createSatteriMarkdownProcessor();
+			const { code, metadata } = await processor.render('![alt][ref]\n\n[ref]: ./100%.png');
+			assert.deepEqual(metadata.localImagePaths, ['./100%.png']);
+			assert.ok(code.includes('&quot;src&quot;:&quot;./100%.png&quot;'));
+		});
+
 		it('numbers spellings of one decoded path together', async () => {
 			const processor = await createSatteriMarkdownProcessor();
 			const { code, metadata } = await processor.render(
