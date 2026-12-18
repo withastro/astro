@@ -84,3 +84,44 @@ describe('CSS deduplication between prerender and SSR environments', () => {
 		);
 	});
 });
+
+// https://github.com/withastro/astro/issues/19112
+describe('CSS deduplication between prerender and SSR environments with inlined stylesheets', () => {
+	let fixture: Fixture;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-server-output-dedup/',
+			outDir: './dist/inline-always/',
+			output: 'server',
+			adapter: testAdapter(),
+			build: {
+				inlineStylesheets: 'always',
+			},
+			vite: {
+				// A different CSS target makes the SSR build's copy of the shared CSS differ from the
+				// prerender build's, so a duplicate can't be dropped by comparing content.
+				plugins: [
+					{
+						name: 'test:ssr-css-target',
+						configEnvironment(name) {
+							if (name === 'ssr') return { build: { cssTarget: 'es2024' } };
+						},
+					},
+				],
+			},
+		});
+		await fixture.build();
+	});
+
+	it('inlines the shared stylesheet only once in a prerendered page', async () => {
+		const html = await fixture.readFile('/client/index.html');
+		const $ = cheerio.load(html);
+		const css = $('style')
+			.toArray()
+			.map((el) => $(el).text())
+			.join('\n');
+		const occurrences = css.match(/color-scheme/g) ?? [];
+		assert.equal(occurrences.length, 1, `Expected the shared CSS once, found: ${css}`);
+	});
+});

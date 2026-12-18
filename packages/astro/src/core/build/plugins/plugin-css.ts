@@ -462,8 +462,18 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					: { type: 'external', src: stylesheet.fileName };
 
 				let sheetAddedToPage = false;
+				const environmentName = this.environment?.name;
 
 				internals.pagesByKeys.forEach((pageData) => {
+					// `pagesToCss` is shared by every environment, and the SSR build can rename its
+					// asset to the prerender build's filename (see `cssBuildPlugin`), so a server
+					// build only adds stylesheets to the pages it renders.
+					if (
+						environmentName !== ASTRO_VITE_ENVIRONMENT_NAMES.client &&
+						!isRenderedByServerEnvironment(pageData, environmentName)
+					) {
+						return;
+					}
 					const orderingInfo = pagesToCss[pageData.moduleSpecifier]?.[stylesheet.fileName];
 					if (orderingInfo !== undefined) {
 						// Check if this stylesheet was already added to this page.
