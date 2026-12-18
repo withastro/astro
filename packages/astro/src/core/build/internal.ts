@@ -187,6 +187,9 @@ export interface BuildInternals {
 
 	/** Content-module metadata captured during the prerender and client builds for pruning. */
 	builtContentPruneData?: BuiltContentPruneData;
+
+	/** Output files of prerender images that are removed unless one of their sources is referenced. */
+	prerenderImageFiles?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /**

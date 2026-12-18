@@ -68,6 +68,7 @@ export default {
 				// Image services
 				'test/test-image-service.ts',
 				'test/test-remote-image-service.ts',
+				'test/test-external-image-service.ts',
 				// Can't detect this file when using inside a vite plugin
 				'src/vite-plugin-app/createAstroServerApp.ts!',
 			],
