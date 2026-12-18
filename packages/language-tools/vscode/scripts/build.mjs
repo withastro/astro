@@ -50,7 +50,7 @@ function copyTypes() {
 const entries = {
 	'dist/node/client': './src/client.ts',
 	'dist/node/server': './node_modules/@astrojs/language-server/bin/nodeServer.js',
-	'dist/contentMapper/server': '../ts-content-mapper/src/server.ts',
+	'dist/contentMapper/server': './node_modules/@astrojs/ts-content-mapper/dist/server.js',
 	// We need to generate this inside node_modules so VS Code can resolve it
 	'node_modules/astro-ts-plugin-bundle/index': './node_modules/@astrojs/ts-plugin/dist/index.js',
 };

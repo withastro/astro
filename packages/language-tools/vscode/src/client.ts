@@ -12,9 +12,9 @@ import {
 } from '@volar/vscode';
 import * as vscode from 'vscode';
 import * as lsp from 'vscode-languageclient/node';
-import { isTsgoEnabled, registerContentMapper, useTsgoSections } from './contentMapper.js';
+import { activateContentMapper } from './contentMapper.js';
 
-let client: lsp.BaseLanguageClient;
+let client: lsp.LanguageClient;
 
 type InitOptions = {
 	typescript: {
@@ -71,17 +71,31 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 	const shouldDisableAutoImportCache =
 		vscode.workspace.getConfiguration('astro').get('auto-import-cache.enabled') === false;
 
-	const tsgoEnabled = isTsgoEnabled();
-	const astroContentMapperRegistered = await registerContentMapper(context);
+	const tsdk = (await getTsdk(context))!.tsdk;
 
-	const initializationOptions = {
-		typescript: {
-			tsdk: (await getTsdk(context))!.tsdk,
-		},
-		contentIntellisense: hasContentIntellisense,
-		disableAutoImportCache: shouldDisableAutoImportCache,
-		astroContentMapperRegistered,
-	} satisfies InitOptions;
+	// When TypeScript 7 starts or stops handling `.astro` files, restart the language server so it
+	// stops or resumes providing its own TypeScript features.
+	let typescriptHandledByContentMapper = false;
+	const contentMapper = await activateContentMapper(context, () => {
+		if (
+			client?.isRunning() &&
+			contentMapper?.typescriptHandlesAstroFiles() !== typescriptHandledByContentMapper
+		) {
+			client
+				.restart()
+				.catch((error) => console.error('Failed to restart the Astro language server:', error));
+		}
+	});
+
+	const initializationOptions = () => {
+		typescriptHandledByContentMapper = contentMapper?.typescriptHandlesAstroFiles() ?? false;
+		return {
+			typescript: { tsdk },
+			contentIntellisense: hasContentIntellisense,
+			disableAutoImportCache: shouldDisableAutoImportCache,
+			typescriptHandledByContentMapper,
+		} satisfies InitOptions;
+	};
 
 	const clientOptions = {
 		documentSelector: [
@@ -101,22 +115,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 	activateReloadProjects('astro.reloadProjects', client);
 	activateTsConfigStatusItem('astro', 'astro.openTsConfig', client);
 	activateTsVersionStatusItem('astro', 'astro.selectTypescriptVersion', context, (text) => text);
-
-	context.subscriptions.push(
-		vscode.workspace.onDidChangeConfiguration(async (event) => {
-			if (!useTsgoSections.some((section) => event.affectsConfiguration(section))) return;
-			if (isTsgoEnabled() === tsgoEnabled) return;
-
-			const reload = 'Reload Window';
-			const result = await vscode.window.showInformationMessage(
-				'The TypeScript version used for Astro files changed. Reload to apply it.',
-				reload,
-			);
-			if (result === reload) {
-				await vscode.commands.executeCommand('workbench.action.reloadWindow');
-			}
-		}),
-	);
 
 	const volarLabs = createLabsInfo(protocol);
 	volarLabs.addLanguageClient(client);

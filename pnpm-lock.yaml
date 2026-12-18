@@ -7392,6 +7392,9 @@ importers:
       '@astrojs/language-server':
         specifier: ^2.17.4
         version: link:../language-server
+      '@astrojs/ts-content-mapper':
+        specifier: workspace:*
+        version: link:../ts-content-mapper
       '@astrojs/ts-plugin':
         specifier: ^1.11.1
         version: link:../ts-plugin

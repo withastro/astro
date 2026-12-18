@@ -1,135 +1,110 @@
-import { createRequire } from 'node:module';
-import * as path from 'node:path';
+import mapperPackage from '@astrojs/ts-content-mapper/package.json';
 import * as vscode from 'vscode';
 
 const TYPESCRIPT_EXTENSION_ID = 'TypeScriptTeam.native-preview';
-const CONTRIBUTOR_ID = 'astro-build.astro-vscode';
-const MAPPER_PACKAGE = '@astrojs/ts-content-mapper';
+export const CONTRIBUTOR_ID = 'astro-build.astro-vscode';
 
-interface ContentMapperManifest {
-	readonly name: string;
-	readonly version?: string;
-	readonly exec: readonly string[];
-	readonly cwd?: vscode.Uri;
-	readonly compilerOptions?: readonly string[];
-	readonly dynamicConfig?: boolean;
-}
-
-interface ContentMapperContribution {
-	readonly extensions: readonly string[];
-	readonly inferredProjectContribution?: {
-		readonly options?: Readonly<Record<string, unknown>>;
-		readonly manifest: ContentMapperManifest;
-	};
-}
-
-interface TypeScriptExtensionApi {
-	registerContentMappers?(
+/** The parts of the TypeScript 7 extension API (`typescript/vscode`) that Astro uses. */
+export interface TypeScriptExtensionApi {
+	onLanguageServerInitialized(
+		listener: (sdk: { isCurrent(): boolean }) => unknown,
+	): vscode.Disposable;
+	registerContentMappers(
 		contributorId: string,
-		contributions: readonly ContentMapperContribution[],
+		contributions: readonly {
+			extensions: readonly string[];
+			inferredProjectContribution: {
+				manifest: { name: string; version: string; exec: readonly string[] };
+			};
+		}[],
 	): vscode.Disposable;
 }
 
-interface MapperPackageJson {
-	name?: string;
-	version?: string;
-	typescript?: {
-		contentMapper?: {
-			exec?: string[];
-			compilerOptions?: string[];
-			dynamicConfig?: boolean;
-		};
-	};
+export interface ContentMapperRegistration extends vscode.Disposable {
+	/** Whether TypeScript 7 currently provides TypeScript features for `.astro` files. */
+	typescriptHandlesAstroFiles(): boolean;
 }
 
-export const useTsgoSections = ['js/ts', 'typescript'];
-
-export function isTsgoEnabled(): boolean {
-	return useTsgoSections.some(
-		(section) =>
-			vscode.workspace.getConfiguration(section).get<boolean>('experimental.useTsgo') === true,
-	);
+export interface ContentMapperOptions {
+	/** Absolute path to the bundled content mapper server. */
+	mapperPath: string;
+	/** Called when `typescriptHandlesAstroFiles()` may have changed. */
+	onDidChange: () => void;
+	contentMappersEnabled?: () => boolean;
 }
 
-function readManifest(packageJsonPath: string): ContentMapperManifest | undefined {
-	const require = createRequire(packageJsonPath);
-	const packageJson = require(packageJsonPath) as MapperPackageJson;
-	const contentMapper = packageJson.typescript?.contentMapper;
+// TypeScript applies `js/ts.*` changes after a debounce, by restarting or stopping its server.
+// Restarts fire `onLanguageServerInitialized`; stops have no event, so check again once it is done.
+const SETTINGS_SETTLE_DELAY = 1000;
 
-	if (!packageJson.name || !contentMapper?.exec?.length) {
-		return undefined;
-	}
+/**
+ * Registers the bundled Astro content mapper for `.astro` files outside of projects that configure
+ * one. With it, TypeScript 7 handles every `.astro` file whenever its server runs with content
+ * mappers enabled, so ownership does not depend on the workspace's tsconfig files.
+ */
+export function registerContentMapper(
+	api: TypeScriptExtensionApi,
+	{
+		mapperPath,
+		onDidChange,
+		contentMappersEnabled = () =>
+			vscode.workspace.getConfiguration('js/ts').get('contentMappers.enabled') !== false,
+	}: ContentMapperOptions,
+): ContentMapperRegistration {
+	let sdk: { isCurrent(): boolean } | undefined;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
-	const packageDirectory = path.dirname(packageJsonPath);
-	const [command, ...args] = contentMapper.exec;
+	const disposables = [
+		api.registerContentMappers(CONTRIBUTOR_ID, [
+			{
+				extensions: ['.astro'],
+				inferredProjectContribution: {
+					// TypeScript runs `node` with the extension host's Node.js binary.
+					manifest: {
+						name: mapperPackage.name,
+						version: mapperPackage.version,
+						exec: ['node', mapperPath],
+					},
+				},
+			},
+		]),
+		api.onLanguageServerInitialized((current) => {
+			sdk = current;
+			onDidChange();
+		}),
+		vscode.workspace.onDidChangeConfiguration((event) => {
+			if (!event.affectsConfiguration('js/ts') && !event.affectsConfiguration('typescript')) return;
+			clearTimeout(settleTimer);
+			settleTimer = setTimeout(onDidChange, SETTINGS_SETTLE_DELAY);
+		}),
+	];
 
 	return {
-		name: packageJson.name,
-		version: packageJson.version,
-		// `exec` names `node`, but the extension host's own binary is the one guaranteed to be present.
-		exec: [
-			command === 'node' ? process.execPath : command,
-			...args.map((arg) => path.resolve(packageDirectory, arg)),
-		],
-		cwd: vscode.Uri.file(packageDirectory),
-		compilerOptions: contentMapper.compilerOptions,
-		dynamicConfig: contentMapper.dynamicConfig,
+		typescriptHandlesAstroFiles: () => sdk?.isCurrent() === true && contentMappersEnabled(),
+		dispose() {
+			clearTimeout(settleTimer);
+			for (const disposable of disposables) disposable.dispose();
+		},
 	};
 }
 
-function resolveMapperManifest(context: vscode.ExtensionContext): ContentMapperManifest {
-	for (const folder of vscode.workspace.workspaceFolders ?? []) {
-		try {
-			const require = createRequire(path.join(folder.uri.fsPath, 'package.json'));
-			const manifest = readManifest(require.resolve(`${MAPPER_PACKAGE}/package.json`));
-			if (manifest) return manifest;
-		} catch {
-			// The project does not depend on the mapper; fall through to the bundled copy.
-		}
-	}
-
-	return {
-		name: MAPPER_PACKAGE,
-		exec: [process.execPath, context.asAbsolutePath('dist/contentMapper/server.js')],
-		cwd: context.extensionUri,
-	};
-}
-
-/** Registers Astro's TypeScript 7 contribution. Configured-project ownership is decided separately. */
-export async function registerContentMapper(context: vscode.ExtensionContext): Promise<boolean> {
-	if (!isTsgoEnabled()) {
-		return false;
-	}
-
+/** Activates TypeScript 7, if installed, and registers the Astro content mapper with it. */
+export async function activateContentMapper(
+	context: vscode.ExtensionContext,
+	onDidChange: () => void,
+): Promise<ContentMapperRegistration | undefined> {
 	const extension = vscode.extensions.getExtension<TypeScriptExtensionApi>(TYPESCRIPT_EXTENSION_ID);
-	if (!extension) {
-		return false;
-	}
-
-	const api = await extension.activate();
-	if (typeof api?.registerContentMappers !== 'function') {
-		console.info(
-			`The installed ${TYPESCRIPT_EXTENSION_ID} build does not support content mappers. Astro files will keep using the language server's TypeScript support.`,
-		);
-		return false;
-	}
-
-	const manifest = resolveMapperManifest(context);
+	if (!extension) return undefined;
 
 	try {
-		context.subscriptions.push(
-			api.registerContentMappers(CONTRIBUTOR_ID, [
-				{
-					extensions: ['.astro'],
-					// Configured projects still use their tsconfig entry; this covers every other Astro file.
-					inferredProjectContribution: { options: {}, manifest },
-				},
-			]),
-		);
+		const registration = registerContentMapper(await extension.activate(), {
+			mapperPath: context.asAbsolutePath('dist/contentMapper/server.js'),
+			onDidChange,
+		});
+		context.subscriptions.push(registration);
+		return registration;
 	} catch (error) {
-		console.error('Failed to register the Astro content mapper:', error);
-		return false;
+		console.error('Failed to register the Astro content mapper with TypeScript 7:', error);
+		return undefined;
 	}
-
-	return true;
 }
