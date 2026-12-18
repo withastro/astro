@@ -127,4 +127,23 @@ describe('Vercel edge middleware', () => {
 		const headers = new Headers(forwarded.mock.calls[0].arguments[1]?.headers);
 		assert.deepEqual(JSON.parse(headers.get('x-astro-locals')!), {});
 	});
+
+	it('edge middleware builds when using a dynamic import', {
+		timeout: 30000,
+	}, async (t) => {
+		const fixture = await loadFixture({
+			root: './fixtures/edge-middleware-using-dynamic-import/',
+		});
+		await assert.doesNotReject(fixture.build({}));
+		const entry = new URL(
+			'../.vercel/output/functions/_middleware.func/middleware.mjs',
+			fixture.config.outDir,
+		);
+		const middleware = await import(entry.href);
+		const forwarded = t.mock.method(globalThis, 'fetch', async () => new Response('ok'));
+		await middleware.default(new Request('http://example.com/foo'), {});
+		assert.equal(forwarded.mock.callCount(), 1);
+		const headers = new Headers(forwarded.mock.calls[0].arguments[1]?.headers);
+		assert.deepEqual(JSON.parse(headers.get('x-astro-locals')!), {});
+	});
 });

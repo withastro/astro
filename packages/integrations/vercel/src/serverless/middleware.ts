@@ -111,6 +111,9 @@ export async function generateEdgeMiddleware(
 			file: bundledFilePath,
 			format: 'esm',
 			minify: false,
+			// Permit use of dynamic imports by inlining to the bundled file. See
+			// https://rolldown.rs/reference/OutputOptions.codeSplitting
+			codeSplitting: false,
 		});
 	} finally {
 		await bundle.close();
