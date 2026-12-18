@@ -1,4 +1,7 @@
-import { AstroLogger, type AstroLoggerDestination } from './core.js';
+import {
+	AstroLogger,
+	type AstroLoggerDestination,
+} from '@astrojs/vite-plugin-router/_internal/core/logger/core.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/index.js';
 import { UnableToLoadLogger } from '@astrojs/runtime/_internal/core/errors/errors-data.js';
 import { importEntrypoint } from '../entrypoint.js';

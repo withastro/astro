@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { parseAst } from 'vite';
 import { PROPAGATED_ASSET_FLAG } from '../../../dist/content/consts.js';
 import { pluginIncremental } from '../../../dist/core/build/plugins/plugin-incremental.js';
-import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../dist/vite-plugin-pages/const.js';
+import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '@astrojs/vite-plugin-router/_internal/vite-plugin-pages/const.js';
 
 const ROOT = new URL('file:///project/');
 const PAGE_ID = '/project/src/pages/[slug].astro';

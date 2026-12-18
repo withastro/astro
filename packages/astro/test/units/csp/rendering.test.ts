@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
-import { getEnvironment, setEnvironment } from '../../../dist/core/environment/index.js';
-import { FetchState } from '../../../dist/core/fetch/fetch-state.js';
+import {
+	getEnvironment,
+	setEnvironment,
+} from '@astrojs/vite-plugin-router/_internal/core/environment/index.js';
+import { FetchState } from '@astrojs/vite-plugin-router/_internal/core/fetch/fetch-state.js';
 import {
 	createComponent,
 	maybeRenderHead,
@@ -14,7 +17,7 @@ import {
 import type { SSRLoadedRenderer, SSRManifestCSP } from '../../../dist/types/public/internal.js';
 import type { TestPipeline } from '../test-utils.ts';
 import type { MiddlewareHandler } from '../../../dist/types/public/common.js';
-import type { AstroLogger } from '../../../dist/core/logger/core.js';
+import type { AstroLogger } from '@astrojs/vite-plugin-router/_internal/core/logger/core.js';
 import { createBasicPipeline, renderThroughMiddleware, SpyLogger } from '../test-utils.ts';
 
 // #region Test Utilities
@@ -174,7 +177,7 @@ describe('CSP Rendering', () => {
 		it('does not hash empty children on external stylesheets and scripts', async () => {
 			const pipeline = createCspPipeline();
 			const { productionEnvironment } = await import(
-				'../../../dist/core/environment/production.js'
+				'@astrojs/vite-plugin-router/_internal/core/environment/production.js'
 			);
 			setEnvironment(pipeline.manifest, {
 				...productionEnvironment,

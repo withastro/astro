@@ -98,6 +98,12 @@ export default {
 			// Resolved from the user's project to read the installed Astro version.
 			ignoreDependencies: ['astro'],
 		},
+		'packages/vite-plugin-router': {
+			entry: [srcEntry, dtsEntry, testEntry],
+			project,
+			// False positive because of the `astro:transitions/client` virtual module
+			ignoreDependencies: ['astro'],
+		},
 		'packages/astro-prism': {
 			entry: [srcEntry, dtsEntry, testEntry],
 			project,

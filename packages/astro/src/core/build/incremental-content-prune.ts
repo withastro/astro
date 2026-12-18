@@ -6,56 +6,30 @@ import v8 from 'node:v8';
 import pLimit from 'p-limit';
 import type { AstroSettings } from '../../types/astro.js';
 import { computeConfigHash } from './config-hash/index.js';
-import { type IncrementalManifest, readIncrementalManifest } from './incremental.js';
+import {
+	type IncrementalManifest,
+	readIncrementalManifest,
+} from '@astrojs/vite-plugin-router/_internal/core/build/incremental.js';
+import {
+	type BuiltContentPruneData,
+	type ContentPruneCache,
+	type ContentPrunePlan,
+	PRUNED_CONTENT_ERROR_CODE,
+} from '@astrojs/vite-plugin-router/_internal/core/build/incremental-content-prune.js';
 import { computeLockfileHash } from './lockfile/index.js';
+
+export {
+	type BuiltContentPruneData,
+	type ContentPruneCache,
+	type ContentPrunePlan,
+	isPrunedContentEntryError,
+	type PrerenderCssChunk,
+	PRUNED_CONTENT_ERROR_CODE,
+} from '@astrojs/vite-plugin-router/_internal/core/build/incremental-content-prune.js';
 
 const CACHE_VERSION = 1;
 const CACHE_FILE = 'incremental-content-graph.v8';
 const FULL_BUILD_FALLBACK_RATIO = 0.5;
-export const PRUNED_CONTENT_ERROR_CODE = 'ASTRO_PRUNED_CONTENT_ENTRY';
-
-export interface PrerenderCssChunk {
-	name: string;
-	modules: string[];
-}
-
-export interface ContentPruneCache {
-	version: number;
-	configHash: string;
-	lockfileHash: string;
-	sharedFiles: Record<string, string>;
-	entries: Record<string, { sourceHash: string; renderHash: string }>;
-	anchorEntries: string[];
-	anchorFeatures: string[];
-	pinnedEntries: string[];
-	prerenderCssChunks: PrerenderCssChunk[];
-}
-
-export interface BuiltContentPruneData {
-	sharedFilePaths: Set<string>;
-	entries: Map<string, { sourcePath: string; features: string[] }>;
-	pinnedEntries: Set<string>;
-	prerenderCssChunks: PrerenderCssChunk[];
-}
-
-export interface ContentPrunePlan {
-	contentModulesId: string;
-	currentEntries: Map<string, string>;
-	keepEntries: Set<string>;
-	prunedEntries: Set<string>;
-	previousCache: ContentPruneCache;
-}
-
-export function isPrunedContentEntryError(
-	err: unknown,
-): err is Error & { code: typeof PRUNED_CONTENT_ERROR_CODE; entryPath: string } {
-	return (
-		typeof err === 'object' &&
-		err !== null &&
-		(err as Record<string, unknown>).code === PRUNED_CONTENT_ERROR_CODE &&
-		typeof (err as Record<string, unknown>).entryPath === 'string'
-	);
-}
 
 const getCacheFile = (settings: AstroSettings) => new URL(CACHE_FILE, settings.config.cacheDir);
 
@@ -194,7 +168,7 @@ export async function prepareContentPrunePlan(
 		computeConfigHash(settings.config),
 		computeLockfileHash(rootFsPath),
 	]);
-	const previousManifest = readIncrementalManifest(settings, configHash, lockfileHash);
+	const previousManifest = readIncrementalManifest(settings.config.cacheDir, configHash, lockfileHash);
 	const previousCache = previousManifest
 		? readContentPruneCache(settings, configHash, lockfileHash)
 		: null;
