@@ -235,17 +235,7 @@ export class AstroCheck {
 					}
 					return fileNames;
 				},
-				{
-					allowJs: true,
-					allowNonTsExtensions: true,
-					resolveJsonModule: true,
-					esModuleInterop: true,
-					skipLibCheck: true,
-					jsx: this.ts.JsxEmit.Preserve,
-					module: this.ts.ModuleKind.ESNext,
-					target: this.ts.ScriptTarget.ESNext,
-					moduleResolution: this.ts.ModuleResolutionKind.Bundler,
-				},
+				{ moduleResolution: this.ts.ModuleResolutionKind.Bundler },
 				({ project }) => {
 					const { languageServiceHost } = project.typescript!;
 					const astroInstall = getAstroInstall([this.workspacePath]);
