@@ -53,6 +53,8 @@ function serializeError(error: unknown): SerializedWorkerError {
 		message: error.message,
 		name: error.name,
 		stack: error.stack,
+		code: typeof record.code === 'string' ? record.code : undefined,
+		entryPath: typeof record.entryPath === 'string' ? record.entryPath : undefined,
 		type: typeof record.type === 'string' ? record.type : undefined,
 		title: typeof record.title === 'string' ? record.title : undefined,
 		hint: typeof record.hint === 'string' ? record.hint : undefined,

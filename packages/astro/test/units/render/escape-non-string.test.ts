@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { jsx } from '@astrojs/runtime/jsx-runtime';
+import { unescapeHTML } from '@astrojs/runtime/_internal/server/escape.js';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { renderChild } from '@astrojs/runtime/_internal/server/render/any.js';
 import { createMockResult } from '../mocks.ts';
@@ -43,6 +44,11 @@ describe('renderChild escapes non-string objects', () => {
 		assert.equal(chunks.length, 1);
 		assert.equal(chunks[0], bytes);
 	});
+
+	it('renders an object with a custom toString passed to set:html as raw HTML', async () => {
+		const chunks = await renderChildToChunks(unescapeHTML({ toString: () => payload }));
+		assert.equal(chunks.join(''), payload);
+	});
 });
 
 describe('renderJSX escapes non-string children', () => {
@@ -72,6 +78,12 @@ describe('renderJSX escapes non-string children', () => {
 		const vnode = jsx('div', { 'set:text': new String(payload) });
 		const output = String(await renderJSX(result, vnode));
 		assert.equal(output, `<div>${escaped}</div>`);
+	});
+
+	it('renders an object with a custom toString passed to set:html as raw HTML', async () => {
+		const vnode = jsx('div', { 'set:html': { toString: () => payload } });
+		const output = String(await renderJSX(result, vnode));
+		assert.equal(output, `<div>${payload}</div>`);
 	});
 
 	it('escapes a string passed to set:text', async () => {

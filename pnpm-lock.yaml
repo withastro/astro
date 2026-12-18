@@ -3118,6 +3118,9 @@ importers:
 
   packages/astro/test/fixtures/css-deduplication:
     dependencies:
+      '@astrojs/mdx':
+        specifier: workspace:*
+        version: link:../../../../integrations/mdx
       '@astrojs/react':
         specifier: workspace:*
         version: link:../../../../integrations/react
@@ -3552,6 +3555,15 @@ importers:
         version: link:../../..
 
   packages/astro/test/fixtures/incremental-build-content:
+    dependencies:
+      '@astrojs/mdx':
+        specifier: workspace:*
+        version: link:../../../../integrations/mdx
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
+  packages/astro/test/fixtures/incremental-build-content-prune:
     dependencies:
       '@astrojs/mdx':
         specifier: workspace:*
@@ -6744,6 +6756,15 @@ importers:
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/integrations/vercel/test/fixtures/basic:
+    dependencies:
+      '@astrojs/vercel':
+        specifier: workspace:*
+        version: link:../../..
+      astro:
+        specifier: workspace:*
+        version: link:../../../../../astro
+
+  packages/integrations/vercel/test/fixtures/edge-middleware-using-dynamic-import:
     dependencies:
       '@astrojs/vercel':
         specifier: workspace:*

@@ -443,6 +443,10 @@ async function transition(
 
 	if (navigationType !== 'traverse') {
 		if (history.state) scrollPositions.set(history.state.index, { scrollX, scrollY });
+		// Without the Navigation API, a `pushState()` by another script that has not been followed by
+		// a scroll leaves `onRouterEntry` set: the router's entry was left at the current position.
+		else if (!supportsNavigationApi && onRouterEntry)
+			scrollPositions.set(currentHistoryIndex, { scrollX, scrollY });
 		updateScrollPosition({ scrollX, scrollY });
 	}
 	if (samePage(from, to) && !options.formData) {
@@ -757,12 +761,19 @@ if (inBrowser) {
 				}
 			});
 		} else {
-			// Without the Navigation API, `popstate` is the only signal that an entry was left.
-			// A `pushState()` by another script fires nothing, so the position of the router entry it
-			// leaves is not recorded and Back restores the one saved in its `history.state`.
+			// Without the Navigation API, `popstate` is the only event fired when an entry is left.
+			// A `pushState()` by another script fires nothing, so the first scroll after it is the
+			// earliest sign that the router's entry was left. `lastScrollPosition` still holds the
+			// position seen on that entry. The router's own `pushState()` advances
+			// `currentHistoryIndex` with the new entry, so it never matches here. See #19069.
 			addEventListener(
 				'scroll',
 				() => {
+					if (onRouterEntry && history.state?.index !== currentHistoryIndex) {
+						scrollPositions.set(currentHistoryIndex, lastScrollPosition);
+						onRouterEntry = false;
+						return;
+					}
 					lastScrollPosition = { scrollX, scrollY };
 				},
 				{ passive: true },
