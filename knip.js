@@ -90,6 +90,8 @@ export default {
 				// Optional peer dep: dynamically imported in config validation for the legacy
 				// remark/rehype pipeline. Knip flags it because it's referenced from source.
 				'@astrojs/markdown-remark',
+				// Referenced by the `contentMappers` field of tsconfigs/base.json, and run by TypeScript 7.
+				'@astrojs/ts-content-mapper',
 			],
 		},
 		'packages/vite-plugin-astro': {

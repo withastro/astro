@@ -4,7 +4,9 @@ A [TypeScript content mapper](https://www.typescriptlang.org/docs/handbook/conte
 
 ## Usage
 
-Install the package, then register it in your `tsconfig.json`. It handles `.astro` files by default:
+Projects whose `tsconfig.json` extends one of Astro's presets (`astro/tsconfigs/base`, `strict` or `strictest`) already use this mapper: the presets register it, and it is installed as a dependency of `astro`.
+
+Otherwise, install the package, then register it in your `tsconfig.json`. It handles `.astro` files by default:
 
 ```json
 {
@@ -27,4 +29,4 @@ tsc --noEmit --runExternalCode
 
 ## Editor support
 
-In VS Code with the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview), the [Astro extension](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) registers a bundled copy of this mapper for `.astro` files that aren't part of a project configuring it. Projects that list it in `contentMappers` use their installed version.
+In VS Code with the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview), the [Astro extension](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) registers a bundled copy of this mapper for `.astro` files that aren't part of a project configuring it. Projects that register it in `contentMappers`, directly or through Astro's presets, use their installed version.

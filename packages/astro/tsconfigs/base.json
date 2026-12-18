@@ -28,6 +28,9 @@
     // Allow JSX files (or files that are internally considered JSX, like Astro files) to be imported inside `.js` and `.ts` files.
     "jsx": "preserve"
   },
+  // Let TypeScript 7.1+ type-check `.astro` files, in editors and in `tsc` (which then needs `--runExternalCode`).
+  // Older TypeScript versions ignore this. The mapper is a dependency of `astro`, and is resolved from this file.
+  "contentMappers": [{ "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }],
   "exclude": ["${configDir}/dist"],
   "include": ["${configDir}/.astro/types.d.ts", "${configDir}/**/*"]
 }
