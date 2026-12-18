@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import astro from '@astrojs/vite-plugin-astro';
-import { createBuilder, type Plugin, type PluginOption, type Rolldown } from 'vite';
+import { createBuilder, preview, type Plugin, type PluginOption, type Rolldown } from 'vite';
 import router, { type RouterPluginOptions } from '../dist/index.js';
 
 // Plugin order must not matter: `astro()` has a `buildApp` hook of its own.
@@ -63,6 +63,29 @@ for (const order of Object.keys(orders)) {
 		it('leaves no server output behind', () => {
 			assert.equal(fs.existsSync(new URL('.prerender/', dist)), false);
 			assert.equal(fs.existsSync(new URL('server/', dist)), false);
+		});
+
+		it('serves the prerendered pages from vite preview', async () => {
+			const root = new URL('./fixtures/basic/', import.meta.url);
+			const server = await preview({
+				root: fileURLToPath(root),
+				configFile: false,
+				logLevel: 'silent',
+				plugins: orders[order](),
+				build: { outDir: fileURLToPath(dist) },
+				preview: { port: 0 },
+			});
+			try {
+				const base = server.resolvedUrls!.local[0];
+				const home = await fetch(new URL('/', base));
+				assert.equal(home.status, 200);
+				assert.match(await home.text(), /<h1>Home<\/h1>/);
+				const post = await fetch(new URL('/blog/first/', base));
+				assert.match(await post.text(), /<h1>Post first<\/h1>/);
+				assert.equal((await fetch(new URL('/missing/', base))).status, 404);
+			} finally {
+				await server.close();
+			}
 		});
 	});
 

@@ -40,7 +40,7 @@ export function createDefaultPrerenderer({
 				);
 			}
 			const prerenderEntryUrl = new URL(prerenderEntryFileName, prerenderOutputDir);
-			const { app }: { app: BuildApp } = await import(prerenderEntryUrl.toString());
+			const { app }: { app: BuildApp } = await import(/* @vite-ignore */ prerenderEntryUrl.toString());
 
 			app.setInternals({
 				...internals,

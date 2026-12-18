@@ -55,7 +55,8 @@ export function standalonePlugins(registry: RouterRegistry): Plugin[] {
 			config(_, env) {
 				dev = env.command === 'serve';
 				// The dev server renders every route; Vite's SPA fallback would rewrite them to `/index.html`.
-				return { appType: 'custom' };
+				// `vite preview` serves the prerendered HTML files of the build instead.
+				return { appType: env.isPreview ? 'mpa' : 'custom' };
 			},
 			configResolved(config) {
 				renderers.length = 0;
