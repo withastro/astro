@@ -1,0 +1,37 @@
+---
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>{title}</title>
+	</head>
+	<body>
+		<nav>
+			<a href="/">Home</a>
+			<a href="/posts.json">posts.json</a>
+		</nav>
+		<main>
+			<slot />
+		</main>
+	</body>
+</html>
+
+<style>
+	main {
+		max-width: 40rem;
+		margin: 0 auto;
+		font-family: system-ui, sans-serif;
+	}
+	nav {
+		display: flex;
+		gap: 1rem;
+		justify-content: center;
+	}
+</style>

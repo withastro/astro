@@ -1,0 +1,15 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { posts, type Post } from '../../data/posts.ts';
+
+export function getStaticPaths() {
+	return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: Post };
+---
+
+<Layout title={post.title}>
+	<h1>{post.title}</h1>
+	<p>{post.body}</p>
+</Layout>

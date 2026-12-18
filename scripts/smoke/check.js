@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { parse as parseJsonc } from 'jsonc-parser';
 import pLimit from 'p-limit';
 
-const skippedExamples = ['toolbar-app', 'component', 'server-islands', 'vite-plugin-astro-hono'];
+const skippedExamples = ['toolbar-app', 'component', 'server-islands', 'vite-plugin-astro-hono', 'vite-plugin-router'];
 
 function checkExamples() {
 	let examples = readdirSync('./examples', { withFileTypes: true });
