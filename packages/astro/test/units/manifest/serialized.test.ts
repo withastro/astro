@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { RouterRegistry } from '@astrojs/vite-plugin-router/_internal/registry.js';
-import {
-	serializedManifestPlugin,
-	SERIALIZED_MANIFEST_RESOLVED_ID,
-} from '../../../dist/manifest/serialized.js';
+import { SERIALIZED_MANIFEST_RESOLVED_ID } from '@astrojs/vite-plugin-router/_internal/core/constants.js';
+import { MIDDLEWARE_MODULE_ID } from '@astrojs/vite-plugin-router/_internal/core/middleware/vite-plugin.js';
+import { SERVER_ISLAND_MANIFEST } from '@astrojs/vite-plugin-router/_internal/core/server-islands/vite-plugin-server-islands.js';
+import { serializedManifestPlugin } from '@astrojs/vite-plugin-router/_internal/manifest/serialized.js';
 import type { ResolvedConfig } from 'vite';
 import { toRouterConfig } from '../../../dist/core/router-config.js';
 import { vitePluginRouterRegistrations } from '../../../dist/core/router-registrations.js';
+import { getManifestHostFields } from '../../../dist/core/router-options.js';
 import { createBasicSettings, type AstroSettings } from '../test-utils.ts';
 
 /** Returns the top-level JSON object starting at `offset`, or `undefined` if braces are unbalanced. */
@@ -35,10 +36,11 @@ async function getManifest(settings: AstroSettings) {
 		plugins: [{ name: '@astrojs/vite-plugin-router', api: { astroRouter: routerRegistry.api } }],
 	});
 	const plugin = serializedManifestPlugin({
-		settings,
 		command: 'dev',
 		sync: false,
 		routerRegistry,
+		hostFields: () => getManifestHostFields(settings),
+		modules: { middleware: MIDDLEWARE_MODULE_ID, serverIslandMappings: SERVER_ISLAND_MANIFEST },
 	});
 	const load = plugin.load;
 	// @ts-expect-error: Property `handler` does not exist on `load`
@@ -293,7 +295,13 @@ describe('serializedManifestPlugin - virtual:astro:routes import', () => {
 		const settings = await createBasicSettings({});
 		const routerRegistry = new RouterRegistry(() => toRouterConfig(settings));
 		routerRegistry.reset({} as ResolvedConfig);
-		const plugin = serializedManifestPlugin({ settings, command, sync: false, routerRegistry });
+		const plugin = serializedManifestPlugin({
+			command,
+			sync: false,
+			routerRegistry,
+			hostFields: () => getManifestHostFields(settings),
+			modules: { middleware: MIDDLEWARE_MODULE_ID, serverIslandMappings: SERVER_ISLAND_MANIFEST },
+		});
 		// @ts-expect-error: Property `handler` does not exist on `load`
 		const result = await plugin.load.handler.call({}, SERIALIZED_MANIFEST_RESOLVED_ID);
 		return result.code as string;
