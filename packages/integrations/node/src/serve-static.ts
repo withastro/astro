@@ -159,8 +159,11 @@ export function createStaticHandler(
 			// collapse there and not in `normalizedPathname`. Path-based rules are
 			// checked against the decoded path, which names the file that is served.
 			const resolvedPathname = resolveSendPathname(normalizedPathname);
+			const isAssetPath = resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`) ?? false;
 			const stream = send(req, normalizedPathname, {
 				root: client,
+				maxAge: isAssetPath ? '1y' : 0,
+				immutable: isAssetPath,
 				dotfiles: resolvedPathname?.startsWith('/.well-known/') ? 'allow' : 'deny',
 				// When build.format is 'file' or 'preserve', pages are output as
 				// `page.html` instead of `page/index.html`. Tell `send` to try
@@ -183,6 +186,8 @@ export function createStaticHandler(
 					if (status >= 500) {
 						console.error(err.toString());
 					}
+					// `send` only clears its headers when nothing listens for errors.
+					res.removeHeader('Cache-Control');
 					res.writeHead(status);
 					res.end(status >= 500 ? 'Internal server error' : '');
 					return;
@@ -192,16 +197,6 @@ export function createStaticHandler(
 			});
 			stream.on('file', () => {
 				forwardError = true;
-			});
-			// The `stream` event fires only when `send` is actually going to stream
-			// the file content (i.e. after all precondition checks like If-Match and
-			// If-Unmodified-Since have passed). Setting cache headers here instead of
-			// in the `headers` event ensures error responses (e.g. 412) are never
-			// sent with immutable cache headers, which would poison CDN caches.
-			stream.on('stream', () => {
-				if (resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`)) {
-					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-				}
 			});
 			stream.pipe(res);
 		} else {
