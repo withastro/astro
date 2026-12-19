@@ -53,6 +53,14 @@ export function createStaticHandler(
 	headersMap: NodeAppHeadersJson | undefined,
 ) {
 	const client = resolveClientDir(options);
+	const headersByPath = new Map<string, NodeAppHeadersJson[number]>();
+	for (const entry of headersMap ?? []) {
+		const pathname = prependForwardSlash(removeTrailingForwardSlash(entry.pathname));
+		if (!headersByPath.has(pathname)) {
+			headersByPath.set(pathname, entry);
+		}
+	}
+
 	/**
 	 * @param ssr The SSR handler to be called if the static handler does not find a matching file.
 	 */
@@ -76,7 +84,7 @@ export function createStaticHandler(
 			const hasSlash = urlPath.endsWith('/');
 			let pathname = urlPath;
 
-			if (headersMap && headersMap.length > 0) {
+			if (headersByPath.size > 0) {
 				// Skip the body so this throwaway Request doesn't start consuming `req`
 				// before the SSR handler reads it (#18561).
 				const request = createRequestFromNodeRequest(req, {
@@ -104,10 +112,7 @@ export function createStaticHandler(
 					headersPathname = htmlFileToRoutePathname(baselessPathname);
 				}
 				if (headersPathname !== undefined) {
-					const matchedRoute = headersMap.find(
-						(header) =>
-							prependForwardSlash(removeTrailingForwardSlash(header.pathname)) === headersPathname,
-					);
+					const matchedRoute = headersByPath.get(headersPathname);
 					if (matchedRoute) {
 						for (const header of matchedRoute.headers) {
 							res.setHeader(header.key, header.value);

@@ -17,11 +17,12 @@ describe('createStaticHandler', () => {
 		const client = new URL('../../dist-client-missing/', import.meta.url).href;
 		const app = {
 			removeBase: (p: string) => p,
-			match: () => undefined,
+			match: (request: Request) => (request.method === 'GET' ? { prerender: true } : undefined),
 			manifest: { trailingSlash: 'ignore', buildFormat: 'directory', assetsDir: '_astro' },
 		};
 		const handler = createStaticHandler(app as any, { client, server: server_, port: 0 } as any, [
-			{ pathname: '/one', headers: [{ key: 'X-Test', value: '1' }] },
+			{ pathname: 'one/', headers: [{ key: 'X-Test', value: '1' }] },
+			{ pathname: '/one', headers: [{ key: 'X-Test', value: '2' }] },
 		]);
 
 		server = http.createServer((req, res) => {
@@ -47,6 +48,13 @@ describe('createStaticHandler', () => {
 
 	after(() => {
 		server.close();
+	});
+
+	it('uses the first matching headers when paths normalize to the same route', async () => {
+		const res = await fetch(`http://127.0.0.1:${port}/one`);
+		assert.equal(res.headers.get('X-Test'), '1');
+		const other = await fetch(`http://127.0.0.1:${port}/other`);
+		assert.equal(other.headers.get('X-Test'), null);
 	});
 
 	it('does not touch the request body when matching routes for static headers', async () => {
