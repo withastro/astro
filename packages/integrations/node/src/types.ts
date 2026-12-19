@@ -30,6 +30,39 @@ export interface UserOptions {
 	 * @default {1073741824} 1GB
 	 */
 	bodySizeLimit?: number;
+
+	/**
+	 * Controls graceful shutdown behavior of the standalone server when it
+	 * receives a `SIGTERM` or `SIGINT` signal (e.g. when a host stops or
+	 * restarts the process). The server stops accepting new connections but
+	 * waits for active requests to finish before closing. Sending the signal
+	 * a second time force-closes the remaining connections immediately.
+	 *
+	 * @default {{ timeout: 10000, exit: false }}
+	 */
+	shutdown?: ShutdownOptions;
+}
+
+export interface ShutdownOptions {
+	/**
+	 * The duration in milliseconds to wait for active requests to finish
+	 * before force-closing remaining connections. Set to `0` to force-close
+	 * immediately, or `Infinity` to wait indefinitely.
+	 *
+	 * @default {10000} 10 seconds
+	 */
+	timeout?: number;
+
+	/**
+	 * Controls whether to call `process.exit()` once shutdown completes. By
+	 * default, the process exits naturally when the event loop is empty,
+	 * allowing other signal listeners (e.g. database disconnect handlers) to
+	 * finish before closing. Set to `true` to force the process to exit even
+	 * if open timers or connections remain.
+	 *
+	 * @default {false}
+	 */
+	exit?: boolean;
 }
 
 export interface Options extends UserOptions {
@@ -41,6 +74,7 @@ export interface Options extends UserOptions {
 	client: string;
 	staticHeaders: boolean;
 	bodySizeLimit: number;
+	shutdown: Required<ShutdownOptions>;
 }
 
 export type RequestHandler = (...args: RequestHandlerParams) => void | Promise<void>;
