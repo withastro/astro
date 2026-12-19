@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { load as cheerioLoad } from 'cheerio';
-import { isWindows, loadFixture, type Fixture, type DevServer } from './test-utils.ts';
+import { loadFixture, type Fixture, type DevServer } from './test-utils.ts';
 
 let fixture: Fixture;
 
@@ -144,8 +144,6 @@ describe('React Components', () => {
 			assert.equal($('#filled astro-slot[name="conditional"]').text().trim(), 'Visible');
 		});
 	});
-
-	if (isWindows) return;
 
 	describe('dev', () => {
 		let devServer: DevServer;

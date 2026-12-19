@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
+import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 let fixture: Fixture;
 
@@ -11,7 +11,6 @@ describe('Impostor MDX File', () => {
 			outDir: './dist/impostor-mdx-file/',
 		});
 	});
-	if (isWindows) return;
 
 	describe('dev', () => {
 		let devServer: DevServer;
