@@ -184,7 +184,7 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Top-Level Options
+	 * @name Top-level options
 	 */
 
 	/**
@@ -193,6 +193,8 @@ export interface AstroUserConfig<
 	 * @type {string}
 	 * @description
 	 * Your final, deployed URL. Astro uses this full URL to generate your sitemap and canonical URLs in your final build. It is strongly recommended that you set this configuration to get the most out of Astro.
+	 *
+	 * The following example sets the URL of your deployed site:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -209,10 +211,11 @@ export interface AstroUserConfig<
 	 * @docs
 	 * @name base
 	 * @type {string}
+	 * @default `'/'`
 	 * @description
-	 * The base path to deploy to. Astro will use this path as the root for your pages and assets both in development and in production build.
+	 * Sets the base path to deploy to. Astro will use this path as the root for your pages and assets both in development and in production build.
 	 *
-	 * In the example below, `astro dev` will start your server at `/docs`.
+	 * The following example uses `/docs` as the base path:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -231,7 +234,8 @@ export interface AstroUserConfig<
 	 *
 	 * Additionally, Astro will internally manipulate the configured value of `config.base` before making it available to integrations. The value of `config.base` as read by integrations will also be determined by your `trailingSlash` configuration in the same way.
 	 *
-	 * In the example below, the values of `import.meta.env.BASE_URL` and `config.base` when processed will both be `/docs`:
+	 * The following example produces `/docs` for both `import.meta.env.BASE_URL` and `config.base` when processed:
+	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
@@ -242,7 +246,7 @@ export interface AstroUserConfig<
 	 * });
 	 * ```
 	 *
-	 * In the example below, the values of `import.meta.env.BASE_URL` and `config.base` when processed will both be `/docs/`:
+	 * The following example produces `/docs/` for both `import.meta.env.BASE_URL` and `config.base` when processed:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -263,23 +267,23 @@ export interface AstroUserConfig<
 	 * @default `'ignore'`
 	 * @see build.format
 	 * @description
-	 *
-	 * Set the route matching behavior for trailing slashes in the dev server and on-demand rendered pages. Choose from the following options:
+	 * Sets the route matching behavior for trailing slashes in the dev server and on-demand rendered pages. Choose from the following options:
 	 *   - `'ignore'` - Match URLs regardless of whether a trailing "/" exists. Requests for "/about" and "/about/" will both match the same route.
-	 *   - `'always'` - Only match URLs that include a trailing slash (e.g: "/about/"). In production, requests for on-demand rendered URLs without a trailing slash will be redirected to the correct URL for your convenience. However, in development, they will display a warning page reminding you that you have `always` configured.
-	 *   - `'never'` - Only match URLs that do not include a trailing slash (e.g: "/about"). In production, requests for on-demand rendered URLs with a trailing slash will be redirected to the correct URL for your convenience. However, in development, they will display a warning page reminding you that you have `never` configured.
+	 *   - `'always'` - Only match URLs that include a trailing slash (e.g. "/about/"). In production, requests for on-demand rendered URLs without a trailing slash will be redirected to the correct URL for your convenience. However, in development, they will display a warning page reminding you that you have `always` configured.
+	 *   - `'never'` - Only match URLs that do not include a trailing slash (e.g. "/about"). In production, requests for on-demand rendered URLs with a trailing slash will be redirected to the correct URL for your convenience. However, in development, they will display a warning page reminding you that you have `never` configured.
 	 *
 	 * When redirects occur in production for GET requests, the redirect will be a 301 (permanent) redirect. For all other request methods, it will be a 308 (permanent, and preserve the request method) redirect.
 	 *
 	 * Trailing slashes on prerendered pages are handled by the hosting platform, and may not respect your chosen configuration.
 	 * See your hosting platform's documentation for more information. You cannot use Astro [redirects](https://docs.astro.build/en/reference/configuration-reference/#redirects) for this use case at this point.
 	 *
+	 * The following example requires a trailing slash during development:
+	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
-	 *   // Example: Require a trailing slash during development
 	 *   trailingSlash: 'always'
 	 * });
 	 * ```
@@ -293,12 +297,13 @@ export interface AstroUserConfig<
 	 * @default `{}`
 	 * @version 2.9.0
 	 * @description
-	 * Specify a mapping of redirects where the key is the route to match
+	 * Specifies a mapping of redirects where the key is the route to match
 	 * and the value is the path to redirect to.
 	 *
 	 * You can redirect both static and dynamic routes, but only to the same kind of route.
 	 * For example, you cannot have a `'/article': '/blog/[...slug]'` redirect.
 	 *
+	 * The following example redirects routes to internal and external destinations:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -318,15 +323,11 @@ export interface AstroUserConfig<
 	 * });
 	 * ```
 	 *
+	 * For statically-generated sites with no adapter installed, this will produce a client redirect using a [`<meta http-equiv="refresh">` tag](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta#http-equiv) and does not support status codes.
 	 *
-	 * For statically-generated sites with no adapter installed, this will produce a client redirect using a [`<meta http-equiv="refresh">` tag](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta#http-equiv) and does not support status codes.
+	 * When redirects are rendered on demand or handled by your adapter, status codes are supported. Astro will serve redirected GET requests with a status of `301` and use a status of `308` for any other request method.
 	 *
-	 * When using SSR or with a static adapter in `output: static`
-	 * mode, status codes are supported.
-	 * Astro will serve redirected GET requests with a status of `301`
-	 * and use a status of `308` for any other request method.
-	 *
-	 * You can customize the [redirection status code](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#redirection_messages) using an object in the redirect config:
+	 * You can customize the [redirection status code](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status#redirection_messages) using an object in the redirect config:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -351,11 +352,12 @@ export interface AstroUserConfig<
 	 * @default `'static'`
 	 * @see adapter
 	 * @description
-	 *
 	 * Specifies the output target for builds.
 	 *
-	 * - `'static'` - Prerender all your pages by default, outputting a completely static site if none of your pages opt out of prerendering.
-	 * - `'server'` - Use server-side rendering (SSR) for all pages by default, always outputting a server-rendered site.
+	 * - `'static'` - Prerender all your pages by default, outputting a completely static site if none of your pages [opt out of prerendering](https://docs.astro.build/en/reference/routing-reference/#prerender).
+	 * - `'server'` - Render all your pages on demand by default, outputting a server-rendered site (SSR) unless some of your pages opt in to prerendering.
+	 *
+	 * The following example enables prerendering for all pages by default:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -374,10 +376,11 @@ export interface AstroUserConfig<
 	 * @typeraw {AstroIntegration}
 	 * @see output
 	 * @description
-	 *
-	 * Deploy to your favorite server, serverless, or edge host with build adapters. Import one of our first-party adapters ([Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/), [Netlify](https://docs.astro.build/en/guides/integrations-guide/netlify/), [Node.js](https://docs.astro.build/en/guides/integrations-guide/node/), [Vercel](https://docs.astro.build/en/guides/integrations-guide/vercel/)) or explore [community adapters](https://astro.build/integrations/2/?search=&categories%5B%5D=adapters) to enable on-demand rendering in your Astro project.
+	 * Prepares your project for deployment to a server, serverless, or edge host. Import one of our first-party adapters ([Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/), [Netlify](https://docs.astro.build/en/guides/integrations-guide/netlify/), [Node.js](https://docs.astro.build/en/guides/integrations-guide/node/), [Vercel](https://docs.astro.build/en/guides/integrations-guide/vercel/)) or explore [community adapters](https://astro.build/integrations/?search=&categories%5B%5D=adapters) to enable on-demand rendering in your Astro project.
 	 *
 	 * See our [on-demand rendering guide](https://docs.astro.build/en/guides/on-demand-rendering/) for more on Astro's server rendering options.
+	 *
+	 * The following example builds your project for Netlify serverless deployment:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -385,7 +388,6 @@ export interface AstroUserConfig<
 	 * import netlify from '@astrojs/netlify';
 	 *
 	 * export default defineConfig({
-	 *   // Example: Build for Netlify serverless deployment
 	 *   adapter: netlify(),
 	 * });
 	 * ```
@@ -396,11 +398,13 @@ export interface AstroUserConfig<
 	 * @docs
 	 * @name integrations
 	 * @typeraw {AstroIntegration[]}
+	 * @default `[]`
 	 * @description
+	 * Extends Astro with custom integrations. Integrations add framework support (e.g. Solid), new features (e.g. sitemaps), and new libraries (e.g. Partytown).
 	 *
-	 * Extend Astro with custom integrations. Integrations are your one-stop-shop for adding framework support (like Solid.js), new features (like sitemaps), and new libraries (like Partytown).
+	 * Read our [integrations guide](https://docs.astro.build/en/guides/integrations/) for help getting started with Astro integrations.
 	 *
-	 * Read our [Integrations Guide](https://docs.astro.build/en/guides/integrations/) for help getting started with Astro Integrations.
+	 * The following example adds React and MDX support to Astro:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -409,7 +413,6 @@ export interface AstroUserConfig<
 	 * import mdx from '@astrojs/mdx';
 	 *
 	 * export default defineConfig({
-	 *   // Example: Add React + MDX support to Astro
 	 *   integrations: [react(), mdx()]
 	 * });
 	 * ```
@@ -426,9 +429,11 @@ export interface AstroUserConfig<
 	 * @default `"."` (current working directory)
 	 * @summary Set the project root. The project root is the directory where your Astro project (and all `src`, `public` and `package.json` files) live.
 	 * @description
-	 * You should only provide this option if you run the `astro` CLI commands in a directory other than the project root directory. Usually, this option is provided via the CLI instead of the Astro config file, since Astro needs to know your project root before it can locate your config file.
+	 * Sets the directory of your project. Provide this option only if you run the `astro` CLI commands in a directory other than the project root directory. Usually, you provide this option via the CLI instead of the Astro config file, since Astro needs to know your project root before it can locate your config file.
 	 *
-	 * If you provide a relative path (ex: `--root: './my-project'`) Astro will resolve it against your current working directory.
+	 * If you provide a relative path (e.g. `./my-project`), Astro will resolve it against your current working directory.
+	 *
+	 * The following example sets the root directory in the Astro config file:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -453,9 +458,11 @@ export interface AstroUserConfig<
 	 * @type {string}
 	 * @default `"./src"`
 	 * @description
-	 * Set the directory that Astro will read your site from.
+	 * Sets the directory that Astro reads your site from.
 	 *
 	 * The value can be either an absolute file system path or a path relative to the project root.
+	 *
+	 * The following example sets the source directory to `./www`:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -474,9 +481,11 @@ export interface AstroUserConfig<
 	 * @type {string}
 	 * @default `"./public"`
 	 * @description
-	 * Set the directory for your static assets. Files in this directory are served at `/` during dev and copied to your build directory during build. These files are always served or copied as-is, without transform or bundling.
+	 * Sets the directory for your static assets. Files in this directory are served at `/` during dev and copied to your build directory during build. These files are always served or copied as-is, without transform or bundling.
 	 *
 	 * The value can be either an absolute file system path or a path relative to the project root.
+	 *
+	 * The following example sets a custom public directory using a relative path:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -496,9 +505,11 @@ export interface AstroUserConfig<
 	 * @default `"./dist"`
 	 * @see build.server
 	 * @description
-	 * Set the directory that `astro build` writes your final build to.
+	 * Sets the directory that `astro build` writes your final build to.
 	 *
 	 * The value can be either an absolute file system path or a path relative to the project root.
+	 *
+	 * The following example sets a custom build output directory using a relative path:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -516,10 +527,13 @@ export interface AstroUserConfig<
 	 * @name cacheDir
 	 * @type {string}
 	 * @default `"./node_modules/.astro"`
+	 * @version 2.4.0
 	 * @description
-	 * Set the directory for caching build artifacts. Files in this directory will be used in subsequent builds to speed up the build time.
+	 * Sets the directory for caching build artifacts. Files in this directory will be used in subsequent builds to speed up the build time.
 	 *
 	 * The value can be either an absolute file system path or a path relative to the project root.
+	 *
+	 * The following example sets a custom cache directory using a relative path:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -534,11 +548,35 @@ export interface AstroUserConfig<
 
 	/**
 	 * @docs
+	 * @name fetchFile
+	 * @type {string | null}
+	 * @default `'fetch'`
+	 * @version 7.0.0
+	 * @description
+	 * Sets the filename, without extension, of the [advanced routing](https://docs.astro.build/en/guides/routing/#advanced-routing) entrypoint. This file allows you to compose Astro's request pipeline using the Web Fetch standard or your own Hono middleware.
+	 *
+	 * By default, Astro looks for a `fetch` file (`.ts`, `.js`, `.mjs`, or `.mts`) in the [configured `srcDir`](https://docs.astro.build/en/reference/configuration-reference/#srcdir) (e.g. `src/fetch.ts`). If you already have such a file in use for other purposes, define a different filename or set the value to `null` to disable the entrypoint.
+	 *
+	 * The following example uses a `handler` file as the fetch entrypoint:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   fetchFile: 'handler',
+	 * });
+	 * ```
+	 */
+	fetchFile?: string | null;
+
+	/**
+	 * @docs
 	 * @name compressHTML
 	 * @type {boolean | "jsx"}
 	 * @default `'jsx'`
+	 * @version 2.5.0
 	 * @description
-	 *
 	 * Controls how Astro handles whitespace in your HTML. This affects both development mode and the final build output.
 	 *
 	 * Since v7.0,  Astro applies by default the JSX whitespace rules used by frameworks like React. This removes whitespace and line breaks around elements, collapses multi-line text onto a single line, and preserves whitespace within a single line (e.g. a space between two inline elements). To keep a space that would otherwise be removed, include it explicitly in the source through constructs such as `{" "}`.
@@ -547,14 +585,14 @@ export interface AstroUserConfig<
 	 *
 	 * Setting this option to `false` disables HTML compression and preserves all whitespace.
 	 *
+	 * The following example keeps HTML compression enabled:
+	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
 	 *   compressHTML: true
-	 *   // or:
-	 *   // compressHTML: false
 	 * });
 	 * ```
 	 */
@@ -567,17 +605,43 @@ export interface AstroUserConfig<
 	 * @default `'attribute'`
 	 * @version 2.4
 	 * @description
-	 *
-	 * Specify the strategy used for scoping styles within Astro components. Choose from:
-	 *   - `'where'` 		- Use `:where` selectors, causing no specificity increase.
-	 *   - `'class'` 		- Use class-based selectors, causing a +1 specificity increase.
-	 *   - `'attribute'` 	- Use `data-` attributes, causing a +1 specificity increase.
+	 * Specifies the strategy used for scoping styles within Astro components. Choose from:
+	 *   - `'where'` - Use `:where` selectors, causing no specificity increase.
+	 *   - `'class'` - Use class-based selectors, causing a +1 specificity increase.
+	 *   - `'attribute'` - Use `data-` attributes, causing a +1 specificity increase.
 	 *
 	 * Using `'class'` is helpful when you want to ensure that element selectors within an Astro component override global style defaults (e.g. from a global stylesheet).
+	 *
 	 * Using `'where'` gives you more control over specificity, but requires that you use higher-specificity selectors, layers, and other tools to control which selectors are applied.
+	 *
 	 * Using `'attribute'` is useful when you are manipulating the `class` attribute of elements and need to avoid conflicts between your own styling logic and Astro's application of styles.
 	 */
 	scopedStyleStrategy?: 'where' | 'class' | 'attribute';
+
+	/**
+	 * @docs
+	 * @name routeRules
+	 * @type {Record<string, RouteRule>}
+	 * @version 7.0.0
+	 * @description
+	 * Specifies route patterns mapped to cache rules. This uses the same `[param]` and `[...rest]` syntax as [file-based routing](https://docs.astro.build/en/guides/routing/#route-priority-order). Use a `[...rest]` parameter to match a group of routes.
+	 *
+	 * The following example enables caching and defines route rules for API and product routes:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig, memoryCache } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   cache: { provider: memoryCache() },
+	 *   routeRules: {
+	 *     '/api/[...path]': { swr: 600 },
+	 *     '/products/[...slug]': { maxAge: 3600, tags: ['products'] },
+	 *   },
+	 * });
+	 * ```
+	 */
+	routeRules?: RouteRules;
 
 	/**
 	 * @docs
@@ -590,6 +654,8 @@ export interface AstroUserConfig<
 	 * - `error`: fail the build and display an error, forcing you to resolve the conflict
 	 * - `warn` (default): log a warning when conflicts occur, but build using the highest-priority route
 	 * - `ignore`: silently build using the highest-priority route when conflicts occur
+	 *
+	 * The following example causes the build to fail when two routes generate the same URL:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -606,13 +672,13 @@ export interface AstroUserConfig<
 	 * @docs
 	 * @name vite
 	 * @typeraw {ViteUserConfig}
+	 * @default `{}`
 	 * @description
-	 *
-	 * Pass additional configuration options to Vite. Useful when Astro doesn't support some advanced configuration that you may need.
+	 * Passes additional configuration options to Vite. This is useful when Astro doesn't support some advanced configuration that you may need.
 	 *
 	 * View the full `vite` configuration object documentation on [vite.dev](https://vite.dev/config/).
 	 *
-	 * #### Examples
+	 * The following example forces a broken package to skip SSR processing:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -621,20 +687,21 @@ export interface AstroUserConfig<
 	 * export default defineConfig({
 	 *   vite: {
 	 *     ssr: {
-	 *       // Example: Force a broken package to skip SSR processing, if needed
 	 *       external: ['broken-npm-package'],
 	 *     }
 	 *   }
 	 * });
 	 * ```
 	 *
+	 * The following example adds custom Vite plugins directly to your Astro project:
+	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
+	 * import myPlugin from 'my-custom-vite-plugin';
 	 *
 	 * export default defineConfig({
 	 *   vite: {
-	 *     // Example: Add custom vite plugins directly to your Astro project
 	 *     plugins: [myPlugin()],
 	 *   }
 	 * });
@@ -644,678 +711,22 @@ export interface AstroUserConfig<
 
 	/**
 	 * @docs
-	 * @name security
-	 * @type {Record<"checkOrigin", boolean> | undefined}
-	 * @default `{checkOrigin: true}`
-	 * @version 4.9.0
-	 * @description
-	 *
-	 * Enables security measures for an Astro website.
-	 *
-	 * These features only exist for pages rendered on demand (SSR) using `server` mode or pages that opt out of prerendering in `static` mode.
-	 *
-	 * By default, Astro checks browser request metadata to ensure that form submissions
-	 * to on-demand rendered pages come from the same origin. To disable this
-	 * behavior set `checkOrigin` to `false`:
-	 *
-	 * ```js
-	 * // astro.config.mjs
-	 * import { defineConfig } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   output: "server",
-	 *   security: {
-	 *     checkOrigin: false
-	 *   }
-	 * });
-	 * ```
-	 */
-	security?: {
-		/**
-		 * @docs
-		 * @name security.checkOrigin
-		 * @kind h4
-		 * @type {boolean}
-		 * @default `true`
-		 * @version 4.9.0
-		 * @description
-		 *
-		 * Provides [Cross-Site Request Forgery (CSRF)](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF) protection by checking the header sent by browsers against the `Request` URL. This uses the `Sec-Fetch-Site` header for modern browsers and falls back to the `Origin` header when unavailable.
-		 *
-		 * The check is executed only for pages rendered on demand, and only for unsafe requests such as `POST`, `PATCH`, `DELETE`, and `PUT` with no `content-type` header or one of the following values: `'application/x-www-form-urlencoded'`, `'multipart/form-data'`, `'text/plain'`.
-		 *
-		 *
-		 * If the request is identified as cross-origin, Astro will return a 403 status code and will not render the page.
-		 */
-
-		checkOrigin?: boolean;
-
-		/**
-		 * @docs
-		 * @name security.allowedDomains
-		 * @kind h4
-		 * @type {RemotePattern[]}
-		 * @default `[]`
-		 * @version 5.14.2
-		 * @description
-		 *
-		 * Defines a list of permitted host patterns for incoming requests when using SSR. When configured, Astro will validate the `X-Forwarded-Host` header
-		 * against these patterns for security. If the header doesn't match any allowed pattern, the header is ignored and the request's original host is used instead.
-		 *
-		 * This prevents host header injection attacks where malicious actors can manipulate the `Astro.url` value by sending crafted `X-Forwarded-Host` headers.
-		 *
-		 * Each pattern can specify `protocol`, `hostname`, and `port`. All three are validated together if provided. A pattern without a `protocol` allows `http` and `https`.
-		 * A pattern without a `port` allows any port in the host, but `X-Forwarded-Port` is only trusted when it matches a pattern's `port`.
-		 * The patterns support wildcards for flexible hostname matching:
-		 *
-		 * - `*.example.com` - matches exactly one subdomain level (e.g., `sub.example.com` but not `deep.sub.example.com`)
-		 * - `**.example.com` - matches any subdomain depth (e.g., both `sub.example.com` and `deep.sub.example.com`)
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   security: {
-		 *     // Example: Allow any subdomain of example.com on https
-		 *     allowedDomains: [
-		 *       {
-		 *         hostname: '**.example.com',
-		 *         protocol: 'https'
-		 *       },
-		 *       {
-		 *         hostname: 'staging.myapp.com',
-		 *         protocol: 'https',
-		 *         port: '443'
-		 *       }
-		 *     ]
-		 *   }
-		 * });
-		 * ```
-		 *
-		 * In some specific contexts (e.g., applications behind trusted reverse proxies with dynamic domains), you may need to allow all domains. To do this, use an empty object:
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   security: {
-		 *     // Allow any domain - use this only when necessary
-		 *     allowedDomains: [{}]
-		 *   }
-		 * });
-		 * ```
-		 *
-		 * When not configured, `X-Forwarded-Host` headers are not trusted and will be ignored.
-		 */
-		allowedDomains?: Partial<RemotePattern>[];
-
-		/**
-		 * @docs
-		 * @name security.actionBodySizeLimit
-		 * @kind h4
-		 * @type {number}
-		 * @default `1048576` (1 MB)
-		 * @version 5.18.0
-		 * @description
-		 *
-		 * Sets the maximum size in bytes allowed for action request bodies.
-		 *
-		 * By default, action request bodies are limited to 1 MB (1048576 bytes) to prevent abuse.
-		 * You can increase this limit if your actions need to accept larger payloads, for example when handling file uploads.
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   security: {
-		 *     actionBodySizeLimit: 10 * 1024 * 1024 // 10 MB
-		 *   }
-		 * });
-		 * ```
-		 */
-		actionBodySizeLimit?: number;
-
-		/**
-		 * @docs
-		 * @name security.serverIslandBodySizeLimit
-		 * @kind h4
-		 * @type {number}
-		 * @default `1048576` (1 MB)
-		 * @version 6.0.0
-		 * @description
-		 *
-		 * Sets the maximum size in bytes allowed for server island request bodies, which contain the encrypted props and slot HTML passed to the island component.
-		 *
-		 * By default, server island request bodies are limited to 1 MB (1048576 bytes) to prevent abuse.
-		 * You can increase this limit if your server islands need to accept larger payloads.
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   security: {
-		 *     serverIslandBodySizeLimit: 10 * 1024 * 1024 // 10 MB
-		 *   }
-		 * });
-		 * ```
-		 */
-		serverIslandBodySizeLimit?: number;
-
-		/**
-		 * @docs
-		 * @name security.csp
-		 * @kind h4
-		 * @type {boolean | object}
-		 * @default `false`
-		 * @version 6.0.0
-		 * @description
-		 *
-		 * Enables support for [Content Security Policy (CSP)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) to help minimize certain types of security threats by controlling which resources a document is allowed to load. This provides additional protection against [cross-site scripting (XSS)](https://developer.mozilla.org/en-US/docs/Glossary/Cross-site_scripting) attacks.
-		 *
-		 * Enabling this feature adds additional security to Astro's handling of processed and bundled scripts and styles by default, and allows you to further configure these, and additional, content types.
-		 *
-		 * This feature comes with some limitations:
-		 * - External scripts and external styles are not supported out of the box, but you can [provide your own hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectivehashes).
-		 * - [Astro's view transitions](https://docs.astro.build/en/guides/view-transitions/) using the `<ClientRouter />` are not supported, but you can [consider migrating to the browser native View Transition API](https://events-3bg.pages.dev/jotter/astro-view-transitions/) instead if you are not using Astro's enhancements to the native View Transitions and Navigation APIs.
-		 * - Shiki isn't currently supported. By design, Shiki functions use inline styles that cannot work with Astro CSP implementation. Consider [using `<Prism />`](https://docs.astro.build/en/guides/syntax-highlighting/#prism-) when your project requires both CSP and syntax highlighting.
-		 * - When `'unsafe-inline'` is included as a resource in a directive, Astro will not emit hashes on that directive. Per the CSP spec, browsers ignore `'unsafe-inline'` when a hash or nonce is present in the same directive, so Astro suppresses hashes to preserve `'unsafe-inline'` behavior. Note that this reduces the security of that directive to the level of `'unsafe-inline'`.
-		 *
-		 * :::note
-		 * Due to the nature of the Vite dev server, this feature isn't supported while working in `dev` mode. Instead, you can test this in your Astro project using `build` and `preview`.
-		 * :::
-		 *
-		 * When enabled, Astro will add a `<meta>` element inside the `<head>` element of each page.
-		 * This element will have the `http-equiv="content-security-policy"` attribute, and the `content` attribute will provide values for the `script-src` and `style-src` [directives](https://docs.astro.build/en/reference/configuration-reference/#securitycspdirectives) based on the script and styles used in the page.
-		 *
-		 * ```html
-		 *
-		 * <head>
-		 *   <meta
-		 *     http-equiv="content-security-policy"
-		 *     content="
-		 *     script-src 'self' 'sha256-somehash';
-		 *     style-src 'self' 'sha256-somehash';
-		 *     "
-		 *   >
-		 * </head>
-		 * ```
-		 *
-		 * You can further customize the `<meta>` element by enabling this feature with a configuration object that includes additional options.
-		 */
-		csp?:
-			| boolean
-			| {
-					/**
-					 * @docs
-					 * @name security.csp.algorithm
-					 * @kind h5
-					 * @type {"SHA-256" | "SHA-384" | "SHA-512"}
-					 * @default `'SHA-256'`
-					 * @version 6.0.0
-					 * @description
-					 *
-					 * The [hash function](https://developer.mozilla.org/en-US/docs/Glossary/Hash_function) to use when generating the hashes of the styles and scripts emitted by Astro.
-					 *
-					 * ```js title="astro.config.mjs"
-					 * import { defineConfig } from 'astro/config';
-					 *
-					 * export default defineConfig({
-					 *   security: {
-					 *     csp: {
-					 *      algorithm: 'SHA-512'
-					 *     }
-					 *   }
-					 * });
-					 * ```
-					 */
-					algorithm?: CspAlgorithm;
-
-					/**
-					 * @docs
-					 * @name security.csp.directives
-					 * @kind h5
-					 * @type {string[]}
-					 * @default `[]`
-					 * @version 6.0.0
-					 * @description
-					 *
-					 * A list of [CSP directives](https://content-security-policy.com/#directive) (beyond `script-src` and `style-src` which are included by default) that defines valid sources for specific content types. These directives are added to all pages.
-					 *
-					 * ```js title="astro.config.mjs"
-					 * import { defineConfig } from 'astro/config';
-					 *
-					 * export default defineConfig({
-					 *   security: {
-					 *     csp: {
-					 *       directives: [
-					 *         "default-src 'self'",
-					 *         "img-src 'self' https://images.cdn.example.com"
-					 *       ]
-					 *     }
-					 *   }
-					 * });
-					 * ```
-					 * After the build, the `<meta>` element will add your directives into the `content` value alongside Astro's default directives:
-					 *
-					 * ```html
-					 * <meta
-					 *   http-equiv="content-security-policy"
-					 *   content="
-					 *     default-src 'self';
-					 *     img-src 'self' 'https://images.cdn.example.com';
-					 *     script-src 'self' 'sha256-somehash';
-					 *     style-src 'self' 'sha256-somehash';
-					 *   "
-					 * >
-					 * ```
-					 */
-					directives?: CspDirective[];
-
-					/**
-					 * @docs
-					 * @name security.csp.styleDirective
-					 * @kind h5
-					 * @type {CspStyleDirective}
-					 * @default `undefined`
-					 * @version 6.0.0
-					 * @description
-					 *
-					 * A configuration object that allows you to override the default sources for the `style-src` directive with the [`resources`](https://docs.astro.build/en/reference/configuration-reference/#securitycspstyledirectiveresources) property, or to provide additional [hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspstyledirectivehashes) to be rendered.					 */
-					styleDirective?: {
-						/**
-						 * @docs
-						 * @name security.csp.styleDirective.hashes
-						 * @kind h6
-						 * @type {CspHashEntry[]}
-						 * @default `[]`
-						 * @version 6.0.0
-						 * @description
-						 *
-						 * A list of additional hashes to be rendered.
-						 *
-						 * You must provide hashes that start with `sha384-`, `sha512-` or `sha256-`. Other values will cause a validation error. These hashes are added to all pages.
-						 *
-						 * Since Astro v7.1, each entry can be a string or an object. The object allows changing the scope of the hash via the `kind` field. The `kind` field accepts:
-						 * - `"element"`: it will store the hash in the `style-src-elem` directive
-						 * - `"attribute"`: it will store the hash in the `style-src-attr` directive
-						 * - `"default"`: it will store the hash in the `style-src` directive
-						 *
-						 * A `"default"` hash goes on `style-src`, or on `style-src-elem` instead once you use `kind: "element"`. It is never added to `style-src-attr`. Astro's generated hashes follow the same rule.
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       styleDirective: {
-						 *         hashes: [
-						 *           "sha384-styleHash",
-						 *           "sha512-styleHash",
-						 *           "sha256-styleHash"
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will include your additional hashes in the `style-src` directives:
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     style-src 'self' 'sha384-styleHash' 'sha512-styleHash' 'sha256-styleHash' 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 *
-						 * Scoping a hash to `"element"` stores it in `style-src-elem` instead. Astro's generated hashes move there too:
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       styleDirective: {
-						 *         hashes: [{ hash: "sha256-styleHash", kind: "element" }]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will include the hash in the `style-src-elem` directive instead of `style-src`:
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     style-src 'self';
-						 *     style-src-elem 'self' 'sha256-styleHash' 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 */
-						hashes?: CspHashEntry[];
-
-						/**
-						 * @docs
-						 * @name security.csp.styleDirective.resources
-						 * @kind h6
-						 * @type {CspResourceEntry[]}
-						 * @default `[]`
-						 * @version 6.0.0
-						 * @description
-						 *
-						 * A list of valid sources for `style-src` directives to override Astro's default sources. This will not include `'self'` by default, and must be included in this list if you wish to keep it. These resources are added to all pages.
-						 *
-						 * Since Astro v7.1, each entry can be a string or an object. The object allows changing the scope of the source via the `kind` field. The `kind` field accepts:
-						 * - `"element"`: it will store the source in the `style-src-elem` directive
-						 * - `"attribute"`: it will store the source in the `style-src-attr` directive
-						 * - `"default"`: it will store the source in the `style-src` directive
-						 *
-						 * `"attribute"` sources must be one of `'none'`, `'unsafe-hashes'`, `'unsafe-inline'`, or `'report-sample'`, and `'unsafe-hashes'` cannot be used with `"element"`. A common use is allowing inline `style` attributes (for example, from `define:vars` or Shiki) with `{ resource: "'unsafe-inline'", kind: "attribute" }`.
-						 *
-						 * Unlike a hash, a `"default"` source is never moved: it stays on `style-src` only. Where there is a mix of "default" and specific resources (e.g. `"element"` or `"attribute"`), Astro emits a warning.
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       styleDirective: {
-						 *         resources: [
-						 *           "'self'",
-						 *           "https://styles.cdn.example.com"
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will instead apply your sources to the `style-src` directives:
-						 *
-						 * ```html
-						 * <head>
-						 *   <meta
-						 *     http-equiv="content-security-policy"
-						 *     content="
-						 *      style-src 'self' https://styles.cdn.example.com 'sha256-somehash';
-						 *     "
-						 *   >
-						 * </head>
-						 * ```
-						 *
-						 * A `"default"` source is not copied into the more specific directives. Here, a `"default"` source and an `"element"` source render in different directives:
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       styleDirective: {
-						 *         resources: [
-						 *           "https://styles.cdn.example.com",
-						 *           { resource: "https://elements.cdn.example.com", kind: "element" }
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element keeps `https://styles.cdn.example.com` on `style-src` only. This means that this value is not added to `style-src-elem` and does not apply to `<style>` and `<link>` elements (the generated hash, by contrast, does move there):
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     style-src https://styles.cdn.example.com;
-						 *     style-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 *
-						 * When resources are inserted multiple times or from multiple sources (e.g. defined in your `csp` config and added using [the CSP runtime API](/en/reference/api-reference/#csp)), Astro will merge and deduplicate all resources to create your `<meta>` element.
-						 */
-						resources?: CspResourceEntry[];
-					};
-
-					/**
-					 * @docs
-					 * @name security.csp.scriptDirective
-					 * @kind h5
-					 * @type {CspScriptDirective}
-					 * @default `undefined`
-					 * @version 6.0.0
-					 * @description
-					 *
-					 * A configuration object that allows you to override the default sources for the `script-src` directive with the [`resources`](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectiveresources) property, or to provide additional [hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectivehashes) to be rendered.
-					 */
-					scriptDirective?: {
-						/**
-						 * @docs
-						 * @name security.csp.scriptDirective.hashes
-						 * @kind h6
-						 * @type {CspHashEntry[]}
-						 * @default `[]`
-						 * @version 6.0.0
-						 * @description
-						 *
-						 * A list of additional hashes to be rendered.
-						 *
-						 * You must provide hashes that start with `sha384-`, `sha512-` or `sha256-`. Other values will cause a validation error. These hashes are added to all pages.
-						 *
-						 * Since Astro v7.1, each entry can be a string or an object. The object allows changing the scope of the hash via the `kind` field. The `kind` field accepts:
-						 * - `"element"`: it will store the hash in the `script-src-elem` directive
-						 * - `"attribute"`: it will store the hash in the `script-src-attr` directive
-						 * - `"default"`: it will store the hash in the `script-src` directive
-						 *
-						 * A `"default"` hash goes on `script-src`, or on `script-src-elem` instead once you use `kind: "element"`. It is never added to `script-src-attr`. Astro's generated hashes follow the same rule.
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       scriptDirective: {
-						 *         hashes: [
-						 *           "sha384-scriptHash",
-						 *           "sha512-scriptHash",
-						 *           "sha256-scriptHash"
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will include your additional hashes in the `script-src` directives:
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     script-src 'self' 'sha384-scriptHash' 'sha512-scriptHash' 'sha256-scriptHash' 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 *
-						 * Scoping a hash to `"element"` stores it in `script-src-elem` instead. Astro's generated hashes move there too:
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       scriptDirective: {
-						 *         hashes: [{ hash: "sha256-scriptHash", kind: "element" }]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will include the hash in the `script-src-elem` directive instead of `script-src`:
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     script-src 'self';
-						 *     script-src-elem 'self' 'sha256-scriptHash' 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 */
-						hashes?: CspHashEntry[];
-
-						/**
-						 * @docs
-						 * @name security.csp.scriptDirective.resources
-						 * @kind h6
-						 * @type {CspResourceEntry[]}
-						 * @default `[]`
-						 * @version 6.0.0
-						 * @description
-						 *
-						 * A list of valid sources for the `script-src` directives to override Astro's default sources. This will not include `'self'` by default, and must be included in this list if you wish to keep it. These resources are added to all pages.
-						 *
-						 * Since Astro v7.1, each entry can be a string or an object. The object allows changing the scope of the source via the `kind` field. The `kind` field accepts:
-						 * - `"element"`: it will store the source in the `script-src-elem` directive
-						 * - `"attribute"`: it will store the source in the `script-src-attr` directive
-						 * - `"default"`: it will store the source in the `script-src` directive
-						 *
-						 * `"attribute"` sources must be one of `'none'`, `'unsafe-hashes'`, `'unsafe-inline'`, or `'report-sample'`, and `'unsafe-hashes'` cannot be used with `"element"`.
-						 *
-						 * Unlike a hash, a `"default"` source is never moved and stays on `script-src` only. This does not apply where you also scope `"element"` or `"attribute"` sources, since browsers do not fall back. Astro warns when this happens. Add it to the more specific directive as well, if necessary.
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       scriptDirective: {
-						 *         resources: [
-						 *           "'self'", "https://cdn.example.com"
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element will instead apply your sources to the `script-src` directives:
-						 *
-						 * ```html
-						 * <head>
-						 *   <meta
-						 *     http-equiv="content-security-policy"
-						 *     content="
-						 *      script-src 'self' https://cdn.example.com 'sha256-somehash';
-						 *     "
-						 *   >
-						 * </head>
-						 * ```
-						 *
-						 * A `"default"` source is not copied into the more specific directives. Here, a `"default"` source and an `"element"` source render in different directives:
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       scriptDirective: {
-						 *         resources: [
-						 *           "https://cdn.example.com",
-						 *           { resource: "https://elements.cdn.example.com", kind: "element" }
-						 *         ]
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * After the build, the `<meta>` element keeps `https://cdn.example.com` on `script-src` only. This means that this value is not added to `script-src-elem` and does not apply to `<script>` elements (the generated hash, by contrast, does move there):
-						 *
-						 * ```html
-						 * <meta
-						 *   http-equiv="content-security-policy"
-						 *   content="
-						 *     script-src https://cdn.example.com;
-						 *     script-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
-						 *   "
-						 * >
-						 * ```
-						 *
-						 * When resources are inserted multiple times or from multiple sources (e.g. defined in your `csp` config and added using [the CSP runtime API](/en/reference/api-reference/#csp)), Astro will merge and deduplicate all resources to create your `<meta>` element.
-						 */
-						resources?: CspResourceEntry[];
-
-						/**
-						 * @docs
-						 * @name security.csp.scriptDirective.strictDynamic
-						 * @kind h6
-						 * @type {boolean}
-						 * @default `false`
-						 * @version 6.0.0
-						 * @description
-						 *
-						 * Enables [the `strict-dynamic` keyword](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#the_strict-dynamic_keyword) to support the dynamic injection of scripts.
-						 *
-						 * ```js title="astro.config.mjs"
-						 * import { defineConfig } from 'astro/config';
-						 *
-						 * export default defineConfig({
-						 *   security: {
-						 *     csp: {
-						 *       scriptDirective: {
-						 *         strictDynamic: true
-						 *       }
-						 *     }
-						 *   }
-						 * });
-						 * ```
-						 *
-						 * This applies to `script-src`. When you also scope `script` resources or hashes to `script-src-elem` (using `kind: "element"`), `strict-dynamic` is inherited by `script-src-elem` so that dynamically injected `<script>` elements continue to work.
-						 *
-						 * Because browsers ignore `'self'` under `'strict-dynamic'`, Astro adds the hash of every script it bundles to `script-src` and renders a `<script type="importmap">` in the `<head>` that lists each script's [`integrity`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap#integrity_metadata_map). This lets bundled scripts, the modules they import, and hydrated islands load. It requires browsers that support import map integrity metadata (Chrome 127, Firefox 138, Safari 18).
-						 */
-						strictDynamic?: boolean;
-					};
-			  };
-	};
-
-	/**
-	 * @docs
 	 * @kind heading
-	 * @name Build Options
+	 * @name Build options
 	 */
 	build?: {
 		/**
 		 * @docs
 		 * @name build.format
-		 * @typeraw {('file' | 'directory' | 'preserve')}
+		 * @typeraw {'file' | 'directory' | 'preserve'}
 		 * @default `'directory'`
 		 * @description
-		 * Control the output file format of each page. This value may be set by an adapter for you.
+		 * Controls the output file format of each page. This value may be set by an adapter for you.
 		 *   - `'file'`: Astro will generate an HTML file named for each page route. (e.g. `src/pages/about.astro` and `src/pages/about/index.astro` both build the file `/about.html`)
 		 *   - `'directory'`: Astro will generate a directory with a nested `index.html` file for each page. (e.g. `src/pages/about.astro` and `src/pages/about/index.astro` both build the file `/about/index.html`)
 		 *   - `'preserve'`: Astro will generate HTML files exactly as they appear in your source folder. (e.g. `src/pages/about.astro` builds `/about.html` and `src/pages/about/index.astro` builds the file `/about/index.html`)
+		 *
+		 * The following example generates `page.html` instead of `page/index.html` during the build:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1323,15 +734,13 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   build: {
-		 *     // Example: Generate `page.html` instead of `page/index.html` during build.
 		 *     format: 'file'
 		 *   }
 		 * });
 		 * ```
 		 *
+		 * #### Effect on `Astro.url`
 		 *
-		 *
-		 * #### Effect on Astro.url
 		 * Setting `build.format` controls what `Astro.url` is set to during the build. When it is:
 		 * - `directory` - The `Astro.url.pathname` will include a trailing slash to mimic folder behavior. (e.g. `/foo/`)
 		 * - `file` - The `Astro.url.pathname` will include `.html`. (e.g. `/foo.html`)
@@ -1339,7 +748,7 @@ export interface AstroUserConfig<
 		 *
 		 * This means that when you create relative URLs using `new URL('./relative', Astro.url)`, you will get consistent behavior between dev and build.
 		 *
-		 * To prevent inconsistencies with trailing slash behaviour in dev, you can restrict the [`trailingSlash` option](https://docs.astro.build/en/reference/configuration-reference/#trailingslash) to `'always'` or `'never'` depending on your build format:
+		 * To prevent inconsistencies with trailing slash behavior in dev, you can restrict the [`trailingSlash` option](https://docs.astro.build/en/reference/configuration-reference/#trailingslash) to `'always'` or `'never'` depending on your build format:
 		 * - `directory` - Set `trailingSlash: 'always'`
 		 * - `file` - Set `trailingSlash: 'never'`
 		 */
@@ -1349,11 +758,11 @@ export interface AstroUserConfig<
 		 * @name build.client
 		 * @type {string}
 		 * @default `'./client/'`
+		 * @version 1.5.0
 		 * @description
-		 * Controls the output directory of your client-side CSS and JavaScript when building a website with server-rendered pages.
-		 * `outDir` controls where the code is built to.
+		 * Controls the output directory of your client-side CSS and JavaScript when building a website with on-demand rendered pages. The value is relative to the [configured `outDir`](https://docs.astro.build/en/reference/configuration-reference/#outdir).
 		 *
-		 * This value is relative to the `outDir`.
+		 * The following example sets the client output directory to `./client`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1373,10 +782,11 @@ export interface AstroUserConfig<
 		 * @name build.server
 		 * @type {string}
 		 * @default `'./server/'`
+		 * @version 1.5.0
 		 * @description
-		 * Controls the output directory of server JavaScript when building to SSR.
+		 * Controls the output directory of server JavaScript when building a website with on-demand rendered pages. The value is relative to the [configured `outDir`](https://docs.astro.build/en/reference/configuration-reference/#outdir).
 		 *
-		 * This value is relative to the `outDir`.
+		 * The following example sets the server output directory to `./server`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1400,6 +810,8 @@ export interface AstroUserConfig<
 		 * @description
 		 * Specifies the directory in the build output where Astro-generated assets (bundled JS and CSS for example) should live.
 		 *
+		 * The following example outputs the assets to a `_custom` directory:
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
@@ -1416,13 +828,12 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name build.assetsPrefix
 		 * @type {string | Record<string, string>}
-		 * @default `undefined`
 		 * @version 2.2.0
 		 * @description
-		 * Specifies the prefix for Astro-generated asset links. This can be used if assets are served from a different domain than the current site.
+		 * Specifies the prefix for Astro-generated asset links. Use this if you serve assets from a different domain than the current site.
 		 *
 		 * This requires uploading the assets in your local `./dist/_astro` folder to a corresponding `/_astro/` folder on the remote domain.
-		 * To rename the `_astro` path, specify a new directory in `build.assets`.
+		 * To rename the `_astro` path, specify a new directory in [`build.assets`](https://docs.astro.build/en/reference/configuration-reference/#buildassets).
 		 *
 		 * To fetch all assets uploaded to the same domain (e.g. `https://cdn.example.com/_astro/...`), set `assetsPrefix` to the root domain as a string (regardless of your `base` configuration):
 		 *
@@ -1437,10 +848,10 @@ export interface AstroUserConfig<
 		 * });
 		 * ```
 		 *
-		 * **Added in:** `astro@4.5.0`
-		 *
-		 * You can also pass an object to `assetsPrefix` to specify a different domain for each file type.
+		 * Since Astro v4.5, you can also pass an object to `assetsPrefix` to specify a different domain for each file type.
 		 * In this case, a `fallback` property is required and will be used by default for any other files.
+		 *
+		 * The following example sets a domain for JavaScript files, another for CSS files, and a fallback for all other files:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1465,13 +876,14 @@ export interface AstroUserConfig<
 		 * @name build.serverEntry
 		 * @type {string}
 		 * @default `'entry.mjs'`
+		 * @version 1.5.0
 		 * @description
-		 * Specifies the file name of the server entrypoint when building to SSR.
-		 * This entrypoint is usually dependent on which host you are deploying to and
-		 * will be set by your adapter for you.
+		 * Specifies the file name of the server entrypoint when building with on-demand rendering.
+		 * This entrypoint is usually dependent on which host you are deploying to and will be set by your adapter for you.
 		 *
-		 * Note that it is recommended that this file ends with `.mjs` so that the runtime
-		 * detects that the file is a JavaScript module.
+		 * This file should end with `.mjs` so that the runtime detects that the file is a JavaScript module.
+		 *
+		 * The following example names the server entrypoint `main.mjs`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1493,11 +905,11 @@ export interface AstroUserConfig<
 		 * @version 2.6.0
 		 * @description
 		 * Specifies whether redirects will be output to HTML during the build.
-		 * This option only applies to `output: 'static'` mode; in SSR redirects
-		 * are treated the same as all responses.
+		 * This option only applies to prerendered redirects. Astro treats redirects rendered on demand the same as all responses.
 		 *
-		 * This option is mostly meant to be used by adapters that have special
-		 * configuration files for redirects and do not need/want HTML based redirects.
+		 * This option is mostly meant for adapters that have special configuration files for redirects and do not need/want HTML based redirects.
+		 *
+		 * The following example disables HTML redirects:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1515,13 +927,15 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name build.inlineStylesheets
 		 * @type {('always' | 'auto' | 'never')}
-		 * @default `auto`
+		 * @default `'auto'`
 		 * @version 2.6.0
 		 * @description
-		 * Control whether project styles are sent to the browser in a separate css file or inlined into `<style>` tags. Choose from the following options:
+		 * Controls whether project styles are sent to the browser in a separate css file or inlined into `<style>` tags. Choose from the following options:
 		 *  - `'always'` - project styles are inlined into `<style>` tags
 		 *  - `'auto'` - only stylesheets smaller than `ViteConfig.build.assetsInlineLimit` (default: 4kb) are inlined. Otherwise, project styles are sent in external stylesheets.
 		 *  - `'never'` - project styles are sent in external stylesheets
+		 *
+		 * The following example sends all project styles in external stylesheets:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -1529,7 +943,7 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   build: {
-		 *     inlineStylesheets: `never`,
+		 *     inlineStylesheets: 'never',
 		 *   },
 		 * });
 		 * ```
@@ -1549,6 +963,8 @@ export interface AstroUserConfig<
 		 * Use this option only when other attempts to reduce the overall rendering time (e.g. batch or cache long running tasks like fetch calls or data access) are not possible or are insufficient.
 		 * If the number is set too high, page rendering may slow down due to insufficient memory resources and because JS is single-threaded.
 		 *
+		 * The following example builds two pages in parallel:
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
@@ -1560,9 +976,9 @@ export interface AstroUserConfig<
 		 * });
 		 * ```
 		 *
-		 *  :::caution[Breaking changes possible]
-		 *  This feature is stable and is not considered experimental. However, this feature is only intended to address difficult performance issues, and breaking changes may occur in a [minor release](https://docs.astro.build/en/upgrade-astro/#semantic-versioning) to keep this option as performant as possible. Please check the [Astro CHANGELOG](https://github.com/withastro/astro/blob/refs/heads/next/packages/astro/CHANGELOG.md) for every minor release if you are using this feature.
-		 *  :::
+		 * :::caution[Breaking changes possible]
+		 * This feature is stable and is not considered experimental. However, this feature is only intended to address difficult performance issues, and breaking changes may occur in a [minor release](https://docs.astro.build/en/upgrade-astro/#semantic-versioning) to keep this option as performant as possible. Please check the [Astro CHANGELOG](https://github.com/withastro/astro/blob/refs/heads/next/packages/astro/CHANGELOG.md) for every minor release if you are using this feature.
+		 * :::
 		 */
 		concurrency?: number;
 	};
@@ -1570,10 +986,11 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Server Options
+	 * @name Server options
 	 * @description
-	 *
 	 * Customize the Astro dev server, used by both `astro dev` and `astro preview`.
+	 *
+	 * The following example sets the dev server port and listens on all addresses:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -1584,14 +1001,15 @@ export interface AstroUserConfig<
 	 * });
 	 * ```
 	 *
-	 * To set different configuration based on the command run ("dev", "preview") a function can also be passed to this configuration option.
+	 * To set different configuration based on the command run ("dev", "preview"), you can also pass a function to this configuration option.
+	 *
+	 * The following example uses a different port for `astro dev` and `astro preview`:
 	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
-	 *   // Example: Use the function syntax to customize based on command
 	 *   server: ({ command }) => ({ port: command === 'dev' ? 4321 : 4000 })
 	 * });
 	 * ```
@@ -1605,10 +1023,10 @@ export interface AstroUserConfig<
 	 * @default `false`
 	 * @version 0.24.0
 	 * @description
-	 * Set which network IP addresses the server should listen on (i.e. non-localhost IPs).
+	 * Sets which network IP addresses the server should listen on (i.e. non-localhost IPs).
 	 * - `false` - do not expose on a network IP address
 	 * - `true` - listen on all addresses, including LAN and public addresses
-	 * - `[custom-address]` - expose on a network IP address at `[custom-address]` (ex: `192.168.0.1`)
+	 * - `[custom-address]` - expose on a network IP address at `[custom-address]` (e.g. `192.168.0.1`)
 	 */
 
 	/**
@@ -1617,9 +1035,11 @@ export interface AstroUserConfig<
 	 * @type {number}
 	 * @default `4321`
 	 * @description
-	 * Set which port the server should listen on.
+	 * Sets which port the server should listen on.
 	 *
 	 * If the given port is already in use, Astro will automatically try the next available port.
+	 *
+	 * The following example sets the port to `8080`:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -1638,9 +1058,9 @@ export interface AstroUserConfig<
 	 * @default `[]`
 	 * @version 5.4.0
 	 * @description
+	 * A list of hostnames that Astro is allowed to respond to. When the value is set to `true`, any hostname is allowed.
 	 *
-	 * A list of hostnames that Astro is allowed to respond to. When the value is set to `true`, any
-	 * hostname is allowed.
+	 * The following example allows two hostnames:
 	 *
 	 * ```js
 	 * // astro.config.mjs
@@ -1665,6 +1085,8 @@ export interface AstroUserConfig<
 	 *
 	 * Pass a full URL string (e.g. "http://example.com") or a pathname (e.g. "/about") to specify the URL to open.
 	 *
+	 * The following example opens the `/about` page when the server starts:
+	 *
 	 * ```js
 	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
@@ -1682,150 +1104,7 @@ export interface AstroUserConfig<
 	 * @default `{}`
 	 * @version 1.7.0
 	 * @description
-	 * Set custom HTTP response headers to be sent in `astro dev` and `astro preview`.
-	 */
-
-	/**
-	 * @docs
-	 * @kind heading
-	 * @name Server Islands Options
-	 * @type {object}
-	 * @version 7.5.0
-	 * @description
-	 *
-	 * Configures how Astro serves [server islands](https://docs.astro.build/en/guides/server-islands/).
-	 */
-	serverIslands?: {
-		/**
-		 * @docs
-		 * @name serverIslands.routePrefix
-		 * @type {string}
-		 * @default `'/_server-islands/'`
-		 * @description
-		 *
-		 * The URL path prefix used for server island requests. It must start and end with `/` and contain at least one path segment.
-		 *
-		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`. Set a custom prefix when your server or hosting platform routes requests by path to several apps on the same domain. A prefix unique to each app allows server island requests to reach the app that rendered the page.
-		 *
-		 * The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
-		 *
-		 * ```js
-		 * // astro.config.mjs
-		 * import { defineConfig } from 'astro/config';
-		 *
-		 * export default defineConfig({
-		 *   serverIslands: {
-		 *     routePrefix: '/app1/_internal-islands/',
-		 *   },
-		 * });
-		 * ```
-		 */
-		routePrefix?: string;
-	};
-
-	/**
-	 * @docs
-	 * @kind heading
-	 * @name fetchFile
-	 * @type {string | null}
-	 * @default `'fetch'`
-	 * @version 7.0.0
-	 * @description
-	 *
-	 * Customizes the file used as the fetch entrypoint inside `srcDir`.
-	 * Defaults to `'fetch'`, meaning Astro looks for `src/fetch.ts` (or `.js` / `.mjs` / `.mts`).
-	 *
-	 * The fetch file allows you to compose Astro's request pipeline with the
-	 * Web Fetch standard or your own Hono middleware.
-	 *
-	 * If you already have a `src/fetch.ts` file in use for other purposes, define a
-	 * different filename or set the value to `null` to disable the entrypoint:
-	 *
-	 * ```js
-	 * // astro.config.mjs
-	 * import { defineConfig } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   fetchFile: 'handler',
-	 * });
-	 * ```
-	 *
-	 * Learn more about customizing the request pipeline in the [advanced routing guide](https://docs.astro.build/en/guides/routing/#advanced-routing).
-	 */
-	fetchFile?: string | null;
-
-	/**
-	 * @docs
-	 * @kind heading
-	 * @name Logger Options
-	 * @type {LoggerHandlerConfig}
-	 * @default `undefined`
-	 * @version 7.0.0
-	 * @description
-	 *
-	 * Configures how Astro logs messages during development and production.
-	 *
-	 * By default, Astro uses a built-in logger that outputs human-friendly logs to the console. You can customize this behavior by providing [your own logger handler](https://docs.astro.build/en/reference/logger-reference/#custom-loggers) or by using one of the [built-in log handlers](https://docs.astro.build/en/reference/logger-reference/#built-in-loggers):
-	 *
-	 * ```js title="astro.config.mjs"
-	 * import { defineConfig, logHandlers } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   logger: logHandlers.json({ level: 'info' })
-	 * });
-	 * ```
-	 *
-	 * See [the logger API reference](https://docs.astro.build/en/reference/logger-reference/) for more information.
-	 */
-	logger?: LoggerHandlerConfig;
-
-	/**
-	 * @docs
-	 * @name logger.entrypoint
-	 * @type {string | URL}
-	 * @version 7.0.0
-	 * @description
-	 *
-	 * The entrypoint for the [logger implementation](https://docs.astro.build/en/reference/logger-reference/#the-logger-implementation).
-	 * This can be an npm package, a path relative to your project root, or a `URL` pointing to a
-	 * file in your project:
-	 *
-	 * ```js title="astro.config.mjs"
-	 * import { defineConfig } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   logger: {
-	 *     entrypoint: "@org/astro-logger",
-	 *   }
-	 * });
-	 * ```
-	 *
-	 * The logger entrypoint must be a JavaScript file. TypeScript is not supported. If Astro fails to load
-	 *  the implementation, it falls back to its default logger.
-	 */
-
-	/**
-	 * @docs
-	 * @name logger.config
-	 * @type {Record<string, unknown> | undefined}
-	 * @version 7.0.0
-	 * @default `{}`
-	 * @description
-	 *
-	 * The configuration object for the log handler. The options depend on the configured logger.
-	 *
-	 * ```js title="astro.config.mjs"
-	 * import { defineConfig } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   logger: {
-	 *     entrypoint: "@org/astro-logger",
-	 *     config: {
-	 *      level: "error"
-	 *     }
-	 *   }
-	 * });
-	 * ```
+	 * Sets custom HTTP response headers to send in `astro dev` and `astro preview`.
 	 */
 
 	/**
@@ -1833,14 +1112,14 @@ export interface AstroUserConfig<
 	 * @kind heading
 	 * @type {object | false}
 	 * @version 5.7.0
-	 * @name Session Options
+	 * @name Session options
 	 * @description
-	 *
 	 * Configures session storage for your Astro project. This is used to store session data in a persistent way, so that it can be accessed across different requests.
 	 *
 	 * Some adapters may provide a default session driver, but you can override it with your own configuration:
 	 *
-	 * ```js title="astro.config.mjs"
+	 * ```js
+	 * // astro.config.mjs
 	 * import { defineConfig, sessionDrivers } from 'astro/config';
 	 *
 	 * export default defineConfig({
@@ -1857,7 +1136,10 @@ export interface AstroUserConfig<
 	 *
 	 * Since Astro v7.2.0, you can opt out of session support by setting the option to `false`. When sessions are disabled, the session runtime is excluded from the SSR bundle, and adapters skip wiring their default session driver. This is useful for serverless and edge runtimes where bundle parse time is sensitive.
 	 *
-	 * ```js title="astro.config.mjs"
+	 * The following example disables sessions:
+	 *
+	 * ```js
+	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
@@ -1875,13 +1157,12 @@ export interface AstroUserConfig<
 	 * @type {SessionDriverConfig | undefined}
 	 * @version 5.7.0
 	 * @description
+	 * The driver to use for session storage. The [Node](https://docs.astro.build/en/guides/integrations-guide/node/#sessions), [Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions), and [Netlify](https://docs.astro.build/en/guides/integrations-guide/netlify/#sessions) adapters automatically configure a default driver for you, but you can specify your own if you would prefer or if you are using an adapter that does not provide one.
 	 *
-	 * The driver to use for session storage. The [Node](https://docs.astro.build/en/guides/integrations-guide/node/#sessions),
-	 * [Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions), and
-	 * [Netlify](https://docs.astro.build/en/guides/integrations-guide/netlify/#sessions) adapters automatically configure a default driver for you,
-	 * but you can specify your own if you would prefer or if you are using an adapter that does not provide one.
+	 * The following example uses a Redis driver with the Vercel adapter:
 	 *
-	 * ```js title="astro.config.mjs" ins={7-9} ins=" sessionDrivers "
+	 * ```js ins={8-10} ins=" sessionDrivers "
+	 * // astro.config.mjs
 	 * import { defineConfig, sessionDrivers } from 'astro/config'
 	 * import vercel from '@astrojs/vercel'
 	 *
@@ -1907,15 +1188,16 @@ export interface AstroUserConfig<
 	 * @version 5.7.0
 	 * @default `{}`
 	 * @description
-	 *
 	 * :::caution[Deprecated]
 	 * This is deprecated and will be removed in a future major version. Instead, pass options to the driver function.
 	 * :::
 	 *
-	 * The driver-specific options to use for session storage. The options depend on the driver you are using. See the [Unstorage documentation](https://unstorage.unjs.io/drivers)
-	 * for more information on the options available for each driver.
+	 * The driver-specific options to use for session storage. The options depend on the driver you are using. See the [Unstorage documentation](https://unstorage.unjs.io/drivers) for more information on the options available for each driver.
 	 *
-	 * ```js title="astro.config.mjs" ins={6-8}
+	 * The following example passes a URL to the Redis driver:
+	 *
+	 * ```js ins={7-9}
+	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
@@ -1936,27 +1218,30 @@ export interface AstroUserConfig<
 	 * @version 5.7.0
 	 * @default `{ name: "astro-session", sameSite: "lax", httpOnly: true, secure: true }`
 	 * @description
-	 *
 	 * The session cookie configuration. If set to a string, it will be used as the cookie name.
 	 * Alternatively, you can pass an object with additional options. These will be merged with the defaults.
 	 *
-	 * ```js title="astro.config.mjs" ins={5-6}
+	 * The following example sets a custom cookie name:
+	 *
+	 * ```js ins={6}
+	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
 	 *   session: {
-	 *     // If set to a string, it will be used as the cookie name.
 	 *     cookie: "my-session-cookie",
 	 *   }
 	 * });
 	 * ```
 	 *
-	 * ```js title="astro.config.mjs" ins={5-10}
+	 * The following example passes an object with additional cookie options:
+	 *
+	 * ```js ins={6-10}
+	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
 	 *   session: {
-	 *     // If set to an object, it will be used as the cookie options.
 	 *     cookie: {
 	 *       name: "my-session-cookie",
 	 *       sameSite: "lax",
@@ -1972,21 +1257,22 @@ export interface AstroUserConfig<
 	 * @name session.ttl
 	 * @version 5.7.0
 	 * @type {number | undefined}
-	 * @default {Infinity}
+	 * @default `Infinity`
 	 * @description
-	 *
 	 * An optional default time-to-live expiration period for session values, in seconds.
 	 *
 	 * By default, session values persist until they are deleted or the session is destroyed, and do not automatically expire because a particular amount of time has passed.
 	 * Set `session.ttl` to add a default expiration period for your session values. Passing a `ttl` option to [`session.set()`](https://docs.astro.build/en/reference/api-reference/#sessionset) will override the global default
 	 * for that individual entry.
 	 *
-	 * ```js title="astro.config.mjs" ins={5-6}
+	 * The following example sets a default expiration period of 1 hour (3600 seconds):
+	 *
+	 * ```js ins={6}
+	 * // astro.config.mjs
 	 * import { defineConfig } from 'astro/config';
 	 *
 	 * export default defineConfig({
 	 *   session: {
-	 *     // Set a default expiration period of 1 hour (3600 seconds)
 	 *     ttl: 3600,
 	 *   }
 	 * });
@@ -2003,7 +1289,7 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Dev Toolbar Options
+	 * @name Dev toolbar options
 	 */
 	devToolbar?: {
 		/**
@@ -2011,8 +1297,9 @@ export interface AstroUserConfig<
 		 * @name devToolbar.enabled
 		 * @type {boolean}
 		 * @default `true`
+		 * @version 4.0.0
 		 * @description
-		 * Whether to enable the Astro Dev Toolbar. This toolbar allows you to inspect your page islands, see helpful audits on performance and accessibility, and more.
+		 * Whether to enable the Astro dev toolbar. This toolbar allows you to inspect your page islands, see helpful audits on performance and accessibility, and more.
 		 *
 		 * This option is scoped to the entire project, to only disable the toolbar for yourself, run `npm run astro preferences disable devToolbar`. To disable the toolbar for all your Astro projects, run `npm run astro preferences disable devToolbar --global`.
 		 */
@@ -2025,9 +1312,9 @@ export interface AstroUserConfig<
 		 * @type {'bottom-left' | 'bottom-center' | 'bottom-right'}
 		 * @default `'bottom-center'`
 		 * @description
-		 * The default placement of the Astro Dev Toolbar on the screen.
+		 * Sets the default position of the Astro dev toolbar on the screen.
 		 *
-		 * The placement of the toolbar can still be changed via the toolbar settings UI. Once changed, the user's preference is saved in `localStorage` and overrides this configuration value.
+		 * Users can still change the placement of the toolbar in the toolbar settings UI. Once changed, the toolbar saves the user's preference in `localStorage`, which overrides this configuration value.
 		 */
 		placement?: 'bottom-left' | 'bottom-center' | 'bottom-right';
 	};
@@ -2035,22 +1322,25 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Prefetch Options
+	 * @name Prefetch options
 	 * @type {boolean | object}
+	 * @version 3.5.0
 	 * @description
-	 * Enable prefetching for links on your site to provide faster page transitions.
-	 * (Enabled by default on pages using the `<ClientRouter />` router. Set `prefetch: false` to opt out of this behaviour.)
+	 * Enables prefetching for links on your site to provide faster page transitions.
+	 * (Enabled by default on pages using the `<ClientRouter />` router. Set `prefetch: false` to opt out of this behavior.)
 	 *
-	 * This configuration automatically adds a prefetch script to every page in the project
-	 * giving you access to the `data-astro-prefetch` attribute.
+	 * This configuration automatically adds a prefetch script to every page in the project giving you access to the `data-astro-prefetch` attribute.
 	 * Add this attribute to any `<a />` link on your page to enable prefetching for that page.
+	 *
+	 * The following example enables prefetching for a link to the `/about` page:
 	 *
 	 * ```html
 	 * <a href="/about" data-astro-prefetch>About</a>
 	 * ```
+	 *
 	 * Further customize the default prefetching behavior using the [`prefetch.defaultStrategy`](https://docs.astro.build/en/reference/configuration-reference/#prefetchdefaultstrategy) and [`prefetch.prefetchAll`](https://docs.astro.build/en/reference/configuration-reference/#prefetchprefetchall) options.
 	 *
-	 * See the [Prefetch guide](https://docs.astro.build/en/guides/prefetch/) for more information.
+	 * See the [prefetch guide](https://docs.astro.build/en/guides/prefetch/) for more information.
 	 */
 	prefetch?:
 		| boolean
@@ -2060,8 +1350,10 @@ export interface AstroUserConfig<
 				 * @name prefetch.prefetchAll
 				 * @type {boolean}
 				 * @description
-				 * Enable prefetching for all links, including those without the `data-astro-prefetch` attribute.
+				 * Enables prefetching for all links, including those without the `data-astro-prefetch` attribute.
 				 * This value defaults to `true` when using the `<ClientRouter />` router. Otherwise, the default value is `false`.
+				 *
+				 * The following example prefetches all links:
 				 *
 				 * ```js
 				 * // astro.config.mjs
@@ -2076,9 +1368,11 @@ export interface AstroUserConfig<
 				 *
 				 * When set to `true`, you can disable prefetching individually by setting `data-astro-prefetch="false"` on any individual links.
 				 *
+				 * The following example disables prefetching for a link to the `/about` page:
+				 *
 				 * ```html
 				 * <a href="/about" data-astro-prefetch="false">About</a>
-				 *```
+				 * ```
 				 */
 				prefetchAll?: boolean;
 
@@ -2097,6 +1391,8 @@ export interface AstroUserConfig<
 				 *
 				 * You can override this default value and select a different strategy for any individual link by setting a value on the attribute.
 				 *
+				 * The following example prefetches a link to the `/about` page when it enters the viewport:
+				 *
 				 * ```html
 				 * <a href="/about" data-astro-prefetch="viewport">About</a>
 				 * ```
@@ -2107,7 +1403,58 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Image Options
+	 * @name Cache options
+	 * @type {object}
+	 * @default `undefined`
+	 * @version 7.0.0
+	 * @description
+	 * Enables route caching for responses rendered on demand. Provides a platform-agnostic API for caching rendered pages and API responses, with pluggable providers that adapters can configure automatically.
+	 *
+	 * The following example uses the in-memory cache provider and sets a cache rule for blog pages:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig, memoryCache } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   cache: {
+	 *     provider: memoryCache(),
+	 *   },
+	 *   routeRules: {
+	 *     '/blog/[...path]': { maxAge: 300, swr: 60 },
+	 *   },
+	 * });
+	 * ```
+	 *
+	 * Use `Astro.cache.set()` in routes and `context.cache.set()` in middleware or endpoints to control caching per-request.
+	 */
+	cache?: {
+		/**
+		 * @docs
+		 * @name cache.provider
+		 * @type {CacheProviderConfig}
+		 * @version 7.0.0
+		 * @description
+		 * Controls how Astro caches responses.
+		 *
+		 * Use the provider's config function to get type-safe configuration:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig, memoryCache } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   cache: { provider: memoryCache() },
+		 * });
+		 * ```
+		 */
+		provider?: CacheProviderConfig;
+	};
+
+	/**
+	 * @docs
+	 * @kind heading
+	 * @name Image options
 	 */
 	image?: {
 		/**
@@ -2117,7 +1464,9 @@ export interface AstroUserConfig<
 		 * @default `{route: '/_image', entrypoint: undefined}`
 		 * @version 3.1.0
 		 * @description
-		 * Set the endpoint to use for image optimization in dev and SSR. The `entrypoint` property can be set to `undefined` to use the default image endpoint.
+		 * Sets the endpoint to use for image optimization in development and with on-demand rendering. The `entrypoint` property can be set to `undefined` to use the default image endpoint.
+		 *
+		 * The following example uses a custom image endpoint at `/custom_endpoint`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2125,7 +1474,6 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   image: {
-		 *     // Example: Use a custom image endpoint at `/custom_endpoint`
 		 *     endpoint: {
 		 *       route: '/custom_endpoint',
 		 *       entrypoint: 'src/my_endpoint.ts',
@@ -2143,14 +1491,16 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name image.service
 		 * @typeraw {{entrypoint: 'astro/assets/services/sharp' | string, config: Record<string, any>} | {build: ImageServiceConfig, runtime: ImageServiceConfig}}
-		 * @default `{entrypoint: 'astro/assets/services/sharp', config?: {}}`
+		 * @default `{entrypoint: 'astro/assets/services/sharp', config: {}}`
 		 * @version 2.1.0
 		 * @description
-		 * Set which image service is used for Astro’s assets support.
+		 * Sets which image service is used for Astro’s assets support.
 		 *
 		 * The value should be an object with an entrypoint for the image service to use and optionally, a config object to pass to the service.
 		 *
 		 * The service entrypoint can be either one of the included services, or a third-party package.
+		 *
+		 * The following example enables the Sharp image service with a custom configuration:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2158,7 +1508,6 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   image: {
-		 *     // Example: Enable the Sharp-based image service with a custom config
 		 *     service: {
 		 *       entrypoint: 'astro/assets/services/sharp',
 		 *       config: {
@@ -2205,8 +1554,7 @@ export interface AstroUserConfig<
 		 * @default `true`
 		 * @version 4.1.0
 		 * @description
-		 *
-		 * Whether or not to limit the size of images that the Sharp image service will process.
+		 * Whether to limit the size of images that the Sharp image service will process.
 		 *
 		 * Set `false` to bypass the default image size limit for the Sharp image service and process large images.
 		 */
@@ -2219,7 +1567,6 @@ export interface AstroUserConfig<
 		 * @default `undefined`
 		 * @version 5.17.0
 		 * @description
-		 *
 		 * The default [kernel used for resizing images](https://sharp.pixelplumbing.com/api-resize/#resize) in the Sharp image service.
 		 *
 		 * By default this is `undefined`, which maps to Sharp's default kernel of `lanczos3`.
@@ -2233,7 +1580,6 @@ export interface AstroUserConfig<
 		 * @default `undefined`
 		 * @version 6.1.0
 		 * @description
-		 *
 		 * The default encoder options passed to `sharp().jpeg()` when using Astro's built-in Sharp image service.
 		 *
 		 * This can be used for options such as `mozjpeg`, `progressive`, `chromaSubsampling`, or a default `quality`.
@@ -2248,7 +1594,6 @@ export interface AstroUserConfig<
 		 * @default `undefined`
 		 * @version 6.1.0
 		 * @description
-		 *
 		 * The default encoder options passed to `sharp().webp()` when using Astro's built-in Sharp image service.
 		 *
 		 * This can be used for options such as `effort`, `alphaQuality`, `lossless`, `nearLossless`, or a default `quality`.
@@ -2263,7 +1608,6 @@ export interface AstroUserConfig<
 		 * @default `undefined`
 		 * @version 6.1.0
 		 * @description
-		 *
 		 * The default encoder options passed to `sharp().avif()` when using Astro's built-in Sharp image service.
 		 *
 		 * This can be used for options such as `effort`, `chromaSubsampling`, `bitdepth`, `lossless`, or a default `quality`.
@@ -2278,7 +1622,6 @@ export interface AstroUserConfig<
 		 * @default `undefined`
 		 * @version 6.1.0
 		 * @description
-		 *
 		 * The default encoder options passed to `sharp().png()` when using Astro's built-in Sharp image service.
 		 *
 		 * This can be used for options such as `compressionLevel`, `effort`, `palette`, or a default `quality`.
@@ -2292,8 +1635,7 @@ export interface AstroUserConfig<
 		 * @default `false`
 		 * @version 6.3.0
 		 * @description
-		 *
-		 * Allows SVG source images to be processed by the image optimization pipeline.
+		 * Allows the image optimization pipeline to process SVG source images.
 		 *
 		 * This is disabled by default as specifically formed SVGs can be prohibitively expensive to process and used by malicious actors to execute denial of service attacks. Only enable this option if you trust the source of your SVG images and understand the risks of processing them.
 		 */
@@ -2312,13 +1654,14 @@ export interface AstroUserConfig<
 		 *
 		 * Each domain allows `http` and `https` URLs from that host.
 		 *
+		 * The following example allows remote image optimization from a single domain:
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
 		 *
 		 * export default defineConfig({
 		 *   image: {
-		 *     // Example: Allow remote image optimization from a single domain
 		 *     domains: ['astro.build'],
 		 *   },
 		 * });
@@ -2335,11 +1678,13 @@ export interface AstroUserConfig<
 		 * @description
 		 * Defines a list of permitted image source URL patterns for remote image optimization.
 		 *
-		 * `remotePatterns` can be configured with four properties:
-		 * 1. protocol
-		 * 2. hostname
-		 * 3. port
-		 * 4. pathname
+		 * `remotePatterns` accepts four properties:
+		 * - `protocol`
+		 * - `hostname`
+		 * - `port`
+		 * - `pathname`
+		 *
+		 * The following example allows processing all images from your AWS S3 bucket:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2347,7 +1692,6 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   image: {
-		 *     // Example: allow processing all images from your aws s3 bucket
 		 *     remotePatterns: [{
 		 *       protocol: 'https',
 		 *       hostname: '**.amazonaws.com',
@@ -2369,7 +1713,7 @@ export interface AstroUserConfig<
 		 *   - End with `/*` to allow only one level of sub-route.
 		 *
 		 * HTTP redirects are also followed when an image URL matches a remote pattern. The final destination URL must be among the allowed remote patterns to be loaded.
-
+		 *
 		 */
 		remotePatterns?: Partial<RemotePattern>[];
 
@@ -2390,7 +1734,7 @@ export interface AstroUserConfig<
 		/**
 		 * @docs
 		 * @name image.layout
-		 * @type {ImageLayout}
+		 * @typeraw {'constrained' | 'full-width' | 'fixed' | 'none'}
 		 * @default `undefined`
 		 * @version 5.10.0
 		 * @description
@@ -2409,7 +1753,7 @@ export interface AstroUserConfig<
 		 * @default `"cover"`
 		 * @version 5.10.0
 		 * @description
-		 * The [`object-fit` CSS property value](https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit) for responsive images. Can be overridden by the `fit` prop on the image component.
+		 * The [`object-fit` CSS property value](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/object-fit) for responsive images. Can be overridden by the `fit` prop on the image component.
 		 * Requires a value for `layout` to be set.
 		 *
 		 * See [the `fit` component property](https://docs.astro.build/en/reference/modules/astro-assets/#fit) for more details.
@@ -2422,7 +1766,7 @@ export interface AstroUserConfig<
 		 * @default `"center"`
 		 * @version 5.10.0
 		 * @description
-		 * The default [`object-position` CSS property value](https://developer.mozilla.org/en-US/docs/Web/CSS/object-position) for responsive images. Can be overridden by the `position` prop on the image component.
+		 * The default [`object-position` CSS property value](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/object-position) for responsive images. Can be overridden by the `position` prop on the image component.
 		 * Requires a value for `layout` to be set.
 		 *
 		 * See [the `position` component property](https://docs.astro.build/en/reference/modules/astro-assets/#position) for more details.
@@ -2435,9 +1779,9 @@ export interface AstroUserConfig<
 		 * @default `[640, 750, 828, 1080, 1280, 1668, 2048, 2560] | [640, 750, 828, 960, 1080, 1280, 1668, 1920, 2048, 2560, 3200, 3840, 4480, 5120, 6016]`
 		 * @version 5.10.0
 		 * @description
-		 * The breakpoints used to generate responsive images. Requires a value for `layout` to be set. The full list is not normally used,
-		 * but is filtered according to the source and output size. The defaults used depend on whether a local or remote image service is used. For remote services
-		 * the more comprehensive list is used, because only the required sizes are generated. For local services, the list is shorter to reduce the number of images generated.
+		 * A list of breakpoints used to generate responsive images. This requires a value for [`layout`](https://docs.astro.build/en/reference/configuration-reference/#imagelayout) to be set.
+		 *
+		 * The full list is not normally used, but is filtered according to the source and output size. The defaults used depend on whether a local or remote image service is used. For remote services the more comprehensive list is used, because only the required sizes are generated. For local services, the list is shorter to reduce the number of images generated.
 		 */
 		breakpoints?: number[];
 	};
@@ -2445,7 +1789,7 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name Markdown Options
+	 * @name Markdown options
 	 */
 	markdown?: {
 		/**
@@ -2453,10 +1797,12 @@ export interface AstroUserConfig<
 		 * @name markdown.shikiConfig
 		 * @typeraw {Partial<ShikiConfig>}
 		 * @description
+		 * Configures Shiki, the default syntax highlighter.
 		 *
-		 * Shiki is our default syntax highlighter. You can configure all options via the `markdown.shikiConfig` object:
+		 * The following example shows the options available in the `markdown.shikiConfig` object:
 		 *
-		 * ```js title="astro.config.mjs"
+		 * ```js
+		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
 		 *
 		 * export default defineConfig({
@@ -2506,24 +1852,25 @@ export interface AstroUserConfig<
 		 * @default `{ type: 'shiki', excludeLangs: ['math'] }`
 		 * @description
 		 * Which syntax highlighter to use for Markdown code blocks (\`\`\`), if any. This determines the CSS classes that Astro will apply to your Markdown code blocks.
-	 	 *
+		 *
 		 * - `shiki` - use the [Shiki](https://shiki.style) highlighter (`github-dark` theme configured by default)
 		 * - `prism` - use the [Prism](https://prismjs.com/) highlighter and [provide your own Prism stylesheet](https://docs.astro.build/en/guides/syntax-highlighting/#add-a-prism-stylesheet)
 		 * - `false` - do not apply syntax highlighting.
-
+		 *
+		 * The following example uses Prism to highlight Markdown code blocks:
+		 *
 		 * ```js
 		 * // astro.config.mjs
 		 * import { defineConfig } from 'astro/config';
 		 *
 		 * export default defineConfig({
 		 *   markdown: {
-		 *     // Example: Switch to use prism for syntax highlighting in Markdown
 		 *     syntaxHighlight: 'prism',
 		 *   }
 		 * });
 		 * ```
 		 *
-	 	 * For more control over syntax highlighting, you can instead specify a configuration object with the properties listed below.
+		 * For more control over syntax highlighting, you can instead specify a configuration object with the properties listed below.
 		 */
 		syntaxHighlight?:
 			| {
@@ -2535,7 +1882,6 @@ export interface AstroUserConfig<
 					 * @default `'shiki'`
 					 * @version 5.5.0
 					 * @description
-					 *
 					 * The default CSS classes to apply to Markdown code blocks.
 					 * (If no other syntax highlighting configuration is needed, you can instead set `markdown.syntaxHighlight` directly to `shiki`, `prism`, or `false`.)
 					 *
@@ -2550,11 +1896,13 @@ export interface AstroUserConfig<
 					 * @default `['math']`
 					 * @version 5.5.0
 					 * @description
-					 *
 					 * An array of languages to exclude from the default syntax highlighting specified in `markdown.syntaxHighlight.type`.
 					 * This can be useful when using tools that create diagrams from Markdown code blocks, such as Mermaid.js and D2.
 					 *
-					 * ```js title="astro.config.mjs"
+					 * The following example excludes Mermaid and math code blocks from syntax highlighting:
+					 *
+					 * ```js
+					 * // astro.config.mjs
 					 * import { defineConfig } from 'astro/config';
 					 *
 					 * export default defineConfig({
@@ -2579,8 +1927,11 @@ export interface AstroUserConfig<
 		 * @deprecated This property is deprecated and will be removed in a future major version. Pass plugins to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead.
 		 *
 		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using plugins](https://docs.astro.build/en/guides/markdown-content/#markdown-processor-plugins) in the Markdown guide.
+		 * @default `[]`
 		 * @description
-		 * Pass [remark plugins](https://github.com/remarkjs/remark) to customize how your Markdown is built. You can import and apply the plugin function (recommended), or pass the plugin name as a string.
+		 * Passes [remark plugins](https://github.com/remarkjs/remark) to customize how your Markdown is built. You can import and apply the plugin function (recommended), or pass the plugin name as a string.
+		 *
+		 * The following example applies the `remark-toc` plugin with options:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2602,8 +1953,11 @@ export interface AstroUserConfig<
 		 * @deprecated This property is deprecated and will be removed in a future major version. Pass plugins to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead.
 		 *
 		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using plugins](https://docs.astro.build/en/guides/markdown-content/#markdown-processor-plugins) in the Markdown guide.
+		 * @default `[]`
 		 * @description
-		 * Pass [rehype plugins](https://github.com/remarkjs/remark-rehype) to customize how your Markdown's output HTML is processed. You can import and apply the plugin function (recommended), or pass the plugin name as a string.
+		 * Passes [rehype plugins](https://github.com/remarkjs/remark-rehype) to customize how your Markdown's output HTML is processed. You can import and apply the plugin function (recommended), or pass the plugin name as a string.
+		 *
+		 * The following example applies the `rehype-accessible-emojis` plugin:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2624,11 +1978,13 @@ export interface AstroUserConfig<
 		 * @type {boolean}
 		 * @default `true`
 		 * @version 2.0.0
-		 * @deprecated This property is deprecated and will be removed in a future major version. Pass `gfm` to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead.
+		 * @deprecated This property is deprecated and will be removed in a future major version. Pass it to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead. Use `gfm` for `unified()` or `features.gfm` for `satteri()`.
 		 *
-		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using GitHub-flavored Markdown](https://docs.astro.build/en/guides/markdown-content/#github-flavored-markdown) in the Markdown guide.
+		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using GitHub Flavored Markdown](https://docs.astro.build/en/guides/markdown-content/#github-flavored-markdown) in the Markdown guide.
 		 * @description
-		 * Astro uses [GitHub-flavored Markdown](https://github.com/remarkjs/remark-gfm) by default. To disable this, set the `gfm` flag to `false`:
+		 * Whether to use [GitHub Flavored Markdown](https://github.com/remarkjs/remark-gfm).
+		 *
+		 * To disable this, set the `gfm` flag to `false`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2649,7 +2005,7 @@ export interface AstroUserConfig<
 		 * @type {boolean | Smartypants}
 		 * @default `true`
 		 * @version 2.0.0
-		 * @deprecated This property is deprecated and will be removed in a future major version. Pass it to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead. Use `smartypants` for `unified()` or `smartPunctuation` for `satteri()`.
+		 * @deprecated This property is deprecated and will be removed in a future major version. Pass it to the configured [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor) instead. Use `smartypants` for `unified()` or `features.smartPunctuation` for `satteri()`.
 		 *
 		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using smart punctuation](https://docs.astro.build/en/guides/markdown-content/#smart-punctuation) in the Markdown guide.
 		 * @description
@@ -2667,11 +2023,15 @@ export interface AstroUserConfig<
 		 * @type {RemarkRehype}
 		 * @deprecated This property is deprecated and will be removed in a future major version.
 		 *
-		 * To configure footnotes, pass `remarkRehype` to the `unified()` processor or `gfm.footnotes` to the `satteri()` processor instead. Other `remark-rehype` options are only supported when using `unified()`.
+		 * To configure footnotes, pass `remarkRehype` to the `unified()` processor or `features.gfm.footnotes` to the `satteri()` processor instead. Other `remark-rehype` options are only supported when using `unified()`.
 		 *
 		 * Learn more about [setting up a Markdown processor](https://docs.astro.build/en/guides/markdown-content/#setting-up-a-markdown-processor) and [using built-in features](https://docs.astro.build/en/guides/markdown-content/#built-in-features) in the Markdown guide.
+		 * @default `{}`
+		 * @version 1.1.0
 		 * @description
-		 * Pass options to [remark-rehype](https://github.com/remarkjs/remark-rehype#api).
+		 * Passes options to [remark-rehype](https://github.com/remarkjs/remark-rehype#api).
+		 *
+		 * The following example sets the footnote labels to their default English values:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2679,7 +2039,6 @@ export interface AstroUserConfig<
 		 *
 		 * export default defineConfig({
 		 *   markdown: {
-		 *     // Example: Translate the footnotes text to another language, here are the default English values
 		 *     remarkRehype: { footnoteLabel: "Footnotes", footnoteBackLabel: "Back to reference 1"},
 		 *   },
 		 * });
@@ -2691,6 +2050,7 @@ export interface AstroUserConfig<
 		 * @docs
 		 * @name markdown.processor
 		 * @type {MarkdownProcessor}
+		 * @default `satteri()`
 		 * @version 6.4.0
 		 * @description
 		 * Configures the [Markdown processor](https://docs.astro.build/en/guides/markdown-content/#markdown-processors) used to render `.md` files.
@@ -2736,14 +2096,13 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name i18n
+	 * @name Internationalization options
 	 * @type {object}
 	 * @version 3.5.0
 	 * @description
-	 *
 	 * Configures i18n routing and allows you to specify some customization options.
 	 *
-	 * See our guide for more information on [internationalization in Astro](https://docs.astro.build/en/guides/internationalization/)
+	 * See our guide for more information on [internationalization in Astro](https://docs.astro.build/en/guides/internationalization/).
 	 */
 	i18n?: {
 		/**
@@ -2752,10 +2111,9 @@ export interface AstroUserConfig<
 		 * @type {Locales}
 		 * @version 3.5.0
 		 * @description
-		 *
 		 * A list of all locales supported by the website. This is a required field.
 		 *
-		 * Languages can be listed either as individual codes (e.g. `['en', 'es', 'pt-br']`) or mapped to a shared `path` of codes (e.g.  `{ path: "english", codes: ["en", "en-US"]}`). These codes will be used to determine the URL structure of your deployed site.
+		 * Languages can be listed either as individual codes (e.g. `['en', 'es', 'pt-br']`) or mapped to a shared `path` of codes (e.g. `{ path: "english", codes: ["en", "en-US"]}`). These codes will be used to determine the URL structure of your deployed site.
 		 *
 		 * No particular language code format or syntax is enforced, but your project folders containing your content files must match exactly the `locales` items in the list. In the case of multiple `codes` pointing to a custom URL path prefix, store your content files in a folder with the same name as the `path` configured.
 		 */
@@ -2767,10 +2125,9 @@ export interface AstroUserConfig<
 		 * @type {string}
 		 * @version 3.5.0
 		 * @description
-		 *
 		 * The default locale of your website/application, that is one of the specified `locales`. This is a required field.
 		 *
-		 * No particular language format or syntax is enforced, but we suggest using lower-case and hyphens as needed (e.g. "es", "pt-br") for greatest compatibility.
+		 * No particular language format or syntax is enforced, but we suggest using lowercase and hyphens as needed (e.g. "es", "pt-br") for greatest compatibility.
 		 */
 		defaultLocale: [TLocales] extends [never] ? string : NormalizeLocales<NoInfer<TLocales>>;
 
@@ -2780,12 +2137,9 @@ export interface AstroUserConfig<
 		 * @type {Record<string, string>}
 		 * @version 3.5.0
 		 * @description
-		 *
 		 * The fallback strategy when navigating to pages that do not exist (e.g. a translated page has not been created).
 		 *
 		 * Use this object to declare a fallback `locale` route for each language you support. If no fallback is specified, then unavailable pages will return a 404.
-		 *
-		 * ##### Example
 		 *
 		 * The following example configures your content fallback strategy to redirect unavailable pages in `/pt-br/` to their `es` version, and unavailable pages in `/fr/` to their `en` version. Unavailable `/es/` pages will return a 404.
 		 *
@@ -2821,8 +2175,9 @@ export interface AstroUserConfig<
 		 * @default `object`
 		 * @version 3.7.0
 		 * @description
-		 *
 		 * Controls the routing strategy to determine your site URLs. Set this based on your folder/URL path configuration for your default language.
+		 *
+		 * The following example configures the routing strategy:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2842,6 +2197,8 @@ export interface AstroUserConfig<
 		 * ```
 		 *
 		 * Since 4.6.0, this option can also be set to `manual`. When this routing strategy is enabled, Astro will **disable** its i18n middleware and no other `routing` options (e.g. `prefixDefaultLocale`) may be configured. You will be responsible for writing your own routing logic, or executing Astro's i18n middleware manually alongside your own.
+		 *
+		 * The following example sets the routing strategy to `manual`:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -2867,14 +2224,17 @@ export interface AstroUserConfig<
 					 * @default `false`
 					 * @version 3.7.0
 					 * @description
+					 * Whether to display a language prefix for the default locale.
 					 *
-					 * When `false`, only non-default languages will display a language prefix.
+					 * When `false`, only non-default languages display a language prefix.
 					 * The `defaultLocale` will not show a language prefix and content files do not exist in a localized folder.
-					 *  URLs will be of the form `example.com/[locale]/content/` for all non-default languages, but `example.com/content/` for the default locale.
+					 * URLs will be of the form `example.com/[locale]/content/` for all non-default languages, but `example.com/content/` for the default locale.
 					 *
 					 * When `true`, all URLs will display a language prefix.
 					 * URLs will be of the form `example.com/[locale]/content/` for every route, including the default language.
 					 * Localized folders are used for every language, including the default.
+					 *
+					 * The following example displays a language prefix for all languages:
 					 *
 					 * ```js
 					 * // astro.config.mjs
@@ -2901,11 +2261,10 @@ export interface AstroUserConfig<
 					 * @default `false`
 					 * @version 4.2.0
 					 * @description
-					 *
-					 * Configures whether or not the home URL (`/`) generated by `src/pages/index.astro`
-					 * will redirect to `/[defaultLocale]` when `prefixDefaultLocale: true` is set.
+					 * Configures whether the home URL (`/`) generated by `src/pages/index.astro` will redirect to `/[defaultLocale]` when `prefixDefaultLocale: true` is set.
 					 *
 					 * Set `redirectToDefaultLocale: true` to enable this automatic redirection at the root of your site:
+					 *
 					 * ```js
 					 * // astro.config.mjs
 					 * import { defineConfig } from 'astro/config';
@@ -2932,18 +2291,17 @@ export interface AstroUserConfig<
 					 * @default `"redirect"`
 					 * @version 4.15.0
 					 * @description
-					 *
-					 * When [`i18n.fallback`](https://docs.astro.build/en/reference/configuration-reference/#i18nfallback) is configured to avoid showing a 404 page for missing page routes, this option controls whether to [redirect](https://docs.astro.build/en/guides/routing/#redirects) to the fallback page, or to [rewrite](https://docs.astro.build/en/guides/routing/#rewrites) the fallback page's content in place.
+					 * Controls whether to [redirect](https://docs.astro.build/en/guides/routing/#redirects) to the fallback page, or to [rewrite](https://docs.astro.build/en/guides/routing/#rewrites) the fallback page's content in place, when [`i18n.fallback`](https://docs.astro.build/en/reference/configuration-reference/#i18nfallback) is configured to avoid showing a 404 page for missing page routes.
 					 *
 					 * By default, Astro's i18n routing creates pages that redirect your visitors to a new destination based on your fallback configuration. The browser will refresh and show the destination address in the URL bar.
 					 *
-					 * When `i18n.routing.fallback: "rewrite"` is configured, Astro will create pages that render the contents of the fallback page on the original, requested URL.
+					 * When `i18n.routing.fallbackType: "rewrite"` is configured, Astro will create pages that render the contents of the fallback page on the original, requested URL.
 					 *
 					 * With the following configuration, if you have the file `src/pages/en/about.astro` but not `src/pages/fr/about.astro`, the `astro build` command will generate `dist/fr/about.html` with the same content as the `dist/en/about.html` page.
 					 * Your site visitor will see the English version of the page at `https://example.com/fr/about/` and will not be redirected.
 					 *
 					 * ```js
-					 * //astro.config.mjs
+					 * // astro.config.mjs
 					 * import { defineConfig } from 'astro/config';
 					 *
 					 * export default defineConfig({
@@ -2972,7 +2330,6 @@ export interface AstroUserConfig<
 		 * @default `{}`
 		 * @version 4.3.0
 		 * @description
-		 *
 		 * Configures the URL pattern of one or more supported languages to use a custom domain (or sub-domain).
 		 *
 		 * When a locale is mapped to a domain, a `/[locale]/` path prefix will not be used.
@@ -2980,8 +2337,13 @@ export interface AstroUserConfig<
 		 *
 		 * Any other locale not configured will default to a localized path-based URL according to your `prefixDefaultLocale` strategy (e.g. `https://example.com/[locale]/blog`).
 		 *
+		 * The following example maps the `fr` and `es` locales to their own domains:
+		 *
 		 * ```js
-		 * //astro.config.mjs
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 * import node from '@astrojs/node';
+		 *
 		 * export default defineConfig({
 		 *   site: "https://example.com",
 		 *   output: "server", // required, with no prerendered pages
@@ -3004,7 +2366,7 @@ export interface AstroUserConfig<
 		 *
 		 * Both page routes built and URLs returned by the `astro:i18n` helper functions [`getAbsoluteLocaleUrl()`](https://docs.astro.build/en/reference/modules/astro-i18n/#getabsolutelocaleurl) and [`getAbsoluteLocaleUrlList()`](https://docs.astro.build/en/reference/modules/astro-i18n/#getabsolutelocaleurllist) will use the options set in `i18n.domains`.
 		 *
-		 * See the [Internationalization Guide](https://docs.astro.build/en/guides/internationalization/#domains) for more details, including the limitations of this feature.
+		 * See the [internationalization guide](https://docs.astro.build/en/guides/internationalization/#domains) for more details, including the limitations of this feature.
 		 */
 		domains?: [TLocales] extends [never]
 			? Record<string, string>
@@ -3014,13 +2376,12 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name env
+	 * @name Environment variables options
 	 * @type {object}
 	 * @default `{}`
 	 * @version 5.0.0
 	 * @description
-	 *
-	 * Configuration options for type-safe environment variables.
+	 * Configures type-safe environment variables.
 	 *
 	 * See our guide for more information on [environment variables in Astro](https://docs.astro.build/en/guides/environment-variables/).
 	 */
@@ -3032,10 +2393,11 @@ export interface AstroUserConfig<
 		 * @default `{}`
 		 * @version 5.0.0
 		 * @description
-		 *
 		 * Defines environment variables to be enforced by Zod validation and for which TypeScript support (e.g. autocompletion, type-safety) is available. Each key corresponds to the variable name and the value to the data type and validations [defined with `envField`](https://docs.astro.build/en/reference/modules/astro-config/#envfield).
 		 *
 		 * Four data types are supported: string, number, enumeration, and boolean. Each type requires a `context` (client or server), an `access` level (public or secret), and additional validations, such as a `default` value and an indication of whether the variable is `optional` (defaults to `false`).
+		 *
+		 * The following example defines three environment variables:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -3061,10 +2423,11 @@ export interface AstroUserConfig<
 		 * @default `false`
 		 * @version 5.0.0
 		 * @description
-		 *
-		 * Whether or not to validate secrets on the server when starting the dev server or running a build.
+		 * Whether to validate secrets on the server when starting the dev server or running a build.
 		 *
 		 * By default, only public variables are validated on the server when starting the dev server or a build, and private variables are validated at runtime only. If enabled, private variables will also be checked on start. This is useful in some continuous integration (CI) pipelines to make sure all your secrets are correctly set before deploying.
+		 *
+		 * The following example validates secrets on start:
 		 *
 		 * ```js
 		 * // astro.config.mjs
@@ -3086,7 +2449,7 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name fonts
+	 * @name Fonts options
 	 * @type {Array<FontFamily>}
 	 * @default `[]`
 	 * @version 6.0.0
@@ -3142,7 +2505,7 @@ export interface AstroUserConfig<
 	 * @type {string}
 	 * @version 6.0.0
 	 * @description
-	 * A valid [ident](https://developer.mozilla.org/en-US/docs/Web/CSS/ident) of your choosing in the form of a CSS variable (i.e. starting with `--`):
+	 * A valid [ident](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/ident) of your choosing in the form of a CSS variable (i.e. starting with `--`):
 	 *
 	 * ```js
 	 * cssVariable: "--font-roboto"
@@ -3156,7 +2519,7 @@ export interface AstroUserConfig<
 	 * @default `["sans-serif"]`
 	 * @version 6.0.0
 	 * @description
-	 * An array of fonts to use when your chosen font is unavailable, or loading. Fallback fonts will be chosen in the order listed. The first available font will be used:
+	 * An array of fonts to use when your chosen font is unavailable, or loading. The browser uses the first available font, in the order listed:
 	 *
 	 * ```js
 	 * fallbacks: ["CustomFont", "serif"]
@@ -3168,7 +2531,7 @@ export interface AstroUserConfig<
 	 * fallbacks: []
 	 * ```
 	 *
-	 * Specify at least a [generic family name](https://developer.mozilla.org/en-US/docs/Web/CSS/font-family#generic-name) matching the intended appearance of your font. Astro will then attempt to generate [optimized fallbacks](https://developer.chrome.com/blog/font-fallbacks) using font metrics. To disable this optimization, set `optimizedFallbacks` to false.
+	 * Specify at least a [generic family name](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-family#generic-name) matching the intended appearance of your font. Astro will then attempt to generate [optimized fallbacks](https://developer.chrome.com/blog/font-fallbacks) using font metrics. To disable this optimization, set `optimizedFallbacks` to false.
 	 */
 
 	/**
@@ -3178,7 +2541,7 @@ export interface AstroUserConfig<
 	 * @default `true`
 	 * @version 6.0.0
 	 * @description
-	 * Whether or not to enable Astro's default optimization when generating fallback fonts. You may disable this default optimization to have full control over how [`fallbacks`](https://docs.astro.build/en/reference/configuration-reference/#fontfallbacks) are generated:
+	 * Whether to enable Astro's default optimization when generating fallback fonts. You can disable this default optimization to have full control over how [`fallbacks`](https://docs.astro.build/en/reference/configuration-reference/#fontfallbacks) are generated:
 	 *
 	 * ```js
 	 * optimizedFallbacks: false
@@ -3192,13 +2555,13 @@ export interface AstroUserConfig<
 	 * @default `[400]`
 	 * @version 6.0.0
 	 * @description
-	 * An array of [font weights](https://developer.mozilla.org/en-US/docs/Web/CSS/font-weight). If no value is specified in your configuration, only weight `400` is included by default to prevent unnecessary downloads. You will need to include this property to access any other font weights:
+	 * An array of [font weights](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-weight). If no value is specified in your configuration, only weight `400` is included by default to prevent unnecessary downloads. You will need to include this property to access any other font weights:
 	 *
 	 * ```js
 	 * weights: [200, "400", "bold"]
 	 * ```
 	 *
-	 * If the associated font is a [variable font](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide), you can specify a range of weights:
+	 * If the associated font is a [variable font](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Fonts/Variable_fonts), you can specify a range of weights:
 	 *
 	 * ```js
 	 * weights: ["100 900"]
@@ -3212,7 +2575,7 @@ export interface AstroUserConfig<
 	 * @default `["normal", "italic"]`
 	 * @version 6.0.0
 	 * @description
-	 * An array of [font styles](https://developer.mozilla.org/en-US/docs/Web/CSS/font-style):
+	 * An array of [font styles](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-style):
 	 *
 	 * ```js
 	 * styles: ["normal", "oblique"]
@@ -3227,6 +2590,8 @@ export interface AstroUserConfig<
 	 * @version 6.0.0
 	 * @description
 	 * Defines a list of [font subsets](https://knaap.dev/posts/font-subsetting/) to preload.
+	 *
+	 * The following example preloads the Latin subset:
 	 *
 	 * ```js
 	 * subsets: ["latin"]
@@ -3253,7 +2618,7 @@ export interface AstroUserConfig<
 	 * @type {Record<string, any>}
 	 * @version 6.0.0
 	 * @description
-	 * An object to pass provider specific options. It is typed automatically based on the font family [provider](https://docs.astro.build/en/reference/configuration-reference/#fontprovider):
+	 * Passes settings specific to the font provider. It is typed automatically based on the font family [provider](https://docs.astro.build/en/reference/configuration-reference/#fontprovider):
 	 *
 	 * ```js
 	 * options: {
@@ -3271,7 +2636,7 @@ export interface AstroUserConfig<
 	 * @default `"swap"`
 	 * @version 6.0.0
 	 * @description
-	 * Defines [how a font displays](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display) based on when it is downloaded and ready for use:
+	 * Defines [how a font displays](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display) based on when it is downloaded and ready for use:
 	 *
 	 * ```js
 	 * display: "block"
@@ -3285,9 +2650,11 @@ export interface AstroUserConfig<
 	 * @default `undefined`
 	 * @version 6.0.0
 	 * @description
-	 * Determines when a font must be downloaded and used based on a specific [range of unicode characters](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/unicode-range). If a character on the page matches the configured range, the browser will download the font and all characters will be available for use on the page. To configure a subset of characters preloaded for a single font, see the [subsets](https://docs.astro.build/en/reference/configuration-reference/#fontsubsets) property instead.
+	 * Determines when a font must be downloaded and used based on a specific [range of unicode characters](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/unicode-range). If a character on the page matches the configured range, the browser will download the font and all characters will be available for use on the page. To configure a subset of characters preloaded for a single font, see the [subsets](https://docs.astro.build/en/reference/configuration-reference/#fontsubsets) property instead.
 	 *
 	 * This can be useful for localization to avoid unnecessary font downloads when a specific part of your website uses a different alphabet and will be displayed with a separate font. For example, a website that offers both English and Japanese versions can prevent the browser from downloading the Japanese font on English versions of the page that do not contain any of the Japanese characters provided in `unicodeRange`.
+	 *
+	 * The following example only downloads the font for pages that use an ampersand:
 	 *
 	 * ```js
 	 * unicodeRange: ["U+26"]
@@ -3329,7 +2696,7 @@ export interface AstroUserConfig<
 	 * @default `undefined`
 	 * @version 6.0.0
 	 * @description
-	 * Font [variation settings](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-variation-settings):
+	 * Sets the font [variation settings](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-variation-settings):
 	 *
 	 * ```js
 	 * variationSettings: "'xhgt' 0.7"
@@ -3339,84 +2706,776 @@ export interface AstroUserConfig<
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name cache
-	 * @type {object}
-	 * @default `undefined`
+	 * @name Logger options
+	 * @type {LoggerHandlerConfig}
 	 * @version 7.0.0
 	 * @description
+	 * Configures how Astro logs messages during development and production.
 	 *
-	 * Enables route caching for SSR responses. Provides a platform-agnostic API
-	 * for caching rendered pages and API responses, with pluggable providers
-	 * that adapters can configure automatically.
+	 * By default, Astro uses a built-in logger that outputs human-friendly logs to the console. You can customize this behavior by providing [your own logger handler](https://docs.astro.build/en/reference/logger-reference/#custom-loggers) or by using one of the [built-in log handlers](https://docs.astro.build/en/reference/logger-reference/#built-in-loggers):
 	 *
 	 * ```js
 	 * // astro.config.mjs
-	 * import { defineConfig, memoryCache } from 'astro/config';
+	 * import { defineConfig, logHandlers } from 'astro/config';
 	 *
 	 * export default defineConfig({
-	 *   cache: {
-	 *     provider: memoryCache(),
-	 *   },
-	 *   routeRules: {
-	 *     '/blog/[...path]': { maxAge: 300, swr: 60 },
-	 *   },
+	 *   logger: logHandlers.json({ level: 'info' })
 	 * });
 	 * ```
 	 *
-	 * Use `Astro.cache.set()` in routes and `context.cache.set()` in middleware
-	 * or API routes to control caching per-request.
+	 * See [the logger API reference](https://docs.astro.build/en/reference/logger-reference/) for more information.
 	 */
-	cache?: {
+	logger?: LoggerHandlerConfig;
+
+	/**
+	 * @docs
+	 * @name logger.entrypoint
+	 * @type {string | URL}
+	 * @version 7.0.0
+	 * @description
+	 * The entrypoint for the [logger implementation](https://docs.astro.build/en/reference/logger-reference/#the-logger-implementation).
+	 * This can be an npm package, a path relative to your project root, or a `URL` pointing to a file in your project:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   logger: {
+	 *     entrypoint: "@org/astro-logger",
+	 *   }
+	 * });
+	 * ```
+	 *
+	 * The logger entrypoint must be a JavaScript file. TypeScript is not supported. If Astro fails to load the implementation, it falls back to its default logger.
+	 */
+
+	/**
+	 * @docs
+	 * @name logger.config
+	 * @type {Record<string, unknown> | undefined}
+	 * @version 7.0.0
+	 * @default `{}`
+	 * @description
+	 * Passes options to the log handler. The options depend on the configured logger.
+	 *
+	 * The following example only logs errors:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   logger: {
+	 *     entrypoint: "@org/astro-logger",
+	 *     config: {
+	 *      level: "error"
+	 *     }
+	 *   }
+	 * });
+	 * ```
+	 */
+
+	/**
+	 * @docs
+	 * @kind heading
+	 * @name Security options
+	 * @type {object}
+	 * @version 4.9.0
+	 * @description
+	 * Enables security measures for an Astro website.
+	 *
+	 * These features only exist for pages rendered on demand (SSR) using `server` mode or pages that opt out of prerendering in `static` mode.
+	 *
+	 * By default, Astro checks browser request metadata to ensure that form submissions to on-demand rendered pages come from the same origin. To disable this behavior set `checkOrigin` to `false`:
+	 *
+	 * ```js
+	 * // astro.config.mjs
+	 * import { defineConfig } from 'astro/config';
+	 *
+	 * export default defineConfig({
+	 *   output: "server",
+	 *   security: {
+	 *     checkOrigin: false
+	 *   }
+	 * });
+	 * ```
+	 */
+	security?: {
 		/**
 		 * @docs
-		 * @name cache.provider
-		 * @type {CacheProviderConfig}
-		 * @version 7.0.0
+		 * @name security.checkOrigin
+		 * @type {boolean}
+		 * @default `true`
+		 * @version 4.9.0
 		 * @description
+		 * Provides [Cross-Site Request Forgery (CSRF)](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF) protection by checking the header sent by browsers against the `Request` URL. This uses the `Sec-Fetch-Site` header for modern browsers and falls back to the `Origin` header when unavailable.
 		 *
-		 * A provider that controls how responses are cached.
+		 * The check is executed only for pages rendered on demand, and only for unsafe requests such as `POST`, `PATCH`, `DELETE`, and `PUT` with no `content-type` header or one of the following values: `'application/x-www-form-urlencoded'`, `'multipart/form-data'`, `'text/plain'`.
 		 *
-		 * Use the provider's config function to get type-safe configuration:
+		 * If the request is identified as cross-origin, Astro will return a 403 status code and will not render the page.
+		 */
+
+		checkOrigin?: boolean;
+
+		/**
+		 * @docs
+		 * @name security.allowedDomains
+		 * @type {RemotePattern[]}
+		 * @default `[]`
+		 * @version 5.14.2
+		 * @description
+		 * Defines a list of permitted host patterns for incoming requests when using on-demand rendering. When configured, Astro will validate the `X-Forwarded-Host` header against these patterns for security. If the header doesn't match any allowed pattern, the header is ignored and the request's original host is used instead.
+		 *
+		 * This prevents host header injection attacks where malicious actors can manipulate the `Astro.url` value by sending crafted `X-Forwarded-Host` headers.
+		 *
+		 * Each pattern can specify `protocol`, `hostname`, and `port`. All three are validated together if provided. A pattern without a `protocol` allows `http` and `https`.
+		 * A pattern without a `port` allows any port in the host, but `X-Forwarded-Port` is only trusted when it matches a pattern's `port`.
+		 * The patterns support wildcards for flexible hostname matching:
+		 *
+		 * - `*.example.com` - matches exactly one subdomain level (e.g. `sub.example.com` but not `deep.sub.example.com`)
+		 * - `**.example.com` - matches any subdomain depth (e.g. both `sub.example.com` and `deep.sub.example.com`)
+		 *
+		 * The following example allows any subdomain of `example.com` and the `staging.myapp.com` domain over HTTPS:
 		 *
 		 * ```js
 		 * // astro.config.mjs
-		 * import { defineConfig, memoryCache } from 'astro/config';
+		 * import { defineConfig } from 'astro/config';
 		 *
 		 * export default defineConfig({
-		 *   cache: { provider: memoryCache() },
+		 *   security: {
+		 *     allowedDomains: [
+		 *       {
+		 *         hostname: '**.example.com',
+		 *         protocol: 'https'
+		 *       },
+		 *       {
+		 *         hostname: 'staging.myapp.com',
+		 *         protocol: 'https',
+		 *         port: '443'
+		 *       }
+		 *     ]
+		 *   }
+		 * });
+		 * ```
+		 *
+		 * In some specific contexts (e.g. applications behind trusted reverse proxies with dynamic domains), you may need to allow all domains. To do this, use an empty object:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   security: {
+		 *     // Allow any domain - use this only when necessary
+		 *     allowedDomains: [{}]
+		 *   }
+		 * });
+		 * ```
+		 *
+		 * When not configured, `X-Forwarded-Host` headers are not trusted and will be ignored.
+		 */
+		allowedDomains?: Partial<RemotePattern>[];
+
+		/**
+		 * @docs
+		 * @name security.actionBodySizeLimit
+		 * @type {number}
+		 * @default `1048576` (1 MB)
+		 * @version 5.18.0
+		 * @description
+		 * Sets the maximum size in bytes allowed for action request bodies.
+		 *
+		 * By default, action request bodies are limited to 1 MB (1048576 bytes) to prevent abuse.
+		 * You can increase this limit if your actions need to accept larger payloads, for example when handling file uploads.
+		 *
+		 * The following example raises the limit to 10 MB:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   security: {
+		 *     actionBodySizeLimit: 10 * 1024 * 1024 // 10 MB
+		 *   }
 		 * });
 		 * ```
 		 */
-		provider?: CacheProviderConfig;
+		actionBodySizeLimit?: number;
+
+		/**
+		 * @docs
+		 * @name security.serverIslandBodySizeLimit
+		 * @type {number}
+		 * @default `1048576` (1 MB)
+		 * @version 6.0.0
+		 * @description
+		 * Sets the maximum size in bytes allowed for server island request bodies, which contain the encrypted props and slot HTML passed to the island component.
+		 *
+		 * By default, server island request bodies are limited to 1 MB (1048576 bytes) to prevent abuse.
+		 * You can increase this limit if your server islands need to accept larger payloads.
+		 *
+		 * The following example raises the limit to 10 MB:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   security: {
+		 *     serverIslandBodySizeLimit: 10 * 1024 * 1024 // 10 MB
+		 *   }
+		 * });
+		 * ```
+		 */
+		serverIslandBodySizeLimit?: number;
+
+		/**
+		 * @docs
+		 * @name security.csp
+		 * @type {boolean | object}
+		 * @default `false`
+		 * @version 6.0.0
+		 * @description
+		 * Enables support for [Content Security Policy (CSP)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) to help minimize certain types of security threats by controlling which resources a document is allowed to load. This provides additional protection against [cross-site scripting (XSS)](https://developer.mozilla.org/en-US/docs/Glossary/Cross-site_scripting) attacks.
+		 *
+		 * Enabling this feature adds additional security to Astro's handling of processed and bundled scripts and styles by default, and allows you to further configure these, and additional, content types.
+		 *
+		 * This feature comes with some limitations:
+		 * - External scripts and external styles are not supported out of the box, but you can [provide your own hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectivehashes).
+		 * - [Astro's view transitions](https://docs.astro.build/en/guides/view-transitions/) using the `<ClientRouter />` are not supported, but you can [consider migrating to the browser native View Transition API](https://events-3bg.pages.dev/jotter/astro-view-transitions/) instead if you are not using Astro's enhancements to the native View Transitions and Navigation APIs.
+		 * - Shiki isn't currently supported. By design, Shiki functions use inline styles that cannot work with Astro CSP implementation. Consider [using `<Prism />`](https://docs.astro.build/en/guides/syntax-highlighting/#prism-) when your project requires both CSP and syntax highlighting.
+		 * - When `'unsafe-inline'` is included as a resource in a directive, Astro will not emit hashes on that directive. Per the CSP spec, browsers ignore `'unsafe-inline'` when a hash or nonce is present in the same directive, so Astro suppresses hashes to preserve `'unsafe-inline'` behavior. Note that this reduces the security of that directive to the level of `'unsafe-inline'`.
+		 *
+		 * :::note
+		 * Due to the nature of the Vite dev server, this feature isn't supported while working in `dev` mode. Instead, you can test this in your Astro project using `build` and `preview`.
+		 * :::
+		 *
+		 * When enabled, Astro will add a `<meta>` element inside the `<head>` element of each page.
+		 * This element will have the `http-equiv="content-security-policy"` attribute, and the `content` attribute will provide values for the `script-src` and `style-src` [directives](https://docs.astro.build/en/reference/configuration-reference/#securitycspdirectives) based on the script and styles used in the page.
+		 *
+		 * The following example shows the resulting `<meta>` element:
+		 *
+		 * ```html
+		 * <head>
+		 *   <meta
+		 *     http-equiv="content-security-policy"
+		 *     content="
+		 *     script-src 'self' 'sha256-somehash';
+		 *     style-src 'self' 'sha256-somehash';
+		 *     "
+		 *   >
+		 * </head>
+		 * ```
+		 *
+		 * You can further customize the `<meta>` element by enabling this feature with a configuration object that includes additional options.
+		 */
+		csp?:
+			| boolean
+			| {
+					/**
+					 * @docs
+					 * @name security.csp.algorithm
+					 * @kind h4
+					 * @type {"SHA-256" | "SHA-384" | "SHA-512"}
+					 * @default `'SHA-256'`
+					 * @version 6.0.0
+					 * @description
+					 * The [hash function](https://developer.mozilla.org/en-US/docs/Glossary/Hash_function) to use when generating the hashes of the styles and scripts emitted by Astro.
+					 *
+					 * The following example uses SHA-512 to generate the hashes:
+					 *
+					 * ```js
+					 * // astro.config.mjs
+					 * import { defineConfig } from 'astro/config';
+					 *
+					 * export default defineConfig({
+					 *   security: {
+					 *     csp: {
+					 *      algorithm: 'SHA-512'
+					 *     }
+					 *   }
+					 * });
+					 * ```
+					 */
+					algorithm?: CspAlgorithm;
+
+					/**
+					 * @docs
+					 * @name security.csp.directives
+					 * @kind h4
+					 * @type {string[]}
+					 * @default `[]`
+					 * @version 6.0.0
+					 * @description
+					 * A list of [CSP directives](https://content-security-policy.com/#directive) (beyond `script-src` and `style-src` which are included by default) that defines valid sources for specific content types. These directives are added to all pages.
+					 *
+					 * The following example adds a `default-src` and an `img-src` directive:
+					 *
+					 * ```js
+					 * // astro.config.mjs
+					 * import { defineConfig } from 'astro/config';
+					 *
+					 * export default defineConfig({
+					 *   security: {
+					 *     csp: {
+					 *       directives: [
+					 *         "default-src 'self'",
+					 *         "img-src 'self' https://images.cdn.example.com"
+					 *       ]
+					 *     }
+					 *   }
+					 * });
+					 * ```
+					 *
+					 * After the build, the `<meta>` element will add your directives into the `content` value alongside Astro's default directives:
+					 *
+					 * ```html
+					 * <meta
+					 *   http-equiv="content-security-policy"
+					 *   content="
+					 *     default-src 'self';
+					 *     img-src 'self' 'https://images.cdn.example.com';
+					 *     script-src 'self' 'sha256-somehash';
+					 *     style-src 'self' 'sha256-somehash';
+					 *   "
+					 * >
+					 * ```
+					 */
+					directives?: CspDirective[];
+
+					/**
+					 * @docs
+					 * @name security.csp.styleDirective
+					 * @kind h4
+					 * @type {CspStyleDirective}
+					 * @version 6.0.0
+					 * @description
+					 * A configuration object that allows you to override the default sources for the `style-src` directive with the [`resources`](https://docs.astro.build/en/reference/configuration-reference/#securitycspstyledirectiveresources) property, or to provide additional [hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspstyledirectivehashes) to be rendered.
+					 */
+					styleDirective?: {
+						/**
+						 * @docs
+						 * @name security.csp.styleDirective.hashes
+						 * @kind h5
+						 * @type {CspHashEntry[]}
+						 * @default `[]`
+						 * @version 6.0.0
+						 * @description
+						 * A list of additional hashes to be rendered.
+						 *
+						 * You must provide hashes that start with `sha384-`, `sha512-` or `sha256-`. Other values cause a validation error. These hashes are added to all pages.
+						 *
+						 * The following example adds three style hashes:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       styleDirective: {
+						 *         hashes: [
+						 *           "sha384-styleHash",
+						 *           "sha512-styleHash",
+						 *           "sha256-styleHash"
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will include your additional hashes in the `style-src` directives:
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     style-src 'self' 'sha384-styleHash' 'sha512-styleHash' 'sha256-styleHash' 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 *
+						 * Since Astro v7.1, each entry can also be an object. This allows you to change the scope of the hash via the `kind` field, using one of the following values:
+						 * - `"element"` to store the hash in the `style-src-elem` directive
+						 * - `"attribute"` to store the hash in the `style-src-attr` directive
+						 * - `"default"` to store the hash in the `style-src` directive
+						 *
+						 * A `"default"` hash is never added to `style-src-attr`. It applies either to `style-src` or to `style-src-elem` if you are using `kind: "element"`. Astro's generated hashes follow the same rule.
+						 *
+						 * The following example scopes a hash to `"element"`:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       styleDirective: {
+						 *         hashes: [{ hash: "sha256-styleHash", kind: "element" }]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will include the hash in the `style-src-elem` directive instead of `style-src`:
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     style-src 'self';
+						 *     style-src-elem 'self' 'sha256-styleHash' 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 */
+						hashes?: CspHashEntry[];
+
+						/**
+						 * @docs
+						 * @name security.csp.styleDirective.resources
+						 * @kind h5
+						 * @type {CspResourceEntry[]}
+						 * @default `[]`
+						 * @version 6.0.0
+						 * @description
+						 * A list of valid sources for `style-src` directives to override Astro's default sources. This list does not include `'self'` by default. Add `'self'` to this list if you wish to keep it. These resources are added to all pages.
+						 *
+						 * The following example sets two style sources:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       styleDirective: {
+						 *         resources: [
+						 *           "'self'",
+						 *           "https://styles.cdn.example.com"
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will instead apply your sources to the `style-src` directives:
+						 *
+						 * ```html
+						 * <head>
+						 *   <meta
+						 *     http-equiv="content-security-policy"
+						 *     content="
+						 *      style-src 'self' https://styles.cdn.example.com 'sha256-somehash';
+						 *     "
+						 *   >
+						 * </head>
+						 * ```
+						 *
+						 * Since Astro v7.1, each entry can also be an object. This allows you to change the scope of the source via the `kind` field, using one of the following values:
+						 * - `"element"` to store the source in the `style-src-elem` directive
+						 * - `"attribute"` to store the source in the `style-src-attr` directive
+						 * - `"default"` to store the source in the `style-src` directive
+						 *
+						 * The `"attribute"` sources must be one of the following: `'none'`, `'unsafe-hashes'`, `'unsafe-inline'` or `'report-sample'`, and `'unsafe-hashes'` cannot be used with `"element"`. A common use case is to allow inline `style` attributes (e.g., from `define:vars` or Shiki) with `{ resource: "'unsafe-inline'", kind: "attribute" }`.
+						 *
+						 * Unlike a hash, a `"default"` source is never moved and remains only on `style-src`. When there is a mix of `"default"` resources and specific resources (e.g. `"element"` or `"attribute"`), Astro emits a warning.
+						 *
+						 * A  `"default"` source is not copied into more specific directives. In the following example, a `"default"` source and an `"element"` source render in different directives:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       styleDirective: {
+						 *         resources: [
+						 *           "https://styles.cdn.example.com",
+						 *           { resource: "https://elements.cdn.example.com", kind: "element" }
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element keeps `https://styles.cdn.example.com` on `style-src` only. This means that this value is not added to `style-src-elem` and does not apply to `<style>` and `<link>` elements (the generated hash, by contrast, does move there):
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     style-src https://styles.cdn.example.com;
+						 *     style-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 *
+						 * When resources are inserted multiple times or from multiple sources (e.g. defined in your `csp` config and added using [the CSP runtime API](/en/reference/api-reference/#csp)), Astro will merge and deduplicate all resources to create your `<meta>` element.
+						 */
+						resources?: CspResourceEntry[];
+					};
+
+					/**
+					 * @docs
+					 * @name security.csp.scriptDirective
+					 * @kind h4
+					 * @type {CspScriptDirective}
+					 * @version 6.0.0
+					 * @description
+					 * A configuration object that allows you to override the default sources for the `script-src` directive with the [`resources`](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectiveresources) property, or to provide additional [hashes](https://docs.astro.build/en/reference/configuration-reference/#securitycspscriptdirectivehashes) to be rendered.
+					 */
+					scriptDirective?: {
+						/**
+						 * @docs
+						 * @name security.csp.scriptDirective.hashes
+						 * @kind h5
+						 * @type {CspHashEntry[]}
+						 * @default `[]`
+						 * @version 6.0.0
+						 * @description
+						 * A list of additional hashes to be rendered.
+						 *
+						 * You must provide hashes that start with `sha384-`, `sha512-` or `sha256-`. Other values cause a validation error. These hashes are added to all pages.
+						 *
+						 * The following example adds three script hashes:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       scriptDirective: {
+						 *         hashes: [
+						 *           "sha384-scriptHash",
+						 *           "sha512-scriptHash",
+						 *           "sha256-scriptHash"
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will include your additional hashes in the `script-src` directives:
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     script-src 'self' 'sha384-scriptHash' 'sha512-scriptHash' 'sha256-scriptHash' 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 *
+						 * Since Astro v7.1, each entry can also be an object. This allows you to change the scope of the hash via the `kind` field, using one of the following values:
+						 * - `"element"` to store the hash in the `script-src-elem` directive
+						 * - `"attribute"` to store the hash in the `script-src-attr` directive
+						 * - `"default"` to store the hash in the `script-src` directive
+						 *
+						 * A `"default"` hash is never added to `script-src-attr`. It applies either to `script-src` or to `script-src-elem` if you are using `kind: "element"`. Astro's generated hashes follow the same rule.
+						 *
+						 * The following example scopes a hash to `"element"`:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       scriptDirective: {
+						 *         hashes: [{ hash: "sha256-scriptHash", kind: "element" }]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will include the hash in the `script-src-elem` directive instead of `script-src`:
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     script-src 'self';
+						 *     script-src-elem 'self' 'sha256-scriptHash' 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 */
+						hashes?: CspHashEntry[];
+
+						/**
+						 * @docs
+						 * @name security.csp.scriptDirective.resources
+						 * @kind h5
+						 * @type {CspResourceEntry[]}
+						 * @default `[]`
+						 * @version 6.0.0
+						 * @description
+						 * A list of valid sources for the `script-src` directives to override Astro's default sources. This list does not include `'self'` by default. Add `'self'` to this list if you wish to keep it. These resources are added to all pages.
+						 *
+						 * The following example sets two script sources:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       scriptDirective: {
+						 *         resources: [
+						 *           "'self'", "https://cdn.example.com"
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element will instead apply your sources to the `script-src` directives:
+						 *
+						 * ```html
+						 * <head>
+						 *   <meta
+						 *     http-equiv="content-security-policy"
+						 *     content="
+						 *      script-src 'self' https://cdn.example.com 'sha256-somehash';
+						 *     "
+						 *   >
+						 * </head>
+						 * ```
+						 *
+						 * Since Astro v7.1, each entry can also be an object. This allows you to change the scope of the source via the `kind` field, using one of the following values:
+						 * - `"element"` to store the source in the `script-src-elem` directive
+						 * - `"attribute"` to store the source in the `script-src-attr` directive
+						 * - `"default"` to store the source in the `script-src` directive
+						 *
+						 * The `"attribute"` sources must be one of the following: `'none'`, `'unsafe-hashes'`, `'unsafe-inline'` or `'report-sample'`. You cannot use `'unsafe-hashes'` with `"element"`.
+						 *
+						 * Unlike a hash, a `"default"` source is never moved and stays on `script-src` only. This does not apply where you also scope `"element"` or `"attribute"` sources, since browsers do not fall back. Astro warns when this happens. Add it to the more specific directive as well, if necessary.
+						 *
+						 * A  `"default"` source is not copied into more specific directives. In the following example, a `"default"` source and an `"element"` source render in different directives:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       scriptDirective: {
+						 *         resources: [
+						 *           "https://cdn.example.com",
+						 *           { resource: "https://elements.cdn.example.com", kind: "element" }
+						 *         ]
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * After the build, the `<meta>` element keeps `https://cdn.example.com` on `script-src` only. This means that this value is not added to `script-src-elem` and does not apply to `<script>` elements (the generated hash, by contrast, does move there):
+						 *
+						 * ```html
+						 * <meta
+						 *   http-equiv="content-security-policy"
+						 *   content="
+						 *     script-src https://cdn.example.com;
+						 *     script-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
+						 *   "
+						 * >
+						 * ```
+						 *
+						 * When resources are inserted multiple times or from multiple sources (e.g. defined in your `csp` config and added using [the CSP runtime API](/en/reference/api-reference/#csp)), Astro will merge and deduplicate all resources to create your `<meta>` element.
+						 */
+						resources?: CspResourceEntry[];
+
+						/**
+						 * @docs
+						 * @name security.csp.scriptDirective.strictDynamic
+						 * @kind h5
+						 * @type {boolean}
+						 * @default `false`
+						 * @version 6.0.0
+						 * @description
+						 * Enables [the `strict-dynamic` keyword](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#the_strict-dynamic_keyword) to support the dynamic injection of scripts.
+						 *
+						 * The following example enables the `strict-dynamic` keyword:
+						 *
+						 * ```js
+						 * // astro.config.mjs
+						 * import { defineConfig } from 'astro/config';
+						 *
+						 * export default defineConfig({
+						 *   security: {
+						 *     csp: {
+						 *       scriptDirective: {
+						 *         strictDynamic: true
+						 *       }
+						 *     }
+						 *   }
+						 * });
+						 * ```
+						 *
+						 * This applies to `script-src`. When you also scope `script` resources or hashes to `script-src-elem` (using `kind: "element"`), `strict-dynamic` is inherited by `script-src-elem` so that dynamically injected `<script>` elements continue to work.
+						 *
+						 * Because browsers ignore `'self'` under `'strict-dynamic'`, Astro adds the hash of every script it bundles to `script-src` and renders a `<script type="importmap">` in the `<head>` that lists each script's [`integrity`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap#integrity_metadata_map). This lets bundled scripts, the modules they import, and hydrated islands load. It requires browsers that support import map integrity metadata (Chrome 127, Firefox 138, Safari 18).
+						 */
+						strictDynamic?: boolean;
+					};
+			  };
 	};
 
 	/**
 	 * @docs
 	 * @kind heading
-	 * @name routeRules
-	 * @type {Record<string, RouteRule>}
-	 * @default `undefined`
-	 * @version 7.0.0
+	 * @name Server islands options
+	 * @type {object}
+	 * @version 7.5.0
 	 * @description
-	 *
-	 * Route patterns mapped to cache rules.
-	 * Uses the same `[param]` and `[...rest]` syntax as [file-based routing](/en/guides/routing/#route-priority-order).
-	 * Use a `[...rest]` parameter to match a group of routes:
-	 *
-	 * ```js
-	 * // astro.config.mjs
-	 * import { defineConfig, memoryCache } from 'astro/config';
-	 *
-	 * export default defineConfig({
-	 *   cache: { provider: memoryCache() },
-	 *   routeRules: {
-	 *     '/api/[...path]': { swr: 600 },
-	 *     '/products/[...slug]': { maxAge: 3600, tags: ['products'] },
-	 *   },
-	 * });
-	 * ```
+	 * Configures how Astro serves [server islands](https://docs.astro.build/en/guides/server-islands/).
 	 */
-	routeRules?: RouteRules;
+	serverIslands?: {
+		/**
+		 * @docs
+		 * @name serverIslands.routePrefix
+		 * @type {string}
+		 * @default `'/_server-islands/'`
+		 * @description
+		 * The URL path prefix used for server island requests. It must start and end with `/` and contain at least one path segment.
+		 *
+		 * By default, Astro serves server islands at URLs such as `/_server-islands/Avatar`. Set a custom prefix when your server or hosting platform routes requests by path to several apps on the same domain. A prefix unique to each app allows server island requests to reach the app that rendered the page.
+		 *
+		 * The following example loads server islands from URLs starting with `/app1/_internal-islands/`:
+		 *
+		 * ```js
+		 * // astro.config.mjs
+		 * import { defineConfig } from 'astro/config';
+		 *
+		 * export default defineConfig({
+		 *   serverIslands: {
+		 *     routePrefix: '/app1/_internal-islands/',
+		 *   },
+		 * });
+		 * ```
+		 */
+		routePrefix?: string;
+	};
 
 	/**
 	 * @docs
