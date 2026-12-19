@@ -1,5 +1,13 @@
 # @astrojs/vercel
 
+## 12.0.3
+
+### Patch Changes
+
+- [#18995](https://github.com/withastro/astro/pull/18995) [`9b50a2b`](https://github.com/withastro/astro/commit/9b50a2b6876e6c8e8763c031ce63d7b0b5e4e57a) Thanks [@jmurty](https://github.com/jmurty)! - Fix build of edge middleware that uses dynamic imports, or imports packages with dynamic imports
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad)]:
+  - @astrojs/internal-helpers@0.14.1
+
 ## 12.0.2
 
 ### Patch Changes
