@@ -15,7 +15,7 @@
   "dependencies": {
     "@astrojs/preact": "^6.1.7",
     "@preact/signals": "^2.12.0",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "preact": "^11.3.0"
   }
 }

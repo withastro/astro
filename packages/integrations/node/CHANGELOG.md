@@ -1,5 +1,15 @@
 # @astrojs/node
 
+## 11.2.2
+
+### Patch Changes
+
+- [#18944](https://github.com/withastro/astro/pull/18944) [`b8d4f43`](https://github.com/withastro/astro/commit/b8d4f438808b6605bdbbd6e5b93b638c0fbc4d1c) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `staticHeaders` so that the prerendered 404 and 500 pages include their headers, such as `Content-Security-Policy`, when they are served as the error response for another path
+
+- [#18962](https://github.com/withastro/astro/pull/18962) [`bb92c95`](https://github.com/withastro/astro/commit/bb92c95a06c9fbc0983c08e3771dd32d80554863) Thanks [@umeraamir69](https://github.com/umeraamir69)! - Fixes a bug where hashed `_astro` assets served by the standalone server lost their `immutable` `Cache-Control` header on `HEAD` and `304 Not Modified` responses
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad)]:
+  - @astrojs/internal-helpers@0.14.1
+
 ## 11.2.1
 
 ### Patch Changes

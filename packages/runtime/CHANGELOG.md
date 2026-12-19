@@ -1,5 +1,11 @@
 # @astrojs/runtime
 
+## 0.1.5
+
+### Patch Changes
+
+- [#19110](https://github.com/withastro/astro/pull/19110) [`a2fe33e`](https://github.com/withastro/astro/commit/a2fe33ea970a36739d191a2d16859bb914dbb0ab) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `set:html` escaping objects that have a string representation. These objects render as raw HTML again, using their string form
+
 ## 0.1.4
 
 ### Patch Changes

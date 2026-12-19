@@ -1,5 +1,16 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.7
+
+### Patch Changes
+
+- [#19108](https://github.com/withastro/astro/pull/19108) [`f231a6e`](https://github.com/withastro/astro/commit/f231a6e2051b2d6e4b9ad50d1b8caf9d7aaade4e) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes islands failing to hydrate in dev when a server environment prebundles dependencies, such as with `@cloudflare/vite-plugin`. The `renderer-url` of an island now points at the browser build of the renderer.
+
+- [#19053](https://github.com/withastro/astro/pull/19053) [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad) Thanks [@danlapid](https://github.com/danlapid)! - Prepares Astro and MDX build plugins for persistent bundler scan caches and narrows `transform` hook filters so non-matching modules bypass unnecessary JS hooks in Rolldown.
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad), [`a2fe33e`](https://github.com/withastro/astro/commit/a2fe33ea970a36739d191a2d16859bb914dbb0ab)]:
+  - @astrojs/internal-helpers@0.14.1
+  - @astrojs/runtime@0.1.5
+
 ## 0.1.6
 
 ### Patch Changes

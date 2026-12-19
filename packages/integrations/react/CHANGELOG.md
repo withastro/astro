@@ -2,6 +2,15 @@
 
 
 
+## 7.1.11
+
+### Patch Changes
+
+- [#19097](https://github.com/withastro/astro/pull/19097) [`c9851a2`](https://github.com/withastro/astro/commit/c9851a2ae66e56d9591b41e90cf9155a5e3d16df) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Adds `astro@^7.4.9` as a peer dependency. Older versions of Astro don't apply the React renderer's dependency settings, which prevented React islands from hydrating in `astro dev`
+- Updated dependencies [[`8d59253`](https://github.com/withastro/astro/commit/8d59253eb71a69c8d14089de176f878c413b1c93), [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad)]:
+  - @astrojs/react-renderer@0.1.6
+  - @astrojs/internal-helpers@0.14.1
+
 ## 7.1.10
 
 ### Patch Changes
