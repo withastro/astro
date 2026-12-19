@@ -21,6 +21,16 @@ describe('ExternalImageService', () => {
 		const outFileToCheck = await fixture.readFile(files[0]);
 		assert.equal(outFileToCheck.includes('cdn-cgi/image'), true);
 	});
+
+	it('configures URL transformations for the remote patterns', async () => {
+		const config = JSON.parse(
+			await fixture.readFile('../.cloudflare/output/v1/workers/default/worker.config.json'),
+		);
+		assert.deepEqual(config.images.urlTransformations, {
+			enabled: true,
+			allowedOrigins: ['cms.example.com/images/'],
+		});
+	});
 });
 
 describe('ExternalImageService dev mode', () => {
