@@ -40,6 +40,48 @@ import { getDataStoreChunkSize, getDataStoreDir, getDataStoreFile } from './path
 import { readStoredCollectionsManifest, type StoredCollectionsManifest } from './storage-sync.js';
 import { getContentPaths, isDeferredModule } from './utils.js';
 
+// V8's JSON.stringify fast path (Node 26+) reserves 8x the input length in a
+// single Zone and aborts once that exceeds 2 GB (>= 2^27 two-byte chars).
+// Slicing below 2^24 keeps each JSON.stringify call well under that limit.
+const STRINGIFY_SLICE_LENGTH = 2 ** 24;
+
+/**
+ * Serializes a string as a JSON string literal without triggering V8's
+ * large-string `JSON.stringify` Zone allocation limit.
+ */
+export function stringifyLargeString(
+	str: string,
+	sliceLength = STRINGIFY_SLICE_LENGTH,
+): string {
+	if (sliceLength <= 0) {
+		throw new RangeError('sliceLength must be positive');
+	}
+	if (str.length <= sliceLength) {
+		return JSON.stringify(str);
+	}
+	const parts: string[] = ['"'];
+	let start = 0;
+	while (start < str.length) {
+		let end = Math.min(start + sliceLength, str.length);
+		if (end < str.length) {
+			const lastCode = str.charCodeAt(end - 1);
+			const nextCode = str.charCodeAt(end);
+			// Keep UTF-16 surrogate pairs together so JSON.stringify doesn't escape them as lone surrogates.
+			if (lastCode >= 0xd800 && lastCode <= 0xdbff && nextCode >= 0xdc00 && nextCode <= 0xdfff) {
+				if (end - 1 > start) {
+					end--;
+				} else {
+					end++;
+				}
+			}
+		}
+		parts.push(JSON.stringify(str.slice(start, end)).slice(1, -1));
+		start = end;
+	}
+	parts.push('"');
+	return parts.join('');
+}
+
 interface AstroContentVirtualModPluginParams {
 	settings: AstroSettings;
 	fs: typeof nodeFs;
@@ -315,7 +357,7 @@ export function astroContentVirtualModPlugin({
 						'utf-8',
 					);
 					return {
-						code: `export default ${JSON.stringify(contents)}`,
+						code: `export default ${stringifyLargeString(contents)}`,
 						map: { mappings: '' },
 					};
 				}
@@ -405,7 +447,7 @@ export function astroContentVirtualModPlugin({
 					// compared to an equivalent JavaScript literal — not just in V8
 					// (1.7× as fast), but in all major JavaScript engines.
 					return {
-						code: `export default JSON.parse(${JSON.stringify(jsonData)})`,
+						code: `export default JSON.parse(${stringifyLargeString(jsonData)})`,
 						map: { mappings: '' },
 						meta: createContentDataIncrementalMetadata(),
 					};
