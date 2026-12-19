@@ -110,9 +110,10 @@ export interface AstroAdapterFeatures {
 }
 
 /**
- * @internal
  * Configuration for Astro's client-side code from adapters.
  * This is used internally to inject adapter-specific behavior into client code.
+ *
+ * Not intended for use by third-party code. It may change without notice.
  */
 export interface AstroAdapterClientConfig {
 	/**
