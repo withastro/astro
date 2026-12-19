@@ -28,6 +28,7 @@
     // Allow JSX files (or files that are internally considered JSX, like Astro files) to be imported inside `.js` and `.ts` files.
     "jsx": "preserve"
   },
+  "contentMappers": [{ "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }],
   "exclude": ["${configDir}/dist"],
   "include": ["${configDir}/.astro/types.d.ts", "${configDir}/**/*"]
 }

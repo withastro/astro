@@ -39,15 +39,23 @@ export function getLanguageServicePlugins(
 	collectionConfig: CollectionConfig,
 	initializeParams?: InitializeParams,
 ) {
+	// TypeScript 7 already provides these features; providing them here too would duplicate them.
+	const typeScriptHandledByContentMapper =
+		initializeParams?.initializationOptions?.typescriptHandledByContentMapper === true;
+
 	const LanguageServicePlugins = [
 		createHtmlService(),
 		createCssService(),
 		createEmmetService(),
-		...createTypeScriptServices(ts, {
-			disableAutoImportCache: initializeParams?.initializationOptions?.disableAutoImportCache,
-		}),
-		createTypeScriptTwoSlashService(ts),
-		createTypeScriptAddonsService(),
+		...(typeScriptHandledByContentMapper
+			? []
+			: [
+					...createTypeScriptServices(ts, {
+						disableAutoImportCache: initializeParams?.initializationOptions?.disableAutoImportCache,
+					}),
+					createTypeScriptTwoSlashService(ts),
+					createTypeScriptAddonsService(),
+				]),
 		createAstroService(),
 		getPrettierService(),
 		createYAMLService(collectionConfig),
