@@ -30,6 +30,7 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/fr/blog/one/'), true);
 		assert.equal(urls.includes('http://example.com/fr/blog/two/'), true);
 		assert.equal(urls.includes('http://example.com/fr/blog/reindex/'), true);
+		assert.equal(urls.includes('http://example.com/fr/blog/index/'), true);
 	});
 
 	it('excludes fallback URLs derived from pages built by other routes', async () => {
@@ -39,18 +40,22 @@ describe('i18n fallback', () => {
 	});
 });
 
-it('preserves dynamic slugs ending in index in file-format fallback URLs', async () => {
-	const fixture = await loadFixture({
-		root: './fixtures/i18n-fallback/',
-		outDir: './dist/file/',
-		build: { format: 'file' },
+for (const format of ['file', 'preserve'] as const) {
+	it(`preserves dynamic slugs ending in index in fallback URLs with build.format: ${format}`, async () => {
+		const fixture = await loadFixture({
+			root: './fixtures/i18n-fallback/',
+			outDir: `./dist/${format}/`,
+			build: { format },
+		});
+		await fixture.build();
+		const data = await readXML(fixture.readFile('/sitemap-0.xml'));
+		const urls = data.urlset.url.map((url: { loc: string[] }) => url.loc[0]);
+		assert.ok(urls.includes('http://example.com/fr/blog/reindex'));
+		assert.ok(urls.includes('http://example.com/fr/blog/index'));
+		assert.ok(!urls.includes('http://example.com/fr/blog/re'));
+		assert.ok(urls.includes('http://example.com/fr/guides/intro'));
 	});
-	await fixture.build();
-	const data = await readXML(fixture.readFile('/sitemap-0.xml'));
-	const urls = data.urlset.url.map((url: { loc: string[] }) => url.loc[0]);
-	assert.ok(urls.includes('http://example.com/fr/blog/reindex'));
-	assert.ok(!urls.includes('http://example.com/fr/blog/re'));
-});
+}
 
 describe('i18n fallback with trailingSlash: always', () => {
 	let urls: string[];

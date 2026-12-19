@@ -165,12 +165,22 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 						sourceRoute: IntegrationResolvedRoute,
 						fallbackRoute: IntegrationResolvedRoute,
 					): void => {
+						// In file output, `blog/index.html` can represent a literal `index` slug.
+						const directoryIndex =
+							config.build.format === 'directory' ||
+							(config.build.format === 'preserve' &&
+								path.parse(sourceRoute.entrypoint).name === 'index');
 						// `assets` attributes output files to the route that built them. Matching
 						// all built pages instead would pick up pages of other routes that happen
 						// to match the source pattern (e.g. `/fr/` for `/[slug]`).
 						for (const file of assets.get(sourceRoute.pattern) ?? []) {
+							const relative = file.href.replace(dir.href, '');
+							const rootIndex = relative === 'index.html' && sourceRoute.patternRegex.test('/');
 							const pathname = decodeURI(
-								file.href.replace(dir.href, '').replace(/(?:(?:^|\/)index)?\.html$/, ''),
+								relative.replace(
+									directoryIndex || rootIndex ? /(?:^|\/)index\.html$/ : /\.html$/,
+									'',
+								),
 							);
 							// `patternRegex` requires a trailing slash on non-root paths under `trailingSlash: 'always'`.
 							const trailing = pathname && config.trailingSlash === 'always' ? '/' : '';
