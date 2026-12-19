@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { App } from '../../../dist/core/app/app.js';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
+import { createPage, createTestApp } from '../mocks.ts';
 import { createManifest, createRouteInfo } from './test-helpers.ts';
 
 const statusRouteData = {
@@ -151,4 +152,36 @@ describe('Using Astro.response in SSR', () => {
 			false,
 		);
 	});
+});
+
+// Statuses the `Response` constructor rejects a body for.
+const nullBodyStatuses = [204, 205, 304];
+
+describe('Using Astro.response to set a status that carries no body', () => {
+	function createStatusApp(status: number, streaming: boolean) {
+		const page = createPage(
+			createComponent((result: any, props: any, slots: any) => {
+				const Astro = result.createAstro(props, slots);
+				Astro.response.status = status;
+				return render`<h1>Testing</h1>`;
+			}),
+			{ route: '/null-body' },
+		);
+		const streamingApp = createTestApp([page]);
+		// Only the buffered path sets `Content-Length`, so both are worth covering.
+		return streaming ? streamingApp : new App((streamingApp as any).manifest, false);
+	}
+
+	for (const status of nullBodyStatuses) {
+		for (const streaming of [true, false]) {
+			it(`Sends ${status} without a body (streaming: ${streaming})`, async () => {
+				const statusApp = createStatusApp(status, streaming);
+				const request = new Request('http://example.com/null-body');
+				const response = await statusApp.render(request);
+				assert.equal(response.status, status);
+				assert.equal(response.body, null);
+				assert.equal(response.headers.get('content-length'), null);
+			});
+		}
+	}
 });

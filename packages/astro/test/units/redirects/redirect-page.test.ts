@@ -92,6 +92,26 @@ describe('redirects/3xx.astro', () => {
 		assert.match(html, /data-delay="2"/);
 	});
 
+	it('leaves a 304 bodiless, because the status cannot carry a body', async () => {
+		// `computeRedirectStatus` only honours an explicit status when the
+		// destination resolved to a route, so the target has to exist.
+		const destination = createPage(RedirectPage, { route: '/new' });
+		const app = createRedirectPageApp([
+			createRedirect({
+				route: '/not-modified',
+				redirect: { status: 304, destination: '/new' },
+				redirectRoute: destination.routeData,
+			}),
+			destination,
+			createPage(RedirectPage, { route: '/3xx' }),
+		]);
+
+		const response = await app.render(new Request('https://example.com/not-modified'));
+
+		assert.equal(response.status, 304);
+		assert.equal(response.body, null);
+	});
+
 	it('leaves the response bodiless when the project has no 3xx.astro', async () => {
 		const app = createRedirectPageApp([createRedirect({ route: '/old', redirect: '/new' })]);
 
