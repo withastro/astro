@@ -2,7 +2,7 @@ import * as assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { Writable } from 'node:stream';
 import { after, before, describe, it } from 'node:test';
-import { type Fixture, loadFixture } from './test-utils.ts';
+import { type Fixture, getBuildOutputDirectory, loadFixture } from './test-utils.ts';
 import { AstroLogger } from 'astro/_internal/logger';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,7 @@ describe('base', () => {
 	before(async () => {
 		fixture = await loadFixture({
 			root: './fixtures/with-base/',
+			outDir: './custom-output/',
 		});
 
 		// Clear the Vite cache before testing
@@ -39,6 +40,11 @@ describe('base', () => {
 
 	after(async () => {
 		await fixture.clean();
+	});
+
+	it('reports the Cloudflare assets root before the base prefix', () => {
+		const assets = fileURLToPath(getBuildOutputDirectory(fixture.config.root, 'client'));
+		assert.ok(logs.some((event) => event.message === `Static assets written to ${assets}`));
 	});
 
 	it('correctly prints redirects at the client root', async () => {
