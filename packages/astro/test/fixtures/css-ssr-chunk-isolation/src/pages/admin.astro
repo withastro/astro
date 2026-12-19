@@ -1,0 +1,12 @@
+---
+import { site } from 'astro:config/server';
+---
+<html>
+	<head><title>Admin</title></head>
+	<body><div class="admin-only">Admin {site}</div></body>
+</html>
+<style>
+	.admin-only {
+		color: green;
+	}
+</style>
