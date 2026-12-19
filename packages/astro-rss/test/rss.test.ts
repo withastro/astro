@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import xml2js from 'xml2js';
 import * as z from 'zod/v4';
 import rss, { getRssString } from '../dist/index.js';
 import { rssSchema } from '../dist/schema.js';
@@ -103,6 +104,20 @@ describe('getRssString', () => {
 		});
 
 		assertXmlDeepEqual(str, validXmlWithContentResult);
+	});
+
+	it('should declare the content namespace for an empty content element', async () => {
+		const str = await getRssString({
+			title,
+			description,
+			items: [{ ...phpFeedItem, content: '' }],
+			site,
+		});
+
+		const feed = await xml2js.parseStringPromise(str, { xmlns: true });
+		assert.deepEqual(feed.rss.channel[0].item[0]['content:encoded'], [
+			{ $ns: { uri: 'http://purl.org/rss/1.0/modules/content/', local: 'encoded' } },
+		]);
 	});
 
 	it('should generate on valid RSSFeedItem array that is missing date', async () => {
