@@ -947,4 +947,64 @@ describe('Glob Loader watcher', () => {
 			['blog/post'],
 		);
 	});
+
+	it('reloads changed files matched by a bracket negation pattern', async () => {
+		const tempDir = createTempDir();
+		const contentDir = join(fileURLToPath(tempDir), 'src', 'content', 'authors');
+		mkdirSync(contentDir, { recursive: true });
+		const authorPath = join(contentDir, 'jake.yaml');
+		const templatePath = join(contentDir, '_template.yaml');
+		writeFileSync(authorPath, 'name: Jake');
+		writeFileSync(templatePath, 'name: Template');
+
+		const yamlEntryType = {
+			extensions: ['.yaml'],
+			getEntryInfo: ({ contents }: any) => ({
+				data: { name: contents.split(':')[1].trim() },
+				body: '',
+				slug: '',
+			}),
+		};
+		const store = new MutableDataStore();
+		const settings = createMinimalSettings(tempDir, {
+			dataEntryTypes: [yamlEntryType],
+		});
+		const logger = new AstroLogger({
+			destination: { write: () => true },
+			level: 'silent',
+		});
+		const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+
+		const collections = {
+			authors: defineCollection({
+				loader: glob({ pattern: '[!_]*.yaml', base: 'src/content/authors' }),
+			}),
+		};
+
+		const contentLayer = new ContentLayer({
+			settings,
+			logger,
+			store,
+			contentConfigObserver: createTestConfigObserver(collections),
+			watcher: watcher as any,
+		});
+
+		await contentLayer.sync();
+		assert.deepEqual(
+			store.values('authors').map((e) => e.id),
+			['jake'],
+		);
+
+		writeFileSync(authorPath, 'name: Updated');
+		watcher.emit('change', authorPath);
+		watcher.emit('change', templatePath);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		const entries = store.values('authors');
+		assert.deepEqual(
+			entries.map((e) => e.id),
+			['jake'],
+		);
+		assert.equal(entries[0].data.name, 'Updated');
+	});
 });
