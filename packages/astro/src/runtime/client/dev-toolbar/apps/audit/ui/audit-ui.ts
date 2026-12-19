@@ -1,76 +1,59 @@
 import { escape as escapeHTML } from 'html-escaper';
 import type { DevToolbarMetadata } from '../../../../../../types/public/toolbar.js';
-import {
-	attachTooltipToHighlight,
-	createHighlight,
-	getElementsPositionInDocument,
-} from '../../utils/highlight.js';
+import { attachTooltipToHighlight, createHighlight } from '../../utils/highlight.js';
 import { getAnnotationsForElement } from '../annotations.js';
 import type { Audit } from '../index.js';
-import { type ResolvedAuditRule, resolveAuditRule } from '../rules/index.js';
+import type { ResolvedAuditRule } from '../rules/index.js';
 import type { DevToolbarAuditListItem } from './audit-list-item.js';
 
 function truncate(val: string, maxLength: number): string {
 	return val.length > maxLength ? val.slice(0, maxLength - 1) + '&hellip;' : val;
 }
 
-export function createAuditUI(audit: Audit, audits: Audit[]) {
-	const rect = audit.auditedElement.getBoundingClientRect();
-	const highlight = createHighlight(rect, 'warning', { 'data-audit-code': audit.rule.code });
-
-	const resolvedAuditRule = resolveAuditRule(audit.rule, audit.auditedElement);
-	const tooltip = buildAuditTooltip(resolvedAuditRule, audit.auditedElement);
-	const card = buildAuditCard(resolvedAuditRule, highlight, audit.auditedElement, audits);
+export function createAuditUI(element: HTMLElement, findings: Audit[], audits: Audit[]) {
+	const codes = findings.map(({ rule }) => rule.code).join(' ');
+	const highlight = createHighlight(element, 'warning', {
+		'data-audit-code': codes,
+	});
+	const tooltip = buildAuditTooltip(findings, element);
+	const cards = findings.map((finding) => {
+		const card = buildAuditCard(finding.rule, highlight, element, audits);
+		finding.card = card;
+		return card;
+	});
 
 	// If a highlight is hovered or focused, highlight the corresponding card for it
 	(['focus', 'mouseover'] as const).forEach((event) => {
-		const attribute = event === 'focus' ? 'active' : 'hovered';
 		highlight.addEventListener(event, () => {
 			if (event === 'focus') {
+				if (cards.some((card) => card.isManualFocus || card.hasAttribute('active'))) return;
 				audits.forEach((adt) => {
 					if (adt.card) adt.card.toggleAttribute('active', false);
 				});
-				if (!card.isManualFocus) card.scrollIntoView();
-				card.toggleAttribute('active', true);
+				cards[0].scrollIntoView();
+				cards[0].toggleAttribute('active', true);
 			} else {
-				card.toggleAttribute(attribute, true);
+				cards.forEach((card) => card.toggleAttribute('hovered', true));
 			}
 		});
 	});
 
 	highlight.addEventListener('mouseout', () => {
-		card.toggleAttribute('hovered', false);
+		cards.forEach((card) => card.toggleAttribute('hovered', false));
 	});
 
-	// Set the highlight/tooltip as being fixed position the highlighted element
-	// is fixed. We do this so that we don't mistakenly take scroll position
-	// into account when setting the tooltip/highlight positioning.
-	//
-	// We only do this once due to how expensive computed styles are to calculate,
-	// and are unlikely to change. If that turns out to be wrong, reconsider this.
-	const { isFixed } = getElementsPositionInDocument(audit.auditedElement);
-	if (isFixed) {
-		tooltip.style.position = highlight.style.position = 'fixed';
-	}
+	attachTooltipToHighlight(highlight, tooltip, element);
 
-	attachTooltipToHighlight(highlight, tooltip, audit.auditedElement);
-
-	return { highlight, card };
+	return highlight;
 }
 
-function buildAuditTooltip(rule: ResolvedAuditRule, element: Element) {
+function buildAuditTooltip(findings: Audit[], element: Element) {
 	const tooltip = document.createElement('astro-dev-toolbar-tooltip');
-	const { title, message } = rule;
-
-	tooltip.sections = [
-		{
-			icon: 'warning',
-			title: escapeHTML(title),
-		},
-		{
-			content: escapeHTML(message),
-		},
-	];
+	tooltip.sections = findings.map(({ rule }) => ({
+		icon: 'warning',
+		title: escapeHTML(rule.title),
+		content: escapeHTML(rule.message),
+	}));
 
 	const { file: elementFile, location: elementPosition } = getAnnotationsForElement(element) ?? {};
 
@@ -113,6 +96,7 @@ function buildAuditCard(
 		card.isManualFocus = true;
 		highlightElement.focus();
 		card.isManualFocus = false;
+		card.toggleAttribute('active', true);
 	};
 
 	const selectorTitleContainer = document.createElement('section');
