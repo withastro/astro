@@ -44,7 +44,7 @@ export function assertWranglerConfigMigrated(root: string): void {
 	const wranglerConfig = WRANGLER_CONFIG_FILENAMES.find((file) => existsSync(join(root, file)));
 	if (!wranglerConfig) return;
 	throw new Error(
-		`Found \`${wranglerConfig}\` but no \`cloudflare.config.ts\`. @astrojs/cloudflare no longer reads Wrangler configuration files, so its Worker name, bindings, and entrypoint would be ignored. Run \`npx cf migrate --bundler vite\` to generate \`cloudflare.config.ts\`.`,
+		`Found \`${wranglerConfig}\` but no \`cloudflare.config.ts\`. @astrojs/cloudflare no longer reads Wrangler configuration files, so its Worker name, bindings, and entrypoint would be ignored. Run \`npx cf migrate\` to generate \`cloudflare.config.ts\`.`,
 	);
 }
 
