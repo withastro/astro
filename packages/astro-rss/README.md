@@ -216,28 +216,35 @@ export const GET = () =>
 
 ## The `rssSchema` validator
 
-When using content collections, you can configure your collection schema to enforce expected [`RSSFeedItem`](#items) properties. Import and apply `rssSchema` to ensure that each collection entry produces a valid RSS feed item:
+Use `rssSchema` to validate the [`RSSFeedItem`](#items) properties in a content collection. For example, to load Markdown posts from `src/content/blog/`, add the following to `src/content.config.ts`:
 
 ```ts "schema: rssSchema,"
 import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
 import { rssSchema } from '@astrojs/rss';
 
 const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: rssSchema,
 });
 
 export const collections = { blog };
 ```
 
-If you have an existing schema, you can merge extra properties using `extends()`:
+Use `.extend()` to require additional fields in your posts' frontmatter:
 
-```ts ".extends({ extraProperty: z.string() }),"
+```ts ".extend({ extraProperty: z.string() }),"
 import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 import { rssSchema } from '@astrojs/rss';
 
 const blog = defineCollection({
-  schema: rssSchema.extends({ extraProperty: z.string() }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  schema: rssSchema.extend({ extraProperty: z.string() }),
 });
+
+export const collections = { blog };
 ```
 
 ## The `pagesGlobToRssItems()` function
