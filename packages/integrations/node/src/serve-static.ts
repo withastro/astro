@@ -54,7 +54,8 @@ export function createStaticHandler(
 ) {
 	const client = resolveClientDir(options);
 	const headersByPath = new Map<string, NodeAppHeadersJson[number]>();
-	for (const entry of headersMap ?? []) {
+	for (const entry of Array.isArray(headersMap) ? headersMap : []) {
+		if (typeof entry?.pathname !== 'string') continue;
 		const pathname = prependForwardSlash(removeTrailingForwardSlash(entry.pathname));
 		if (!headersByPath.has(pathname)) {
 			headersByPath.set(pathname, entry);
