@@ -1,14 +1,8 @@
 import { AstroJSX, type AstroVNode, isVNode } from '../../jsx-runtime/index.js';
 import type { SSRResult } from '../../types.js';
 import { escapeStyleText } from './escape.js';
-import {
-	escapeHTML,
-	HTMLString,
-	markHTMLString,
-	spreadAttributes,
-	voidElementNames,
-} from '../../server/index.js';
-import { sanitizeElementName } from './render/util.js';
+import { escapeHTML, HTMLString, markHTMLString, voidElementNames } from '../../server/index.js';
+import { sanitizeElementName, spreadElementAttributes } from './render/util.js';
 import { isAstroComponentFactory } from './render/astro/factory.js';
 import {
 	chunkToString,
@@ -169,9 +163,11 @@ Did you forget to import the component or is it possible there is a typo?`);
 					delete props[key];
 				}
 			}
-			const slotPromises = [];
+			const slotPromises: Promise<void>[] = [];
 			const slots: Record<string, any> = {};
 			for (const [key, value] of Object.entries(_slots)) {
+				// An empty slot renders to an empty string, which is discarded below anyway.
+				if (isEmptySlotContent(value)) continue;
 				slotPromises.push(
 					renderJSX(result, value).then((output) => {
 						if (output.toString().trim().length === 0) return;
@@ -179,7 +175,9 @@ Did you forget to import the component or is it possible there is a typo?`);
 					}),
 				);
 			}
-			await Promise.all(slotPromises);
+			if (slotPromises.length > 0) {
+				await Promise.all(slotPromises);
+			}
 
 			if (vnode.type === ClientOnlyPlaceholder && vnode.props['client:only']) {
 				return renderComponentToSlotString(
@@ -201,6 +199,12 @@ Did you forget to import the component or is it possible there is a typo?`);
 	}
 	// Numbers, Buffers, boxed strings, and other objects are text, so they are escaped like strings.
 	return markHTMLString(escapeHTML(`${vnode}`));
+}
+
+/** Whether `renderJSX` renders `value` to an empty string without doing any work. */
+function isEmptySlotContent(value: unknown): boolean {
+	if (Array.isArray(value)) return value.every(isEmptySlotContent);
+	return !value && value !== 0;
 }
 
 /**
@@ -264,27 +268,26 @@ function isDeferredInstruction(chunk: RenderInstruction): boolean {
 async function renderElement(
 	result: any,
 	type: string,
-	{ children, ...props }: Record<string, any>,
-) {
+	props: Record<string, any>,
+): Promise<string | SlotString> {
 	const tag = sanitizeElementName(type);
+	const children = props.children;
 	if ((children == null || children === '') && voidElementNames.test(tag)) {
-		return markHTMLString(`<${tag}${spreadAttributes(props)}/>`);
+		return `<${tag}${spreadElementAttributes(props)}/>`;
 	}
 	const inner =
 		children == null ? '' : await renderJSX(result, prerenderElementChildren(tag, children));
-	const open = `<${tag}${spreadAttributes(props)}>`;
+	const open = `<${tag}${spreadElementAttributes(props)}>`;
 	const close = `</${tag}>`;
 	const html = `${open}${inner}${close}`;
 	// Keep the children's unresolved instructions (see `renderComponentToSlotString`).
 	return inner instanceof SlotString
-		? markHTMLString(
-				new SlotString(
-					html,
-					inner.instructions,
-					inner.chunks.length ? [open, ...inner.chunks, close] : [],
-				),
+		? new SlotString(
+				html,
+				inner.instructions,
+				inner.chunks.length ? [open, ...inner.chunks, close] : [],
 			)
-		: markHTMLString(html);
+		: html;
 }
 
 /**
