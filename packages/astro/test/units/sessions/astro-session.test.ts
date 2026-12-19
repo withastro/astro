@@ -453,6 +453,42 @@ describe('AstroSession - Sparse Data Operations', () => {
 		assert.equal(await newSession.get('token'), undefined);
 	});
 
+	it('should persist a value set after deleting the same key', async () => {
+		const store = new Map<string, string>();
+		store.set(
+			defaultSessionId,
+			devalueStringify(
+				new Map([
+					['flash', { data: 'old' }],
+					['other', { data: 'kept' }],
+				]),
+			),
+		);
+
+		const mockStorage = {
+			get: async (key: string) => {
+				const raw = store.get(key);
+				return raw ? JSON.parse(raw) : null;
+			},
+			setItem: async (key: string, value: string) => {
+				store.set(key, value);
+			},
+			removeItem: async (key: string) => {
+				store.delete(key);
+			},
+		} as unknown as Storage;
+
+		const session = createSession(defaultConfig, defaultMockCookies, mockStorage);
+		session.delete('flash');
+		session.set('flash', 'new');
+		assert.equal(await session.get('flash'), 'new');
+		await session[PERSIST_SYMBOL]();
+
+		const newSession = createSession(defaultConfig, defaultMockCookies, mockStorage);
+		assert.equal(await newSession.get('flash'), 'new');
+		assert.equal(await newSession.get('other'), 'kept');
+	});
+
 	it('should update existing values in sparse mode', async () => {
 		const existingData = stringify(new Map([['key', 'old']]));
 		const mockStorage = {
