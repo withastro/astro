@@ -2,10 +2,13 @@
   "name": "@test/astro-cloudflare-custom-entryfile-fetch-state",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@astrojs/cloudflare": "workspace:*",
     "astro": "workspace:*",
-    "hono": "^4.13.20",
-    "wrangler": "^4.166.0"
+    "hono": "^5.0.1"
+  },
+  "devDependencies": {
+    "cf": "^1.1.0"
   }
 }

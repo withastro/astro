@@ -13,6 +13,4 @@ describe('astro-check - js api', async () => {
 		assert.notStrictEqual(hasError, undefined);
 		assert.strictEqual(hasError, true);
 	});
-
-	// TODO: Test `watch` option once we have a way to pass a custom logger
 });

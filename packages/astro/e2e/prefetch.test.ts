@@ -208,6 +208,29 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlPrefetched('/prefetch-tap', page);
 	});
 
+	test('data-astro-prefetch="tap" should prefetch on tap when navigator.connection is null', async ({
+		page,
+		astro,
+	}) => {
+		// Samsung Internet exposes `navigator.connection` as `null` (#18946)
+		const pageErrors: Error[] = [];
+		page.on('pageerror', (err) => pageErrors.push(err));
+		await page.addInitScript(() => {
+			Object.defineProperty(Navigator.prototype, 'connection', {
+				get: () => null,
+				configurable: true,
+			});
+		});
+		await page.goto(astro.resolveUrl('/'));
+		await expectUrlNotPrefetched('/prefetch-tap', page);
+		await Promise.all([
+			page.waitForEvent('request'), // wait prefetch request
+			page.locator('#prefetch-tap').click(),
+		]);
+		await expectUrlPrefetched('/prefetch-tap', page);
+		expect(pageErrors).toEqual([]);
+	});
+
 	test('data-astro-prefetch="tap" should prefetch on tap when clicking a nested child element', async ({
 		page,
 		astro,

@@ -124,6 +124,7 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 			store,
 			generateDigest,
 			entryTypes,
+			collectionMetadata,
 		}) => {
 			const renderFunctionByContentType = new WeakMap<
 				ContentEntryType,
@@ -167,10 +168,15 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 
 				const existingEntry = store.get(id);
 
-				const digest = generateDigest(contents);
 				const filePath = fileURLToPath(fileUrl);
+				const relativePath = posixRelative(fileURLToPath(config.root), filePath);
+				const digest = generateDigest(contents);
 
-				if (existingEntry && existingEntry.digest === digest && existingEntry.filePath) {
+				if (
+					existingEntry &&
+					existingEntry.digest === digest &&
+					existingEntry.filePath === relativePath
+				) {
 					if (existingEntry.deferredRender) {
 						store.addModuleImport(existingEntry.filePath);
 					}
@@ -183,8 +189,6 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 					fileToIdMap.set(filePath, id);
 					return;
 				}
-
-				const relativePath = posixRelative(fileURLToPath(config.root), filePath);
 
 				const parsedData = await parseData({
 					id,
@@ -225,13 +229,16 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 					let rendered: RenderedContent | undefined = undefined;
 
 					try {
-						rendered = await render?.({
-							id,
-							data,
-							body,
-							filePath,
-							digest,
-						});
+						rendered = await render?.(
+							{
+								id,
+								data,
+								body,
+								filePath,
+								digest,
+							},
+							{ collection: collectionMetadata },
+						);
 					} catch (error: any) {
 						logger.error(`Error rendering ${entry}: ${error.message}`);
 						throw error;
@@ -385,6 +392,9 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 			const matchesGlob = (entry: string) =>
 				!entry.startsWith('../') &&
 				picomatch.isMatch(entry, positivePatterns, {
+					// tinyglobby matches with `posix: true`, which makes `[!_]` a negated
+					// bracket expression rather than a literal `!` or `_` (#19115).
+					posix: true,
 					ignore: negationPatterns.length > 0 ? negationPatterns : undefined,
 				});
 

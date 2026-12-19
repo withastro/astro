@@ -10,6 +10,7 @@ import {
 	type ResolvedConfig,
 	type Rolldown,
 	type ViteBuilder,
+	type ViteDevServer,
 } from 'vite';
 import { PROPAGATED_ASSET_FLAG } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import {
@@ -55,6 +56,8 @@ const BEFORE_HYDRATION_SCRIPT_ID = 'astro:scripts/before-hydration.js';
 
 export interface ComponentAssetsPluginOptions {
 	renderers: readonly AstroRenderer[];
+	/** Absolute project root that compiled components emit their ids relative to in a build. */
+	getRoot: () => URL;
 	/** Project settings the render API reads, exported as `renderConfig`. */
 	getRenderConfig: () => { compressHTML: boolean | 'jsx'; site: string | undefined };
 }
@@ -76,9 +79,11 @@ interface ServerComponentInfo {
  */
 export default function vitePluginComponentAssets({
 	renderers,
+	getRoot,
 	getRenderConfig,
 }: ComponentAssetsPluginOptions): Plugin {
 	let viteConfig: ResolvedConfig;
+	let devServer: ViteDevServer | undefined;
 	let userRoot = process.cwd();
 	const cssContentCache = new Map<string, string>();
 
@@ -123,6 +128,30 @@ export default function vitePluginComponentAssets({
 		},
 		configResolved(config) {
 			viteConfig = config;
+		},
+		configureServer(server) {
+			devServer = server;
+			// Asset modules embed renderer URLs from the client dependency optimizer, versioned with its
+			// `browserHash`. An optimizer re-run that changes the hash makes those URLs outdated (Vite
+			// answers them with 504) and reloads the page without any file change reaching `hotUpdate`.
+			let browserHash = server.environments.client?.depsOptimizer?.metadata.browserHash;
+			server.middlewares.use((_req, _res, next) => {
+				const hash = server.environments.client?.depsOptimizer?.metadata.browserHash;
+				if (hash !== browserHash) {
+					browserHash = hash;
+					for (const environment of Object.values(server.environments)) {
+						if (environment.config.consumer !== 'server') continue;
+						invalidateDevAssets(environment);
+						// The module runner of a non-runnable environment (such as workerd with
+						// `@cloudflare/vite-plugin`) lives elsewhere and keeps its evaluated modules until it
+						// receives an HMR payload. Without `triggeredBy`, `full-reload` clears them all.
+						if (!isRunnableDevEnvironment(environment)) {
+							environment.hot.send({ type: 'full-reload', path: '*' });
+						}
+					}
+				}
+				next();
+			});
 		},
 
 		async buildApp(builder: ViteBuilder) {
@@ -232,7 +261,13 @@ export async function getComponentAssets(moduleId) {
 				for (const renderer of renderers) {
 					if (!renderer.clientEntrypoint) continue;
 					const entryId = entrypointToId(renderer.clientEntrypoint);
-					const resolved = await this.resolve(entryId);
+					// The browser loads this entrypoint: resolve it in the client environment. A server
+					// environment can resolve it to a server-only file, such as a prebundle in
+					// `.vite/deps_ssr/` when dependency discovery is on (`@cloudflare/vite-plugin`).
+					const client = devServer?.environments.client;
+					const resolved = client
+						? await client.pluginContainer.resolveId(entryId)
+						: await this.resolve(entryId);
 					assets.resolve[rendererSpecifier(renderer.clientEntrypoint)] = toDevUrl(
 						resolved?.id ?? entryId,
 					);
@@ -258,16 +293,7 @@ export async function getComponentAssets(moduleId) {
 			handler() {
 				if (this.environment.config.consumer !== 'server') return;
 				// Any change can alter a component tree's stylesheets or islands: re-collect on next render.
-				for (const [moduleId, mod] of this.environment.moduleGraph.idToModuleMap) {
-					if (!moduleId.startsWith(RESOLVED_DEV_ASSETS_PREFIX)) continue;
-					this.environment.moduleGraph.invalidateModule(mod);
-					if (isRunnableDevEnvironment(this.environment)) {
-						const runnerModule = this.environment.runner.evaluatedModules.getModuleById(moduleId);
-						if (runnerModule) {
-							this.environment.runner.evaluatedModules.invalidateModule(runnerModule);
-						}
-					}
-				}
+				invalidateDevAssets(this.environment);
 			},
 		},
 
@@ -311,8 +337,15 @@ export async function getComponentAssets(moduleId) {
 					);
 				}
 			}
+			// In a build, compiled components emit their `moduleId`, script ids and island paths
+			// relative to the project root, so the manifest keys must match.
+			const root = normalizePath(fileURLToPath(getRoot()));
+			const toRootRelative = (id: string) => {
+				const normalized = normalizePath(id);
+				return normalized.startsWith(root) ? normalized.slice(root.length - 1) : id;
+			};
 			for (const [specifier, ref] of clientEntryRefs) {
-				manifest.resolve[specifier] = base + this.getFileName(ref);
+				manifest.resolve[toRootRelative(specifier)] = base + this.getFileName(ref);
 			}
 			for (const [moduleId, info] of serverComponents) {
 				const styles: ComponentAssets['styles'] = [];
@@ -322,10 +355,13 @@ export async function getComponentAssets(moduleId) {
 						styles.push({ type: 'external', src: base + css });
 					}
 				}
-				manifest.components[moduleId] = {
+				manifest.components[toRootRelative(moduleId)] = {
 					styles,
 					resolve: {},
-					componentMetadata: info.componentMetadata,
+					componentMetadata: info.componentMetadata.map(([id, metadata]) => [
+						toRootRelative(id),
+						metadata,
+					]),
 				};
 			}
 			// These entries only exist to produce stylesheets.
@@ -398,6 +434,18 @@ export async function getComponentAssets(moduleId) {
 		const environment = (context as unknown as { environment: { config: ResolvedConfig } })
 			.environment;
 		return path.resolve(environment.config.root, environment.config.build.outDir);
+	}
+}
+
+/** Invalidates the per-component dev asset modules so the next render collects them again. */
+function invalidateDevAssets(environment: DevEnvironment) {
+	for (const [moduleId, mod] of environment.moduleGraph.idToModuleMap) {
+		if (!moduleId.startsWith(RESOLVED_DEV_ASSETS_PREFIX)) continue;
+		environment.moduleGraph.invalidateModule(mod);
+		if (isRunnableDevEnvironment(environment)) {
+			const runnerModule = environment.runner.evaluatedModules.getModuleById(moduleId);
+			if (runnerModule) environment.runner.evaluatedModules.invalidateModule(runnerModule);
+		}
 	}
 }
 

@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
 import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
 
-describe.skip('Vue component build', { todo: 'This test currently times out, investigate' }, () => {
+describe('Vue component build', () => {
 	let fixture: Fixture;
 
 	before(async () => {
@@ -39,12 +39,12 @@ describe.skip('Vue component build', { todo: 'This test currently times out, inv
 		assert.equal(new Set(uniqueRootUIDs).size, 5);
 
 		// test 6: import public files work
-		assert.ok($('#vue-img'));
+		assert.equal($('#vue-img').attr('src'), '/favicon.svg');
 	});
 });
 
 if (!isWindows) {
-	describe.skip('Vue component dev', { todo: 'This test currently times out, investigate' }, () => {
+	describe('Vue component dev', () => {
 		let devServer: DevServer;
 		let fixture: Fixture;
 

@@ -1,0 +1,14 @@
+---
+// A `client:only` island whose styles are split across two client stylesheets, because the
+// component it renders is also server-rendered on another page
+import { ChipEditor } from '../islands/ChipEditor';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+	</head>
+	<body>
+		<ChipEditor client:only="react" />
+	</body>
+</html>

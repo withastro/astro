@@ -120,7 +120,7 @@ export interface LocalImageService<T extends Record<string, any> = Record<string
 		url: URL,
 		imageConfig: ImageConfig<T>,
 		logger: AstroRuntimeLogger,
-	) => LocalImageTransform | undefined | Promise<LocalImageTransform> | Promise<undefined>;
+	) => LocalImageTransform | undefined | Promise<LocalImageTransform | undefined>;
 	/**
 	 * Performs the image transformations on the input image and returns both the binary data and
 	 * final image format of the optimized image.

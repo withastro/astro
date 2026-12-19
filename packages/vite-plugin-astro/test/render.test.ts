@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createBuilder, createServer, type ViteDevServer } from 'vite';
+import { createBuilder, createServer, DevEnvironment, type ViteDevServer } from 'vite';
 
 const root = fileURLToPath(new URL('./fixtures/standalone/', import.meta.url));
 
@@ -58,6 +59,98 @@ async function restore(file: URL, original: string, hmr: ReturnType<typeof recor
 	await waitFor(() => hmr.payloads.length > 0, 'the restored file').catch(() => {});
 	hmr.stop();
 }
+
+/**
+ * Stands in for a client dependency optimizer re-run that needs a reload: Vite commits new metadata
+ * with a new browser hash for every dependency, then reloads the page.
+ */
+function changeClientBrowserHash(server: ViteDevServer, browserHash: string) {
+	const optimizer = server.environments.client.depsOptimizer!;
+	const metadata = structuredClone(optimizer.metadata);
+	metadata.browserHash = browserHash;
+	for (const info of Object.values(metadata.optimized)) info.browserHash = browserHash;
+	optimizer.metadata = metadata;
+}
+
+describe('render API in dev, when a server environment resolves renderer entrypoints differently', () => {
+	let server: ViteDevServer;
+
+	before(async () => {
+		server = await createServer({
+			root,
+			logLevel: 'silent',
+			server: { port: 0 },
+			environments: {
+				// A server environment whose module runner lives outside the Vite process, like workerd.
+				worker: {
+					consumer: 'server',
+					dev: {
+						createEnvironment: (name, config) => new DevEnvironment(name, config, { hot: false }),
+					},
+				},
+			},
+			plugins: [
+				{
+					// Stands in for the dependency optimizer of a server environment with discovery on
+					// (`@cloudflare/vite-plugin`), which resolves the renderer client entrypoint to a
+					// server prebundle in `node_modules/.vite/deps_ssr/`.
+					name: 'test:server-prebundle',
+					enforce: 'pre',
+					resolveId(id) {
+						if (
+							this.environment.config.consumer === 'server' &&
+							/react-renderer\/.*client/.test(id)
+						) {
+							return path.join(root, 'node_modules/.vite/deps_ssr/renderer-client.js');
+						}
+					},
+				},
+			],
+		});
+		await server.listen();
+	});
+
+	after(async () => {
+		await server.close();
+	});
+
+	it('resolves the renderer-url in the client environment', async () => {
+		const mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
+		const html = await mod.render({ title: 'Hello' });
+		const rendererUrl = getAttribute(html, 'renderer-url');
+		assert.doesNotMatch(rendererUrl, /deps_ssr/);
+		const response = await fetch(new URL(rendererUrl, server.resolvedUrls!.local[0]));
+		assert.equal(response.status, 200, rendererUrl);
+	});
+
+	it('updates the renderer-url after the client dependency optimizer changes its browser hash', async () => {
+		const mod = (await server.ssrLoadModule('/src/render.js')) as RenderModule;
+		const initialUrl = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(initialUrl, /\?v=/);
+
+		changeClientBrowserHash(server, 'rerun');
+		await fetch(new URL('/', server.resolvedUrls!.local[0]));
+
+		const updatedUrl = getAttribute(await mod.render({ title: 'Hello' }), 'renderer-url');
+		assert.match(updatedUrl, /\?v=rerun$/);
+	});
+
+	it('tells non-runnable server environments to drop their modules after the browser hash changes', async () => {
+		const hot = server.environments.worker.hot;
+		const payloads: Array<{ type: string }> = [];
+		const send = hot.send;
+		hot.send = (payload: any) => {
+			payloads.push(payload);
+		};
+		try {
+			changeClientBrowserHash(server, 'rerun-worker');
+			await fetch(new URL('/', server.resolvedUrls!.local[0]));
+		} finally {
+			hot.send = send;
+		}
+		assert.deepEqual(payloads, [{ type: 'full-reload', path: '*' }]);
+	});
+});
 
 describe('render API in dev', () => {
 	let server: ViteDevServer;

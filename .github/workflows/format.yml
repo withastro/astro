@@ -9,7 +9,7 @@ on:
 jobs:
   prettier:
     if: github.repository_owner == 'withastro'
-    uses: withastro/automation/.github/workflows/format.yml@4105de6eb7f9f5ead48cef759e197b38db2b82b1 # main
+    uses: withastro/automation/.github/workflows/format.yml@f65eb9f48976cd5af8f80b85b89d4fa3cd831523 # main
     with:
       command: "format"
     secrets: inherit

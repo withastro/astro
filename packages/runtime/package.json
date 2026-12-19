@@ -1,7 +1,7 @@
 {
   "name": "@astrojs/runtime",
   "description": "The render runtime of Astro components.",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "type": "module",
   "author": "withastro",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "directory": "packages/runtime"
   },
   "bugs": "https://github.com/withastro/astro/issues",
-  "homepage": "https://astro.build",
+  "homepage": "https://www.npmjs.com/package/@astrojs/runtime",
   "exports": {
     ".": "./dist/index.js",
     "./server": "./dist/server/index.js",
@@ -38,7 +38,7 @@
     "clsx": "^2.1.1"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/compiler-rs": "^0.6.0",
     "astro-scripts": "workspace:*"
   },
   "keywords": [

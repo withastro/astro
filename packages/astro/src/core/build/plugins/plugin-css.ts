@@ -1,15 +1,14 @@
+import { createHash } from 'node:crypto';
+import path from 'node:path';
 import type { BuildOptions, ResolvedConfig, Plugin as VitePlugin, Rolldown } from 'vite';
 import { isCSSRequest } from 'vite';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../../constants.js';
 import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-propagation/boundary.js';
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
-import {
-	getParentExtendedModuleInfos,
-	getParentModuleInfos,
-	moduleIsTopLevelPage,
-} from '../graph.js';
+import { isBuildableCSSRequest } from '../../../vite-plugin-astro-server/util.js';
+import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
-import { getPageDataByViteID, getPageDatasByClientOnlyID } from '../internal.js';
+import { getClientEntryCssOwners, getPageDataByViteID } from '../internal.js';
 import type { PageBuildData, StaticBuildOptionsInput, StylesheetAsset } from '../types.js';
 import { normalizeEntryId } from './plugin-component-entry.js';
 import { shouldInlineAsset } from './util.js';
@@ -58,6 +57,129 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 	const moduleIdToPropagatedCss: Record<string, Set<string>> = {};
 	// Map of page module specifiers to the CSS module IDs assigned to them by the SSR/prerender builds
 	const pageToSsrCssModules: Record<string, Set<string>> = {};
+	// Map of propagated asset boundary IDs (e.g. `/Users/...blog.mdx?astroPropagatedAssets`) to
+	// the CSS module IDs assigned to them by the SSR/prerender builds
+	const propagatedToSsrCssModules: Record<string, Set<string>> = {};
+
+	/**
+	 * Whether the SSR/prerender build already assigned every one of `cssModuleIds` to the given
+	 * owner (a page or a propagated asset boundary), excluding CSS that Vite tree-shook because
+	 * the component it is scoped to (`cssScopeTo`) was never rendered on the server
+	 * (https://github.com/withastro/astro/issues/16251).
+	 */
+	function hasServerRenderedCss(
+		ownerCssModules: Set<string> | undefined,
+		cssModuleIds: string[],
+		ctx: { getModuleInfo: Rolldown.GetModuleInfo },
+	): boolean {
+		return cssModuleIds.every((id) => {
+			if (!ownerCssModules?.has(id)) return false;
+			const cssScopeTo = ctx.getModuleInfo(id)?.meta?.vite?.cssScopeTo as
+				| [string, string]
+				| undefined;
+			return !cssScopeTo || !!internals.ssrRenderedExports?.get(cssScopeTo[0])?.has(cssScopeTo[1]);
+		});
+	}
+
+	// Client CSS module ID -> name of the CSS-only chunk the planner assigns it to
+	const clientCssChunkNames = new Map<string, string>();
+
+	/**
+	 * Plans how the client build splits CSS. Rolldown chunks modules by the entries
+	 * (islands, scripts) that reach them, but Astro delivers CSS per page, so a chunk's single
+	 * stylesheet can mix CSS a page already has from the server build with CSS it still needs.
+	 * The planner gives every client CSS module a signature: the pages and content entries that
+	 * load it, each marked by whether the server build already put it there. Modules with the same
+	 * signature share one CSS-only chunk, so each page or entry either has all of a client
+	 * stylesheet already or none of it.
+	 * JS chunking is unchanged: the groups only match stylesheets that export nothing to JS
+	 * (not CSS Modules, `?inline`, `?raw` or `?url` imports).
+	 */
+	const clientCssPlannerPlugin: VitePlugin = {
+		name: 'astro:rollup-plugin-client-css-planner',
+		applyToEnvironment(environment) {
+			return environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.client;
+		},
+		buildEnd() {
+			clientCssChunkNames.clear();
+			const bySignature = new Map<string, string[]>();
+			for (const id of this.getModuleIds()) {
+				if (!isSideEffectCSSRequest(id)) continue;
+				const consumers = new Set<string>();
+				for (const { info } of getParentExtendedModuleInfos(id, this)) {
+					const { pages: entryPages, propagatedIds } = getOwnersByClientEntry(
+						info.id,
+						-1,
+						internals,
+					);
+					if (
+						entryPages.length === 0 &&
+						propagatedIds.length === 0 &&
+						info.importers.length === 0 &&
+						info.dynamicImporters.length === 0
+					) {
+						// Entries not attributed to any page (e.g. `injectScript('page')`)
+						consumers.add('\0unattributed');
+					}
+					for (const { pageData } of entryPages) {
+						// Pages that already have the module stay in the signature: a chunk must be
+						// on the server for all of its pages, or for none of them
+						const onServer = hasServerRenderedCss(
+							pageToSsrCssModules[pageData.moduleSpecifier],
+							[id],
+							this,
+						);
+						consumers.add(`${onServer ? 'server' : 'client'}:${pageData.key}`);
+					}
+					// Content entries get the chunk's CSS unless their server build already has all of it
+					for (const propagatedId of propagatedIds) {
+						const onServer = hasServerRenderedCss(
+							propagatedToSsrCssModules[propagatedId],
+							[id],
+							this,
+						);
+						consumers.add(`${onServer ? 'server' : 'client'}:${propagatedId}`);
+					}
+				}
+				const signature = [...consumers].sort().join('\n');
+				const ids = bySignature.get(signature);
+				if (ids) ids.push(id);
+				else bySignature.set(signature, [id]);
+			}
+			for (const [signature, ids] of bySignature) {
+				ids.sort();
+				const base = path.parse(ids[0].split('?')[0]).name;
+				const hash = createHash('sha256').update(signature).digest('hex').slice(0, 8);
+				for (const id of ids) clientCssChunkNames.set(id, `${base}-${hash}`);
+			}
+		},
+		outputOptions(outputOptions) {
+			// Without CSS code splitting, Vite bundles all CSS into one stylesheet for every page
+			if (
+				!this.environment.config.build.cssCodeSplit ||
+				outputOptions.codeSplitting === false ||
+				outputOptions.inlineDynamicImports === true
+			) {
+				return;
+			}
+			// `clientCssChunkNames` is filled in `buildEnd`, which runs after this hook but before chunking
+			const cssGroup = {
+				test: (id: string) => clientCssChunkNames.has(id),
+				name: (id: string) => clientCssChunkNames.get(id) ?? null,
+				// Rolldown picks groups by priority before array position: outrank the user's groups
+				// so none of them takes a planned CSS module
+				priority: Number.MAX_SAFE_INTEGER,
+				// Override the user's top-level `codeSplitting` limits, which apply to every group
+				// that doesn't set its own and would otherwise drop CSS modules from the plan
+				minSize: 0,
+				maxSize: Number.POSITIVE_INFINITY,
+				minModuleSize: 0,
+				maxModuleSize: Number.POSITIVE_INFINITY,
+				minShareCount: 1,
+			};
+			return { ...outputOptions, ...withCodeSplittingGroup(outputOptions, cssGroup) };
+		},
+	};
 
 	const cssBuildPlugin: VitePlugin = {
 		name: 'astro:rollup-plugin-build-css',
@@ -71,21 +193,12 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 
 		async generateBundle(_outputOptions, bundle) {
-			// Collect CSS modules that were bundled during SSR build for deduplication in client build
 			if (
 				this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.ssr ||
 				this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender
 			) {
 				for (const [, chunk] of Object.entries(bundle)) {
 					if (chunk.type !== 'chunk') continue;
-
-					// Track all CSS modules that are bundled during SSR
-					// so we can avoid creating separate CSS files for them in client build
-					for (const moduleId of Object.keys(chunk.modules || {})) {
-						if (isCSSRequest(moduleId)) {
-							internals.cssModuleToChunkIdMap.set(moduleId, chunk.fileName);
-						}
-					}
 
 					// Deduplicate CSS assets between the prerender and SSR environments.
 					// Both environments bundle shared layouts separately, which emits one CSS
@@ -131,71 +244,108 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 				}
 			}
 
-			// In the client build, collect which component modules have their exports rendered
-			// and which pages/entries contain them. This is used to handle CSS with cssScopeTo
-			// metadata for conditionally rendered components.
-			const renderedComponentExports = new Map<string, string[]>();
-			// Map from component module ID to the pages that include it (via facadeModuleId)
-			const componentToPages = new Map<string, Set<string>>();
-
-			// CSS assets marked for removal during client-build deduplication. They stay
-			// in the bundle until the end of this hook, so the cssScopeTo recovery code
-			// below can keep the ones containing styles for conditionally rendered
-			// components. Rolldown ignores assignments to `bundle`, so a deleted asset
-			// cannot be added back. https://github.com/withastro/astro/issues/18337
-			const cssAssetsToDelete = new Map<string, (typeof bundle)[string]>();
-			// CSS asset IDs that the cssScopeTo recovery code added to pagesToCss.
-			// Only these assets should be kept — the normal parent walk
-			// also adds CSS IDs marked for deletion to pagesToCss, but those represent CSS that
-			// is already on the page from the SSR build.
-			const cssScopeToAddedCss = new Set<string>();
-
-			// Mark CSS files in the client bundle that were already bundled with pages during SSR
+			// A page loads a client chunk through the hydrated components, `client:only` components
+			// and scripts it renders, statically or through `import()`. The chunk's CSS is added to
+			// each of those pages unless the page's server build already includes all of it.
+			// Styles of dynamically imported modules go in the HTML rather than being left to Vite's
+			// preload, because the preload list is shared by every page: it cannot skip a file only on
+			// the pages that already have its styles. https://github.com/withastro/astro/issues/18767
 			if (this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.client) {
-				const islandSharedChunks = getChunksSharedByIslands(bundle, internals);
-				for (const [, item] of Object.entries(bundle)) {
-					if (item.type !== 'chunk') continue;
+				// Client CSS assets that at least one page links or inlines
+				const cssOnPages = new Set<string>();
+				// Client CSS assets that an entry not attributed to any page can load, e.g. a
+				// script added with `injectScript('page')`. Only Vite's preload delivers them.
+				// https://github.com/withastro/astro/issues/18137
+				const cssForUnattributedEntries = new Set<string>();
 
-					for (const [moduleId, moduleRenderedInfo] of Object.entries(item.modules)) {
-						if (moduleRenderedInfo.renderedExports.length > 0) {
-							renderedComponentExports.set(moduleId, moduleRenderedInfo.renderedExports);
-							// Track which entry/page this component belongs to
-							if (item.facadeModuleId) {
-								let pages = componentToPages.get(moduleId);
-								if (!pages) {
-									pages = new Set();
-									componentToPages.set(moduleId, pages);
+				for (const chunk of Object.values(bundle)) {
+					if (chunk.type !== 'chunk') continue;
+					const meta = chunk.viteMetadata as ViteMetadata;
+					if (meta.importedCss.size < 1) continue;
+
+					const cssModuleIds = Object.keys(chunk.modules).filter((id) => isCSSRequest(id));
+					let loadedByUnattributedEntry = cssModuleIds.length === 0;
+					// Walk up from CSS modules only. Rolldown can merge unrelated modules into the
+					// chunk, and walking from those would attribute its CSS to pages that never
+					// load it. https://github.com/withastro/astro/issues/17043
+					for (const id of cssModuleIds) {
+						for (const { info, order } of getParentExtendedModuleInfos(id, this)) {
+							const { pages: entryPages, propagatedIds } = getOwnersByClientEntry(
+								info.id,
+								order,
+								internals,
+							);
+							if (
+								entryPages.length === 0 &&
+								propagatedIds.length === 0 &&
+								info.importers.length === 0 &&
+								info.dynamicImporters.length === 0
+							) {
+								loadedByUnattributedEntry = true;
+							}
+							for (const { pageData, order: cssOrder } of entryPages) {
+								if (
+									hasServerRenderedCss(
+										pageToSsrCssModules[pageData.moduleSpecifier],
+										cssModuleIds,
+										this,
+									)
+								) {
+									continue;
 								}
-								pages.add(item.facadeModuleId);
+								appendCSSToPage(pageData, meta, pagesToCss, -1, cssOrder, this.environment.name);
+								for (const cssId of meta.importedCss) cssOnPages.add(cssId);
+							}
+							for (const propagatedId of propagatedIds) {
+								if (
+									hasServerRenderedCss(propagatedToSsrCssModules[propagatedId], cssModuleIds, this)
+								) {
+									continue;
+								}
+								const propagatedCss = (moduleIdToPropagatedCss[propagatedId] ??= new Set());
+								for (const cssId of meta.importedCss) {
+									propagatedCss.add(cssId);
+									cssOnPages.add(cssId);
+								}
 							}
 						}
 					}
+					if (loadedByUnattributedEntry) {
+						for (const cssId of meta.importedCss) cssForUnattributedEntries.add(cssId);
+					}
+				}
 
-					if ('viteMetadata' in item === false) continue;
-					const meta = item.viteMetadata as ViteMetadata;
-
-					// Check if this chunk contains CSS modules that were already in SSR
-					const allModules = Object.keys(item.modules || {});
-					const cssModules = allModules.filter((m) => isCSSRequest(m));
-
-					if (cssModules.length > 0) {
-						// Check if ALL CSS modules in this chunk were already bundled in SSR
-						const allCssInSSR = cssModules.every((moduleId) =>
-							internals.cssModuleToChunkIdMap.has(moduleId),
-						);
-
-						if (
-							allCssInSSR &&
-							(shouldDeleteCSSChunk(allModules, internals) || islandSharedChunks.has(item.fileName))
-						) {
-							for (const cssId of meta.importedCss) {
-								if (bundle[cssId]) {
-									cssAssetsToDelete.set(cssId, bundle[cssId]);
-								}
-							}
+				// Stylesheets of hydrated and `client:only` components share order -1, so `cssOrder`
+				// sorts them by depth alone. An island's CSS can span several stylesheets (see
+				// `clientCssPlannerPlugin`); a higher depth for the ones the browser applies first
+				// keeps their import order in the cascade.
+				const ranks = getClientCssRanks(bundle);
+				for (const cssToInfo of Object.values(pagesToCss)) {
+					for (const [cssId, info] of Object.entries(cssToInfo)) {
+						const rank = ranks.get(cssId);
+						if (rank !== undefined && info.order === -1 && info.depth === -1) {
+							info.depth = ranks.size - rank;
 						}
 					}
 				}
+
+				// Every page that can load a client chunk, statically or through `import()`, now
+				// has the chunk's styles in its HTML, from the server build or from `pagesToCss`.
+				// Remove them from `importedCss`, which Vite turns into the preload list of dynamic
+				// imports, so the browser doesn't load them again under another URL
+				// (https://github.com/withastro/astro/issues/18677), and delete the files no page
+				// links. A deleted file left in `importedCss` would 404 when preloaded
+				// (https://github.com/withastro/astro/issues/18191).
+				for (const chunk of Object.values(bundle)) {
+					if (chunk.type !== 'chunk') continue;
+					const importedCss = (chunk.viteMetadata as ViteMetadata).importedCss;
+					for (const cssId of importedCss) {
+						if (cssForUnattributedEntries.has(cssId)) continue;
+						importedCss.delete(cssId);
+						if (!cssOnPages.has(cssId)) delete bundle[cssId];
+					}
+				}
+				return;
 			}
 
 			for (const [, chunk] of Object.entries(bundle)) {
@@ -205,146 +355,6 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 
 				// Skip if the chunk has no CSS, we want to handle CSS chunks only
 				if (meta.importedCss.size < 1) continue;
-
-				// For the client build, client:only styles need to be mapped
-				// over to their page. For this chunk, determine if it's a child of a
-				// client:only component and if so, add its CSS to the page it belongs to.
-				if (this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.client) {
-					const chunkCssModules = Object.keys(chunk.modules).filter((m) => isCSSRequest(m));
-					for (const id of Object.keys(chunk.modules)) {
-						// Only walk from CSS modules to find client:only parents. When Rollup
-						// merges unrelated modules into the same chunk, walking from every module
-						// would incorrectly attribute the chunk's CSS to pages reached through
-						// modules that have no CSS dependency.
-						if (!isCSSRequest(id)) continue;
-						for (const pageData of getParentClientOnlys(id, this, internals)) {
-							// The page already has these styles when the component is also rendered
-							// on the server, e.g. a static instance alongside a client:only one.
-							const ssrCssModules = pageToSsrCssModules[pageData.moduleSpecifier];
-							if (ssrCssModules && chunkCssModules.every((m) => ssrCssModules.has(m))) continue;
-							for (const importedCssImport of meta.importedCss) {
-								const cssToInfoRecord = (pagesToCss[pageData.moduleSpecifier] ??= {});
-								cssToInfoRecord[importedCssImport] = { depth: -1, order: -1 };
-
-								// When a CSS asset was marked for deletion (because it was already
-								// bundled in SSR for another page), it may not survive to the
-								// inlineStylesheetsPlugin. Directly add the CSS to pageData.styles
-								// so client:only component child styles are not lost.
-								if (cssAssetsToDelete.has(importedCssImport)) {
-									const cssAsset = cssAssetsToDelete.get(importedCssImport)!;
-									if (
-										cssAsset.type === 'asset' &&
-										typeof cssAsset.source === 'string' &&
-										cssAsset.source.length > 0
-									) {
-										const sheet: StylesheetAsset = {
-											type: 'inline',
-											content: cssAsset.source,
-										};
-										const alreadyAdded = pageData.styles.some(
-											(s) => s.sheet.type === 'inline' && s.sheet.content === sheet.content,
-										);
-										if (!alreadyAdded) {
-											pageData.styles.push({ depth: -1, order: -1, sheet });
-										}
-									}
-								}
-							}
-						}
-					}
-
-					// Handle CSS with cssScopeTo metadata for conditionally rendered components.
-					// These components may not be in the server build (due to conditional rendering)
-					// but are in the client build. We need to ensure their CSS is included.
-					for (const id of Object.keys(chunk.modules)) {
-						const moduleInfo = this.getModuleInfo(id);
-						const cssScopeTo = moduleInfo?.meta?.vite?.cssScopeTo as [string, string] | undefined;
-						if (cssScopeTo) {
-							const [scopedToModule, scopedToExport] = cssScopeTo;
-							const renderedExports = renderedComponentExports.get(scopedToModule);
-							// If the component's export is rendered in the client build,
-							// ensure its CSS is associated with the pages that use it
-							if (renderedExports?.includes(scopedToExport)) {
-								// Walk up from the scoped-to module to find pages or scripts
-								const parentModuleInfos = getParentExtendedModuleInfos(
-									scopedToModule,
-									this,
-									(moduleId) => isBuildCssBoundary(moduleId, this),
-								);
-								for (const { info: pageInfo, depth, order } of parentModuleInfos) {
-									if (moduleIsTopLevelPage(pageInfo)) {
-										const pageData = getPageDataByViteID(internals, pageInfo.id);
-										if (pageData) {
-											appendCSSToPage(
-												pageData,
-												meta,
-												pagesToCss,
-												depth,
-												order,
-												this.environment?.name,
-											);
-										}
-									}
-									// For hydrated components, check if this parent is a script/component entry
-									// that's tracked in pagesByScriptId
-									const pageDatas = internals.pagesByScriptId.get(pageInfo.id);
-									if (pageDatas) {
-										for (const pageData of pageDatas) {
-											appendCSSToPage(
-												pageData,
-												meta,
-												pagesToCss,
-												-1,
-												order,
-												this.environment?.name,
-											);
-										}
-									}
-								}
-
-								// If we couldn't find a page through normal traversal,
-								// check if any parent in the chain is a hydrated component and
-								// use the pagesByHydratedComponent mapping from the server build.
-								let addedToAnyPage = false;
-								for (const importedCssImport of meta.importedCss) {
-									for (const pageData of internals.pagesByKeys.values()) {
-										const cssToInfoRecord = pagesToCss[pageData.moduleSpecifier];
-										if (cssToInfoRecord && importedCssImport in cssToInfoRecord) {
-											addedToAnyPage = true;
-											break;
-										}
-									}
-								}
-								if (!addedToAnyPage) {
-									// Walk up the parent chain and check if any parent is a hydrated component
-									for (const { info: parentInfo } of parentModuleInfos) {
-										const normalizedParent = normalizeEntryId(parentInfo.id);
-										// Check if this parent is tracked as a hydrated component
-										const pages = internals.pagesByHydratedComponent.get(normalizedParent);
-										if (pages) {
-											for (const pageData of pages) {
-												appendCSSToPage(pageData, meta, pagesToCss, -1, -1, this.environment?.name);
-											}
-										}
-									}
-								}
-
-								// Only flag CSS marked for deletion to be kept when the
-								// component's export was NOT rendered during SSR. If it was
-								// rendered in SSR, the page already has these styles and the
-								// client CSS is truly redundant.
-								const ssrExports = internals.ssrRenderedExports?.get(scopedToModule);
-								if (!ssrExports || !ssrExports.has(scopedToExport)) {
-									for (const cssId of meta.importedCss) {
-										if (cssAssetsToDelete.has(cssId)) {
-											cssScopeToAddedCss.add(cssId);
-										}
-									}
-								}
-							}
-						}
-					}
-				}
 
 				// For this CSS chunk, walk parents until you find a page. Add the CSS to that page.
 				for (const id of Object.keys(chunk.modules)) {
@@ -360,6 +370,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 							for (const css of meta.importedCss) {
 								propagatedCss.add(css);
 							}
+							(propagatedToSsrCssModules[pageInfo.id] ??= new Set()).add(id);
 						} else if (moduleIsTopLevelPage(pageInfo)) {
 							const pageViteID = pageInfo.id;
 							const pageData = getPageDataByViteID(internals, pageViteID);
@@ -369,35 +380,7 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 									(pageToSsrCssModules[pageData.moduleSpecifier] ??= new Set()).add(id);
 								}
 							}
-						} else if (this.environment?.name === ASTRO_VITE_ENVIRONMENT_NAMES.client) {
-							// For scripts, walk parents until you find a page, and add the CSS to that page.
-							const pageDatas = internals.pagesByScriptId.get(pageInfo.id)!;
-							if (pageDatas) {
-								for (const pageData of pageDatas) {
-									appendCSSToPage(pageData, meta, pagesToCss, -1, order, this.environment?.name);
-								}
-							}
 						}
-					}
-				}
-			}
-
-			// Keep the CSS assets that the cssScopeTo recovery code added to pages.
-			// Only assets explicitly flagged by cssScopeToAddedCss are kept — CSS
-			// added by the normal parent walk represents styles already present on
-			// the page from the SSR build and should be deleted.
-			for (const cssId of cssScopeToAddedCss) {
-				cssAssetsToDelete.delete(cssId);
-			}
-
-			// Vite builds the preload list of dynamic imports from `importedCss`, so a
-			// deleted asset left there is requested at runtime and 404s.
-			// https://github.com/withastro/astro/issues/18191
-			for (const cssId of cssAssetsToDelete.keys()) {
-				delete bundle[cssId];
-				for (const chunk of Object.values(bundle)) {
-					if (chunk.type === 'chunk') {
-						chunk.viteMetadata?.importedCss?.delete(cssId);
 					}
 				}
 			}
@@ -514,7 +497,9 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 						propagatedStyles = new Set();
 						internals.propagatedStylesMap.set(moduleId, propagatedStyles);
 					}
-					propagatedStyles.add(sheet);
+					if (!hasStylesheet(propagatedStyles, sheet)) {
+						propagatedStyles.add(sheet);
+					}
 					sheetAddedToPage = true;
 				}
 
@@ -547,10 +532,52 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 		},
 	};
 
-	return [cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
+	return [clientCssPlannerPlugin, cssBuildPlugin, singleCssPlugin, inlineStylesheetsPlugin];
 }
 
 /***** UTILITY FUNCTIONS *****/
+
+const cssModuleRE = /\.module\.\w+(?:$|\?)/;
+const urlRE = /(?:\?|&)url(?:&|$)/;
+
+/** Whether `id` is a stylesheet that only adds CSS to the page and exports nothing */
+function isSideEffectCSSRequest(id: string): boolean {
+	return isBuildableCSSRequest(id) && !cssModuleRE.test(id) && !urlRE.test(id);
+}
+
+type CodeSplittingOptions = Exclude<Rolldown.OutputOptions['codeSplitting'], boolean | undefined>;
+type CodeSplittingGroup = NonNullable<CodeSplittingOptions['groups']>[number];
+
+/**
+ * Returns output options that put `group` first in `codeSplitting.groups` and keep the user's
+ * chunking. Rolldown ignores `manualChunks` and `advancedChunks` once `codeSplitting` is set, so
+ * they are migrated the way Rolldown migrates them: `advancedChunks` is the old name of
+ * `codeSplitting`, and `manualChunks` becomes a group whose `name` calls it.
+ */
+function withCodeSplittingGroup(
+	options: Rolldown.OutputOptions,
+	group: CodeSplittingGroup,
+): Partial<Rolldown.OutputOptions> {
+	const { manualChunks, advancedChunks } = options as Rolldown.OutputOptions & {
+		advancedChunks?: CodeSplittingOptions;
+	};
+	const base: CodeSplittingOptions =
+		typeof options.codeSplitting === 'object' ? options.codeSplitting : (advancedChunks ?? {});
+	const groups: CodeSplittingGroup[] = [group, ...(base.groups ?? [])];
+	if (typeof manualChunks === 'function' && groups.length === 1) {
+		groups.push({
+			name: (id: string, ctx: { getModuleInfo: Rolldown.GetModuleInfo }) =>
+				manualChunks(id, {
+					getModuleInfo: (moduleId: string) => ctx.getModuleInfo(moduleId),
+				} as any),
+		} as CodeSplittingGroup);
+	}
+	return {
+		codeSplitting: { ...base, groups },
+		manualChunks: undefined,
+		advancedChunks: undefined,
+	} as Partial<Rolldown.OutputOptions>;
+}
 
 /**
  * Renames an emitted asset in the bundle and updates every chunk's Vite metadata
@@ -583,125 +610,69 @@ function renameBundleAsset(
 	}
 }
 
-/**
- * Check if a CSS chunk should be deleted. Only delete if it contains client-only or hydrated
- * components that are NOT also used on other pages.
- */
-function shouldDeleteCSSChunk(allModules: string[], internals: BuildInternals): boolean {
-	// Find all components in this chunk that are client-only or hydrated
-	const componentPaths = new Set<string>();
-
-	for (const componentPath of internals.discoveredClientOnlyComponents.keys()) {
-		if (allModules.some((m) => m.includes(componentPath))) {
-			componentPaths.add(componentPath);
+function hasStylesheet(sheets: Iterable<StylesheetAsset>, sheet: StylesheetAsset): boolean {
+	for (const existing of sheets) {
+		if (existing.type === 'external' && sheet.type === 'external' && existing.src === sheet.src) {
+			return true;
+		}
+		if (
+			existing.type === 'inline' &&
+			sheet.type === 'inline' &&
+			existing.content === sheet.content
+		) {
+			return true;
 		}
 	}
-
-	for (const componentPath of getHydratedComponentIds(internals)) {
-		if (allModules.some((m) => m.includes(componentPath))) {
-			componentPaths.add(componentPath);
-		}
-	}
-
-	// If no special components found, don't delete
-	if (componentPaths.size === 0) return false;
-
-	// Check if any component is used on non-client-only pages
-	for (const componentPath of componentPaths) {
-		const pagesUsingClientOnly = internals.pagesByClientOnly.get(componentPath);
-		if (pagesUsingClientOnly) {
-			// If every page using this component is in the client-only set, it's safe to delete
-			// Otherwise, keep the CSS for pages that use it normally
-			for (const pageData of internals.pagesByKeys.values()) {
-				if (!pagesUsingClientOnly.has(pageData)) {
-					return false;
-				}
-			}
-		}
-	}
-
-	return true;
+	return false;
 }
 
 /**
- * Returns the specifiers and resolved module ids of all hydrated components. Aliased imports
- * are only recorded under their raw specifier in `discoveredHydratedComponents`, while
- * `pagesByHydratedComponent` also holds their resolved ids.
+ * Ranks the client CSS assets in the order the browser applies them: the CSS of a chunk's
+ * static imports, then the chunk's own CSS, then the CSS of its dynamic imports. An asset
+ * reached from several entries keeps the rank of the first entry that reaches it.
  */
-function getHydratedComponentIds(internals: BuildInternals): Set<string> {
-	return new Set([
-		...internals.discoveredHydratedComponents.keys(),
-		...internals.pagesByHydratedComponent.keys(),
-	]);
-}
-
-/**
- * Returns the file names of client chunks that are statically imported, directly or
- * transitively, by chunks of hydrated components, and by no other entry chunk.
- *
- * Hydrated components are rendered on the server, so the CSS of their static imports is
- * already on every page that loads them. Chunks reached only through dynamic imports are
- * excluded because their CSS may not be on the page. Chunks also reached, statically or
- * dynamically, from other entries (`client:only` components, scripts, renderers) are excluded
- * because those pages may rely on the client copy of the CSS.
- * https://github.com/withastro/astro/issues/18677
- */
-function getChunksSharedByIslands(
-	bundle: Rolldown.OutputBundle,
-	internals: BuildInternals,
-): Set<string> {
-	const hydratedIds = getHydratedComponentIds(internals);
-	const clientOnlyIds = [...internals.discoveredClientOnlyComponents.keys()];
-	const containsAny = (chunk: Rolldown.OutputChunk, ids: Iterable<string>) => {
-		const modules = Object.keys(chunk.modules);
-		for (const componentId of ids) {
-			if (modules.some((m) => m.includes(componentId))) return true;
-		}
-		return false;
-	};
-
-	const collectImports = (fileName: string, visited: Set<string>, includeDynamic: boolean) => {
+function getClientCssRanks(bundle: Rolldown.OutputBundle): Map<string, number> {
+	const ranks = new Map<string, number>();
+	const visited = new Set<string>();
+	const visit = (fileName: string) => {
 		const chunk = bundle[fileName];
-		if (chunk?.type !== 'chunk') return;
-		const imports = includeDynamic ? [...chunk.imports, ...chunk.dynamicImports] : chunk.imports;
-		for (const imported of imports) {
-			if (visited.has(imported)) continue;
-			visited.add(imported);
-			collectImports(imported, visited, includeDynamic);
+		if (visited.has(fileName) || chunk?.type !== 'chunk') return;
+		visited.add(fileName);
+		for (const imported of chunk.imports) visit(imported);
+		for (const cssId of (chunk.viteMetadata as ViteMetadata).importedCss) {
+			if (!ranks.has(cssId)) ranks.set(cssId, ranks.size);
 		}
+		for (const imported of chunk.dynamicImports) visit(imported);
 	};
-
-	const islandChunks = new Set<string>();
-	const reachedFromIslands = new Set<string>();
-	const reachedFromOtherEntries = new Set<string>();
 	for (const chunk of Object.values(bundle)) {
-		if (chunk.type !== 'chunk' || !chunk.isEntry) continue;
-		if (containsAny(chunk, hydratedIds) && !containsAny(chunk, clientOnlyIds)) {
-			islandChunks.add(chunk.fileName);
-			collectImports(chunk.fileName, reachedFromIslands, false);
-		} else {
-			reachedFromOtherEntries.add(chunk.fileName);
-			collectImports(chunk.fileName, reachedFromOtherEntries, true);
-		}
+		if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
 	}
-
-	const shared = new Set<string>();
-	for (const fileName of reachedFromIslands) {
-		if (!islandChunks.has(fileName) && !reachedFromOtherEntries.has(fileName)) {
-			shared.add(fileName);
-		}
-	}
-	return shared;
+	return ranks;
 }
 
-function* getParentClientOnlys(
+/**
+ * Returns the direct pages and propagated asset boundaries that load the client module `id`
+ * as a hydrated component, a `client:only` component, or a `<script>`, with the order to give
+ * the module's CSS on each page.
+ */
+function getOwnersByClientEntry(
 	id: string,
-	ctx: { getModuleInfo: Rolldown.GetModuleInfo },
+	order: number,
 	internals: BuildInternals,
-): Generator<PageBuildData, void, unknown> {
-	for (const info of getParentModuleInfos(id, ctx)) {
-		yield* getPageDatasByClientOnlyID(internals, info.id);
+): {
+	pages: Array<{ pageData: PageBuildData; order: number }>;
+	propagatedIds: string[];
+} {
+	const entryId = normalizeEntryId(id);
+	const owners = getClientEntryCssOwners(internals, entryId);
+	const pages: Array<{ pageData: PageBuildData; order: number }> = [];
+	for (const pageData of owners.pages) {
+		pages.push({ pageData, order: -1 });
 	}
+	for (const pageData of owners.scriptPages) {
+		pages.push({ pageData, order });
+	}
+	return { pages, propagatedIds: [...owners.propagatedIds] };
 }
 
 type ViteMetadata = {

@@ -1,5 +1,5 @@
 import { isRemotePath } from '@astrojs/internal-helpers/path';
-import { matchHostname, matchPattern } from '@astrojs/internal-helpers/remote';
+import { isRemoteAllowed as isRemoteAllowedByConfig } from '@astrojs/internal-helpers/remote';
 import type { AstroConfig } from 'astro';
 
 export function isRemoteAllowed(
@@ -9,11 +9,5 @@ export function isRemoteAllowed(
 		remotePatterns = [],
 	}: Partial<Pick<AstroConfig['image'], 'domains' | 'remotePatterns'>>,
 ): boolean {
-	if (!isRemotePath(src)) return false;
-
-	const url = new URL(src);
-	return (
-		domains.some((domain) => matchHostname(url, domain)) ||
-		remotePatterns.some((remotePattern) => matchPattern(url, remotePattern))
-	);
+	return isRemotePath(src) && isRemoteAllowedByConfig(src, { domains, remotePatterns });
 }

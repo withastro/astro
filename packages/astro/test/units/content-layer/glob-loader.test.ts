@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +106,52 @@ describe('Glob Loader', () => {
 
 		assert.equal(count1, count2, 'Entry count should be stable across syncs');
 	});
+
+	for (const deferRender of [false, true]) {
+		it(`updates renamed entries with unchanged contents (deferRender: ${deferRender})`, async (t) => {
+			const tempDir = createTempDir();
+			t.after(() => rmSync(tempDir, { recursive: true, force: true }));
+			const contentDir = join(fileURLToPath(tempDir), 'src', 'content', 'posts');
+			mkdirSync(contentDir, { recursive: true });
+			writeFileSync(join(contentDir, 'original.md'), '---\nslug: stable\n---\nUnchanged');
+
+			const store = new MutableDataStore();
+			const settings = createMinimalSettings(tempDir, {
+				contentEntryTypes: [createRenderableMarkdownEntryType()],
+			});
+			const logger = new AstroLogger({
+				destination: { write: () => true },
+				level: 'silent',
+			});
+			const collections = {
+				posts: defineCollection({
+					loader: glob({ pattern: '*.md', base: 'src/content/posts', deferRender }),
+				}),
+			};
+			const contentLayer = new ContentLayer({
+				settings,
+				logger,
+				store,
+				contentConfigObserver: createTestConfigObserver(collections),
+			});
+
+			await contentLayer.sync();
+			assert.equal(store.get('posts', 'stable')?.filePath, 'src/content/posts/original.md');
+			const digest = store.get('posts', 'stable')?.digest;
+			assert.ok(digest);
+			renameSync(join(contentDir, 'original.md'), join(contentDir, 'renamed.md'));
+
+			await contentLayer.sync();
+			assert.equal(store.get('posts', 'stable')?.filePath, 'src/content/posts/renamed.md');
+			assert.equal(store.get('posts', 'stable')?.digest, digest);
+			assert.equal(store.values('posts').length, 1);
+			if (deferRender) {
+				const imports = readFileSync(new URL('.astro/content-modules.mjs', tempDir), 'utf-8');
+				assert.ok(imports.includes('src/content/posts/renamed.md'));
+				assert.ok(!imports.includes('src/content/posts/original.md'));
+			}
+		});
+	}
 
 	it('handles negative matches in glob pattern', async () => {
 		const store = new MutableDataStore();
@@ -900,5 +946,65 @@ describe('Glob Loader watcher', () => {
 			store.values('docs').map((e) => e.id),
 			['blog/post'],
 		);
+	});
+
+	it('reloads changed files matched by a bracket negation pattern', async () => {
+		const tempDir = createTempDir();
+		const contentDir = join(fileURLToPath(tempDir), 'src', 'content', 'authors');
+		mkdirSync(contentDir, { recursive: true });
+		const authorPath = join(contentDir, 'jake.yaml');
+		const templatePath = join(contentDir, '_template.yaml');
+		writeFileSync(authorPath, 'name: Jake');
+		writeFileSync(templatePath, 'name: Template');
+
+		const yamlEntryType = {
+			extensions: ['.yaml'],
+			getEntryInfo: ({ contents }: any) => ({
+				data: { name: contents.split(':')[1].trim() },
+				body: '',
+				slug: '',
+			}),
+		};
+		const store = new MutableDataStore();
+		const settings = createMinimalSettings(tempDir, {
+			dataEntryTypes: [yamlEntryType],
+		});
+		const logger = new AstroLogger({
+			destination: { write: () => true },
+			level: 'silent',
+		});
+		const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+
+		const collections = {
+			authors: defineCollection({
+				loader: glob({ pattern: '[!_]*.yaml', base: 'src/content/authors' }),
+			}),
+		};
+
+		const contentLayer = new ContentLayer({
+			settings,
+			logger,
+			store,
+			contentConfigObserver: createTestConfigObserver(collections),
+			watcher: watcher as any,
+		});
+
+		await contentLayer.sync();
+		assert.deepEqual(
+			store.values('authors').map((e) => e.id),
+			['jake'],
+		);
+
+		writeFileSync(authorPath, 'name: Updated');
+		watcher.emit('change', authorPath);
+		watcher.emit('change', templatePath);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		const entries = store.values('authors');
+		assert.deepEqual(
+			entries.map((e) => e.id),
+			['jake'],
+		);
+		assert.equal(entries[0].data.name, 'Updated');
 	});
 });
