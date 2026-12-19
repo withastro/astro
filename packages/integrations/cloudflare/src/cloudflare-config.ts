@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { PluginConfig, WorkerConfig } from '@cloudflare/vite-plugin';
+import type { UrlTransformations } from './utils/url-transformations.js';
 
 export const DEFAULT_SESSION_KV_BINDING_NAME = 'SESSION';
 export const DEFAULT_IMAGES_BINDING_NAME = 'IMAGES';
@@ -55,6 +56,7 @@ interface CloudflareConfigOptions {
 	needsSessionKVBinding?: boolean;
 	imagesBindingName?: string | false | undefined;
 	needsWorkerCache?: boolean;
+	resolveUrlTransformations?: (() => UrlTransformations) | undefined;
 }
 
 function setProcessEnvFromBindings(
@@ -109,6 +111,10 @@ export function cloudflareConfigCustomizer(
 		const hasAssetsBinding = Object.values(worker.env ?? {}).some(
 			(binding) => binding.type === 'assets',
 		);
+		const urlTransformations =
+			worker.images?.urlTransformations === undefined
+				? options?.resolveUrlTransformations?.()
+				: undefined;
 		return {
 			...config,
 			worker: {
@@ -126,6 +132,12 @@ export function cloudflareConfigCustomizer(
 				},
 				// Enable the Worker caching layer when a Cloudflare cache provider is configured
 				...(needsWorkerCache && !worker.cache ? { cache: { enabled: true } } : {}),
+				...(urlTransformations && {
+					images: {
+						...worker.images,
+						urlTransformations: { enabled: true, ...urlTransformations },
+					},
+				}),
 			},
 		};
 	};

@@ -11,6 +11,7 @@ import { createRedirectsFromAstroRoutes, printAsRedirects } from '@astrojs/under
 import { cloudflare as cfVitePlugin, type PluginConfig } from '@cloudflare/vite-plugin';
 import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from 'astro';
 import { rolldownAstroFrontmatterScanPlugin } from './rolldown-plugin-astro-frontmatter.js';
+import { getUrlTransformations, type UrlTransformations } from './utils/url-transformations.js';
 import { getParts } from './utils/generate-routes-json.js';
 import { buildAssetsHeadersContent } from './utils/headers.js';
 import {
@@ -129,6 +130,7 @@ export default function createIntegration({
 	...cloudflareOptions
 }: Options = {}): AstroIntegration {
 	let _config: AstroConfig;
+	let urlTransformations: UrlTransformations | undefined;
 	let _buildOutput: 'server' | 'static';
 	let _originalClientDir: URL;
 
@@ -209,6 +211,13 @@ export default function createIntegration({
 						imagesBindingName:
 							needsImagesBinding || needsImagesBindingForDev ? imagesBindingName : false,
 						needsWorkerCache,
+						resolveUrlTransformations:
+							runtimeService === 'cloudflare' && (command === 'build' || command === 'dev')
+								? () =>
+										(urlTransformations ??= getUrlTransformations(_config, logger, {
+											dev: command === 'dev',
+										}))
+								: undefined,
 					}),
 					...(prerenderEnvironment === 'workerd' && {
 						prerenderWorker: {
