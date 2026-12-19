@@ -29,6 +29,7 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/blog/one/'), true);
 		assert.equal(urls.includes('http://example.com/fr/blog/one/'), true);
 		assert.equal(urls.includes('http://example.com/fr/blog/two/'), true);
+		assert.equal(urls.includes('http://example.com/fr/blog/reindex/'), true);
 	});
 
 	it('excludes fallback URLs derived from pages built by other routes', async () => {
@@ -36,6 +37,19 @@ describe('i18n fallback', () => {
 		assert.equal(urls.includes('http://example.com/fr/fr/'), false);
 		assert.equal(urls.includes('http://example.com/fr/blog/'), false);
 	});
+});
+
+it('preserves dynamic slugs ending in index in file-format fallback URLs', async () => {
+	const fixture = await loadFixture({
+		root: './fixtures/i18n-fallback/',
+		outDir: './dist/file/',
+		build: { format: 'file' },
+	});
+	await fixture.build();
+	const data = await readXML(fixture.readFile('/sitemap-0.xml'));
+	const urls = data.urlset.url.map((url: { loc: string[] }) => url.loc[0]);
+	assert.ok(urls.includes('http://example.com/fr/blog/reindex'));
+	assert.ok(!urls.includes('http://example.com/fr/blog/re'));
 });
 
 describe('i18n fallback with trailingSlash: always', () => {

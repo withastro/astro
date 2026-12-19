@@ -170,7 +170,7 @@ const createPlugin = (options?: SitemapOptions): AstroIntegration => {
 						// to match the source pattern (e.g. `/fr/` for `/[slug]`).
 						for (const file of assets.get(sourceRoute.pattern) ?? []) {
 							const pathname = decodeURI(
-								file.href.replace(dir.href, '').replace(/(?:\/?index\.html|\.html)$/, ''),
+								file.href.replace(dir.href, '').replace(/(?:(?:^|\/)index)?\.html$/, ''),
 							);
 							// `patternRegex` requires a trailing slash on non-root paths under `trailingSlash: 'always'`.
 							const trailing = pathname && config.trailingSlash === 'always' ? '/' : '';

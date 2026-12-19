@@ -1,6 +1,6 @@
 ---
 export function getStaticPaths() {
-	return [{ params: { slug: 'one' } }, { params: { slug: 'two' } }];
+	return [{ params: { slug: 'one' } }, { params: { slug: 'two' } }, { params: { slug: 'reindex' } }];
 }
 const { slug } = Astro.params;
 ---
