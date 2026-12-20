@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
 	createBuildInternals,
@@ -7,6 +8,7 @@ import {
 } from '../../../dist/core/build/internal.js';
 import { pluginCSS } from '../../../dist/core/build/plugins/plugin-css.js';
 import type { PageBuildData } from '../../../dist/core/build/types.js';
+import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../dist/vite-plugin-pages/const.js';
 import { createBasicSettings } from '../test-utils.ts';
 
 function makePageData(component: string, moduleSpecifier: string): PageBuildData {
@@ -317,5 +319,101 @@ describe('pluginCSS propagated asset deduplication', () => {
 		assert.equal(clientChunk.viteMetadata.importedCss.size, 0);
 		const hydratedStyles = [...(internals.propagatedStylesMap.get(hydratedPostId) ?? [])];
 		assert.equal(hydratedStyles.length, 1);
+	});
+});
+
+describe('pluginCSS inline stylesheets', () => {
+	it('does not inline the SSR copy of a stylesheet into a page the prerender build already rendered', async () => {
+		const settings = await createBasicSettings();
+		settings.config.build.inlineStylesheets = 'always';
+		const internals = createBuildInternals();
+
+		const indexPage = makePageData('src/pages/index.astro', '/src/pages/index.astro');
+		trackPageData(
+			internals,
+			indexPage.component,
+			indexPage,
+			indexPage.moduleSpecifier,
+			new URL(indexPage.component, settings.config.root),
+		);
+
+		const serverPage = makePageData('src/pages/server.astro', '/src/pages/server.astro');
+		serverPage.route = { prerender: false } as any;
+		trackPageData(
+			internals,
+			serverPage.component,
+			serverPage,
+			serverPage.moduleSpecifier,
+			new URL(serverPage.component, settings.config.root),
+		);
+
+		const cssId = '/src/styles/global.css';
+		// The SSR build renames its asset to the prerender build's file name, and the two builds
+		// can emit different CSS text (different `build.cssTarget` per environment).
+		const cssFile = '_astro/index.abc123.css';
+		const prerenderCss = ':root{color-scheme:light}body{margin:0}';
+		const ssrCss =
+			':root{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body{margin:0}';
+
+		const [, cssBuildPlugin, , inlineStylesheetsPlugin] = pluginCSS(
+			{ settings } as any,
+			internals,
+		) as any[];
+		inlineStylesheetsPlugin.configResolved({ build: { assetsInlineLimit: 4096 } });
+
+		// `pagesByViteID` is keyed by the absolute module id of the page.
+		const indexModuleId = fileURLToPath(new URL(indexPage.component, settings.config.root));
+		const serverModuleId = fileURLToPath(new URL(serverPage.component, settings.config.root));
+
+		const makeGraph = (pageId: string) =>
+			makeModuleGraph({
+				[cssId]: { importers: [pageId] },
+				[pageId]: {
+					importers: [`${VIRTUAL_PAGE_RESOLVED_MODULE_ID}?astro&type=page`],
+					importedIds: [cssId],
+				},
+			});
+		const makeBundle = (pageId: string, source: string) => ({
+			[`${pageId}.mjs`]: {
+				type: 'chunk',
+				fileName: `${pageId}.mjs`,
+				modules: { [cssId]: { renderedExports: [] }, [pageId]: { renderedExports: [] } },
+				viteMetadata: { importedCss: new Set([cssFile]), importedAssets: new Set() },
+			},
+			[cssFile]: { type: 'asset', fileName: cssFile, name: 'index.css', source },
+		});
+
+		const prerenderBundle: Record<string, any> = makeBundle(indexModuleId, prerenderCss);
+		await cssBuildPlugin.generateBundle.call(
+			{ environment: { name: 'prerender' }, ...makeGraph(indexModuleId) },
+			{},
+			prerenderBundle,
+		);
+		await inlineStylesheetsPlugin.generateBundle.call(
+			{ environment: { name: 'prerender' } },
+			{},
+			prerenderBundle,
+		);
+
+		const ssrBundle: Record<string, any> = makeBundle(serverModuleId, ssrCss);
+		await cssBuildPlugin.generateBundle.call(
+			{ environment: { name: 'ssr' }, ...makeGraph(serverModuleId) },
+			{},
+			ssrBundle,
+		);
+		await inlineStylesheetsPlugin.generateBundle.call(
+			{ environment: { name: 'ssr' } },
+			{},
+			ssrBundle,
+		);
+
+		assert.deepEqual(
+			indexPage.styles.map((s) => s.sheet),
+			[{ type: 'inline', content: prerenderCss }],
+		);
+		assert.deepEqual(
+			serverPage.styles.map((s) => s.sheet),
+			[{ type: 'inline', content: ssrCss }],
+		);
 	});
 });
