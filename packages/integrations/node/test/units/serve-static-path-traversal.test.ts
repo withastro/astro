@@ -30,6 +30,19 @@ describe('resolveStaticPath', () => {
 	it('returns false for a non-existent path', () => {
 		const result = resolveStaticPath(clientDir, '/nope');
 		assert.equal(result.isDirectory, false);
+		assert.equal(result.isFile, false);
+	});
+
+	it('detects an existing static file', () => {
+		const result = resolveStaticPath(clientDir, '/index.html');
+		assert.equal(result.isDirectory, false);
+		assert.equal(result.isFile, true);
+	});
+
+	it('allows SSR fallback for paths below a regular file', () => {
+		const result = resolveStaticPath(clientDir, '/index.html/more');
+		assert.equal(result.isDirectory, false);
+		assert.equal(result.isFile, false);
 	});
 
 	it('returns false for a sibling directory via ../', () => {
