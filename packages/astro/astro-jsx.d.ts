@@ -22,6 +22,7 @@ declare namespace astroHTML.JSX {
 	}
 
 	// Packaged Svelte components (`.svelte.d.ts`) take props second; matched structurally since astro can't import svelte types.
+	// Vue components typed by `@vue/content-mapper` are constructors without a props parameter; their props are the instance's `$props`.
 	type LibraryManagedAttributes<C, P> = C extends (props: any) => any
 		? P
 		: C extends (internals: infer I, props: infer Props) => any
@@ -36,7 +37,11 @@ declare namespace astroHTML.JSX {
 							? Props
 							: P
 						: P
-			: P;
+			: C extends abstract new (
+						...args: any
+					) => { $props: infer VueProps }
+				? VueProps & HTMLAttributes
+				: P;
 
 	// biome-ignore format: bug
 	type AstroComponentDirectives = import('./dist/types/public/elements.js').AstroComponentDirectives;
