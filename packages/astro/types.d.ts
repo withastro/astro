@@ -29,6 +29,17 @@ export type Polymorphic<P extends { as: HTMLTag }> = PolymorphicAttributes<
 	Omit<P, 'as'> & { as: NonNullable<P['as']> }
 >;
 
-export type ComponentProps<T extends (args: any) => any> = Simplify<Parameters<T>[0]>;
+/** A Vue component as typed by `@vue/content-mapper`: a constructor whose instance carries the props as `$props`. */
+type VueComponentConstructor = abstract new (...args: any) => { $props: any };
+
+export type ComponentProps<T extends ((args: any) => any) | VueComponentConstructor> = Simplify<
+	T extends (args: any) => any
+		? Parameters<T>[0]
+		: T extends abstract new (
+					...args: any
+				) => { $props: infer VueProps }
+			? VueProps & astroHTML.JSX.HTMLAttributes
+			: never
+>;
 
 export type SvgComponent = (props: astroHTML.JSX.SVGAttributes) => any;
