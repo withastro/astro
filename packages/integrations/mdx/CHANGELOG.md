@@ -1,5 +1,14 @@
 # @astrojs/mdx
 
+## 8.2.1
+
+### Patch Changes
+
+- [#19053](https://github.com/withastro/astro/pull/19053) [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad) Thanks [@danlapid](https://github.com/danlapid)! - Prepares Astro and MDX build plugins for persistent bundler scan caches and narrows `transform` hook filters so non-matching modules bypass unnecessary JS hooks in Rolldown.
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad), [`09ef7d1`](https://github.com/withastro/astro/commit/09ef7d1e0b45b957a37932c02ca1a7b1708ab1d3)]:
+  - @astrojs/internal-helpers@0.14.1
+  - @astrojs/markdown-satteri@0.5.1
+
 ## 8.2.0
 
 ### Minor Changes
