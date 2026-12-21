@@ -462,8 +462,18 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					: { type: 'external', src: stylesheet.fileName };
 
 				let sheetAddedToPage = false;
+				const environmentName = this.environment?.name;
 
 				internals.pagesByKeys.forEach((pageData) => {
+					// `pagesToCss` is shared across environments, and SSR deduplication can
+					// reuse the prerender asset filename; only attach stylesheets to pages
+					// rendered by this server environment (client attaches to all pages).
+					if (
+						environmentName !== ASTRO_VITE_ENVIRONMENT_NAMES.client &&
+						!isRenderedByServerEnvironment(pageData, environmentName)
+					) {
+						return;
+					}
 					const orderingInfo = pagesToCss[pageData.moduleSpecifier]?.[stylesheet.fileName];
 					if (orderingInfo !== undefined) {
 						// Check if this stylesheet was already added to this page.

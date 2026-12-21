@@ -84,3 +84,63 @@ describe('CSS deduplication between prerender and SSR environments', () => {
 		);
 	});
 });
+
+// https://github.com/withastro/astro/issues/19112
+describe('CSS inlining between prerender and SSR environments with inlineStylesheets: "always"', () => {
+	let fixture: Fixture;
+	let app: App;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-server-output-dedup/',
+			output: 'server',
+			adapter: testAdapter(),
+			build: {
+				inlineStylesheets: 'always',
+			},
+			vite: {
+				plugins: [
+					{
+						name: 'test-ssr-css-target',
+						configEnvironment(name) {
+							if (name === 'ssr') {
+								return { build: { cssTarget: 'es2024' } };
+							}
+							if (name === 'prerender') {
+								return { build: { cssTarget: 'esnext' } };
+							}
+						},
+					},
+				],
+			},
+		});
+		await fixture.build();
+		app = await fixture.loadTestAdapterApp();
+	});
+
+	it('does not inline a shared stylesheet twice on prerendered pages when SSR cssTarget differs', async () => {
+		const html = await fixture.readFile('/client/index.html');
+		const $ = cheerio.load(html);
+		const styles = $('style')
+			.toArray()
+			.map((el) => $(el).html() ?? '')
+			.join('\n');
+
+		assert.equal(
+			styles.match(/background-color/g)?.length ?? 0,
+			1,
+			`Expected shared stylesheet to be inlined once, got:\n${styles}`,
+		);
+		assert.ok(!styles.includes('--lightningcss-light'));
+
+		const response = await app.render(new Request('http://example.com/special'));
+		const specialHtml = await response.text();
+		const $special = cheerio.load(specialHtml);
+		const specialStyles = $special('style')
+			.toArray()
+			.map((el) => $special(el).html() ?? '')
+			.join('\n');
+
+		assert.ok(specialStyles.includes('special-marker'));
+	});
+});
