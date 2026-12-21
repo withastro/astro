@@ -29,7 +29,7 @@
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/prism": "workspace:^",
     "github-slugger": "^2.0.0",
-    "satteri": "^0.11.7"
+    "satteri": "^0.12.0"
   },
   "devDependencies": {
     "@types/estree": "^1.0.11",
