@@ -66,9 +66,9 @@ export async function getActionState<T>({ request }: { request: Request }): Prom
 	return JSON.parse(state) as T;
 }
 
-// `JSON.stringify(undefined)` returns `undefined`, which `FormData` would store as the string "undefined".
+// `JSON.stringify()` returns `undefined` for values like `undefined`, which `FormData` would store as the string "undefined".
 function serializeActionState(state: unknown): string {
-	return state === undefined ? '' : JSON.stringify(state);
+	return JSON.stringify(state) ?? '';
 }
 
 const formContentTypes = ['application/x-www-form-urlencoded', 'multipart/form-data'];
