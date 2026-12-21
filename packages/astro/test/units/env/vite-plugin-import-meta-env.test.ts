@@ -64,4 +64,42 @@ describe('astro:vite-plugin-env', () => {
 
 		assert.ok(result.code.includes(`SECRET:${JSON.stringify(value)}`), result.code);
 	});
+
+	it('only inlines private env vars referenced as whole identifiers when reading the import.meta.env object', async () => {
+		const plugin: any = importMetaEnv({
+			envLoader: {
+				getPrivateEnv: () => ({
+					CI: '"true"',
+					AUTH: '"au1"',
+					PORT: '"4321"',
+					_: '"/usr/bin/pnpm"',
+					SECRET: '"secret"',
+				}),
+			} as any,
+		});
+		plugin.config({}, { command: 'build' });
+		plugin.configResolved({
+			command: 'build',
+			build: { sourcemap: false },
+			plugins: [],
+			assetsInclude: () => false,
+		} as unknown as ResolvedConfig);
+
+		const id = path.join(fixture.path, 'src/pages/index.astro');
+		const result = await plugin.transform.handler.call(
+			{ environment: { name: 'ssr' } },
+			[
+				"const codes = ['INSUFFICIENT_STORAGE', 'UNAUTHORIZED', 'UNSUPPORTED_MEDIA_TYPE'];",
+				'const { SECRET } = import.meta.env;',
+				'export const isProd = import.meta.env?.PROD;',
+			].join('\n'),
+			id,
+		);
+
+		assert.ok(result.code.includes('SECRET:"secret"'), result.code);
+		assert.ok(!result.code.includes('"true"'), result.code);
+		assert.ok(!result.code.includes('"au1"'), result.code);
+		assert.ok(!result.code.includes('"4321"'), result.code);
+		assert.ok(!result.code.includes('/usr/bin/pnpm'), result.code);
+	});
 });

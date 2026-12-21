@@ -11,10 +11,19 @@ interface EnvPluginOptions {
 // Match `import.meta.env` directly without trailing property access
 const importMetaEnvOnlyRe = /\bimport\.meta\.env\b(?!\.)/;
 
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function getReferencedPrivateKeys(source: string, privateEnv: Record<string, any>): Set<string> {
 	const references = new Set<string>();
 	for (const key in privateEnv) {
-		if (source.includes(key)) {
+		// Match whole identifiers only, so short names like `CI` or `_` aren't picked up
+		// from unrelated identifiers such as `INSUFFICIENT_STORAGE`
+		if (
+			source.includes(key) &&
+			new RegExp(`(?<![\\w$])${escapeRegExp(key)}(?![\\w$])`).test(source)
+		) {
 			references.add(key);
 		}
 	}
