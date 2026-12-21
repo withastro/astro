@@ -330,6 +330,22 @@ describe('resolveRedirectTarget', () => {
 		);
 	});
 
+	it('substitutes every occurrence of a param', () => {
+		assert.equal(
+			resolveRedirectTarget(
+				{ slug: 'hello' },
+				'https://example.com/[slug]?ref=[slug]',
+				undefined,
+				'ignore',
+			),
+			'https://example.com/hello?ref=hello',
+		);
+		assert.equal(
+			resolveRedirectTarget({ slug: 'hello' }, '/[slug]/[slug]', undefined, 'ignore'),
+			'/hello/hello',
+		);
+	});
+
 	it('returns an external URL unchanged', () => {
 		assert.equal(
 			resolveRedirectTarget({}, 'https://example.com/page', undefined, 'ignore'),

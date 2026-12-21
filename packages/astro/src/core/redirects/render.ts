@@ -66,8 +66,8 @@ export function resolveRedirectTarget(
 		const paramValue = params[param]!;
 		// Pass a replacer so `$`-prefixed sequences in the param value are inserted literally (#18010)
 		target = target
-			.replace(`[${param}]`, () => paramValue)
-			.replace(`[...${param}]`, () => paramValue);
+			.replaceAll(`[${param}]`, () => paramValue)
+			.replaceAll(`[...${param}]`, () => paramValue);
 	}
 	return destination.slice(0, pathStart) + target;
 }

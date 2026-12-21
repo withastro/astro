@@ -246,6 +246,64 @@ describe('Astro', () => {
 
 		assert.equal(redirects.definitions[0].target, 'https://[team].example.org/:team');
 	});
+
+	it('Dynamic redirect without a destination route fills params into the whole path', () => {
+		const route = {
+			pattern: '/old/[slug]',
+			pathname: undefined,
+			segments: [
+				[{ content: 'old', dynamic: false, spread: false }],
+				[{ content: 'slug', dynamic: true, spread: false }],
+			],
+			type: 'redirect',
+			redirect: '/[slug]',
+			redirectRoute: undefined,
+			entrypoint: '/old/[slug]',
+			isPrerendered: false,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'server',
+			assets: new Map([['/old/[slug]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].target, '/:slug');
+	});
+
+	it('Dynamic redirect to an external URL substitutes every occurrence of a param', () => {
+		const route = {
+			pattern: '/ext/[slug]',
+			pathname: undefined,
+			segments: [
+				[{ content: 'ext', dynamic: false, spread: false }],
+				[{ content: 'slug', dynamic: true, spread: false }],
+			],
+			type: 'redirect',
+			redirect: 'https://example.org/[slug]?ref=[slug]',
+			redirectRoute: undefined,
+			entrypoint: '/ext/[slug]',
+			isPrerendered: false,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'server',
+			assets: new Map([['/ext/[slug]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].target, 'https://example.org/:slug?ref=:slug');
+	});
 });
 
 function createIntegrationRoute(pattern: string, pathname = pattern): IntegrationResolvedRoute {

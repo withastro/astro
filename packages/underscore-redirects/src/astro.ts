@@ -144,17 +144,20 @@ export function createRedirectsFromAstroRoutes({
 				const targetRoute = route.redirectRoute ?? route;
 				let target: string;
 				if (route.type === 'redirect' && !route.redirectRoute) {
-					// No `redirectRoute` means an external URL. Like Astro, only fill params after its host.
+					// No `redirectRoute`: an external URL, or a path with no route. Like Astro, never fill a host.
 					const destination =
 						typeof route.redirect === 'object' ? route.redirect.destination : route.redirect!;
-					const authorityStart = destination.indexOf('//') + 2;
-					const authorityLength = destination.slice(authorityStart).search(/[/?#]/);
-					const pathStart =
-						authorityLength === -1 ? destination.length : authorityStart + authorityLength;
+					let pathStart = 0;
+					if (/^(https?:)?\/\//.test(destination)) {
+						const authorityStart = destination.indexOf('//') + 2;
+						const authorityLength = destination.slice(authorityStart).search(/[/?#]/);
+						pathStart =
+							authorityLength === -1 ? destination.length : authorityStart + authorityLength;
+					}
 					target = destination.slice(pathStart);
 					for (const part of route.segments.flat()) {
 						if (part.dynamic) {
-							target = target.replace(`[${part.content}]`, () =>
+							target = target.replaceAll(`[${part.content}]`, () =>
 								part.spread ? ':splat' : `:${part.content}`,
 							);
 						}
