@@ -564,6 +564,17 @@ describe('validateEnvPrefixAgainstSchema', () => {
 		});
 	});
 
+	it('should throw when a secret matches the default PUBLIC_ prefix', () => {
+		assert.throws(() => {
+			validateEnvPrefixAgainstSchema(
+				makeConfig(
+					{ PUBLIC_SECRET: { context: 'server', access: 'secret', type: 'string' } },
+					undefined,
+				),
+			);
+		});
+	});
+
 	it('should not throw when envPrefix does not match any secret variable', () => {
 		assert.doesNotThrow(() => {
 			validateEnvPrefixAgainstSchema(
