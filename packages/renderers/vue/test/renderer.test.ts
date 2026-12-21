@@ -45,7 +45,10 @@ describe('@astrojs/vue-renderer: dev', () => {
 	it('server-renders islands that hydrate with the Vue client entrypoint', async () => {
 		const html = await mod.render();
 		assert.match(html, /<astro-island[^>]*><!--\[--><button>count: 3<\/button>/);
-		assert.match(html, /<astro-island[^>]*renderer-url="[^"]*vue\/dist\/client\.js"/);
+		assert.match(
+			html,
+			/<astro-island[^>]*renderer-url="\/node_modules\/\.vite\/deps\/@astrojs_vue-renderer_client__js\.js\?v=[^"]+"/,
+		);
 	});
 
 	it('sets up the app with the appEntrypoint', async () => {

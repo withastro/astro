@@ -21,7 +21,16 @@ export function resolveRoot(cwd?: string | URL): string {
 	if (cwd instanceof URL) {
 		cwd = fileURLToPath(cwd);
 	}
-	return cwd ? path.resolve(cwd) : process.cwd();
+	const root = cwd ? path.resolve(cwd) : process.cwd();
+	// Vite resolves module ids to on-disk paths, so the root has to use the on-disk casing and symlink targets too.
+	let realRoot: string;
+	try {
+		realRoot = fs.realpathSync.native(root);
+	} catch {
+		return root;
+	}
+	// Like Vite, keep mapped network drives on their drive letter instead of the UNC path.
+	return realRoot.startsWith('\\\\') && !root.startsWith('\\\\') ? root : realRoot;
 }
 
 // Config paths to search for.

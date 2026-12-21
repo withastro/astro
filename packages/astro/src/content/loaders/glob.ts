@@ -392,6 +392,9 @@ export function glob(globOptions: GlobOptions & { [secretLegacyFlag]?: boolean }
 			const matchesGlob = (entry: string) =>
 				!entry.startsWith('../') &&
 				picomatch.isMatch(entry, positivePatterns, {
+					// tinyglobby matches with `posix: true`, which makes `[!_]` a negated
+					// bracket expression rather than a literal `!` or `_` (#19115).
+					posix: true,
 					ignore: negationPatterns.length > 0 ? negationPatterns : undefined,
 				});
 

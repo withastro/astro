@@ -216,19 +216,26 @@ export class AstroCheck {
 				];
 			}
 		} else {
+			const astroTypesPath = this.ts.sys.resolvePath(
+				resolve(this.workspacePath, '.astro/types.d.ts'),
+			);
 			this.linter = kit.createTypeScriptInferredChecker(
 				languagePlugins,
 				services,
 				() => {
-					return globSync('**/*.astro', {
+					const fileNames = globSync('**/*.astro', {
 						cwd: this.workspacePath,
 						ignore: ['node_modules'],
 						absolute: true,
 						// Required to avoid tinyglobby running eternally
 						expandDirectories: false,
 					});
+					if (existsSync(astroTypesPath)) {
+						fileNames.push(astroTypesPath);
+					}
+					return fileNames;
 				},
-				undefined,
+				{ moduleResolution: this.ts.ModuleResolutionKind.Bundler },
 				({ project }) => {
 					const { languageServiceHost } = project.typescript!;
 					const astroInstall = getAstroInstall([this.workspacePath]);

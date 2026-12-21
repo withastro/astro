@@ -12,12 +12,10 @@ import type { AstroLogger } from '../core/logger/core.js';
 import type { AstroSettings } from '../types/astro.js';
 import type { ContentEntryType, RefreshContentOptions } from '../types/public/content.js';
 import {
-	ASSET_IMPORTS_FILE,
 	COLLECTIONS_MANIFEST_FILE,
 	COLLECTION_FILES_FILE,
 	COLLECTIONS_METADATA_FILE,
 	CONTENT_LAYER_TYPE,
-	MODULES_IMPORTS_FILE,
 	STORED_COLLECTIONS_FILE,
 } from './consts.js';
 import type { RenderedContent } from './data-store.js';
@@ -34,6 +32,7 @@ import {
 	type NormalizedStorageDescriptor,
 	writeStoredCollections,
 } from './storage-sync.js';
+import { getAssetImportsFile, getModulesImportsFile } from './paths.js';
 import {
 	type ContentObservable,
 	getEntryConfigByExtMap,
@@ -116,8 +115,8 @@ export class ContentLayer {
 			// of each file and the collections with a storage driver are written again after each
 			// store write. Syncs write them themselves.
 			const importsFiles = new Set(
-				[ASSET_IMPORTS_FILE, MODULES_IMPORTS_FILE].map((file) =>
-					fileURLToPath(new URL(file, settings.dotAstroDir)),
+				[getAssetImportsFile(settings, dev), getModulesImportsFile(settings, dev)].map((file) =>
+					fileURLToPath(file),
 				),
 			);
 			this.#unsubscribeStoreWrites = store.onFileWritten((path) => {
@@ -444,9 +443,9 @@ export class ContentLayer {
 		if (this.#writesStoredCollections) {
 			await this.#writeStoredCollections(contentConfig.config.collections);
 		}
-		const assetImportsFile = new URL(ASSET_IMPORTS_FILE, this.#settings.dotAstroDir);
+		const assetImportsFile = getAssetImportsFile(this.#settings, this.#dev);
 		await this.#store.writeAssetImports(assetImportsFile);
-		const modulesImportsFile = new URL(MODULES_IMPORTS_FILE, this.#settings.dotAstroDir);
+		const modulesImportsFile = getModulesImportsFile(this.#settings, this.#dev);
 		await this.#store.writeModuleImports(modulesImportsFile);
 		await this.#writeCollectionFiles();
 		await this.#store.waitUntilSaveComplete();
