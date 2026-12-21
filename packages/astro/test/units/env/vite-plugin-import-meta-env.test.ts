@@ -64,4 +64,34 @@ describe('astro:vite-plugin-env', () => {
 
 		assert.ok(result.code.includes(`SECRET:${JSON.stringify(value)}`), result.code);
 	});
+
+	/**
+	 * @see https://github.com/withastro/astro/issues/19140
+	 */
+	it('only inlines private env vars referenced as whole names when reading the import.meta.env object', async () => {
+		const plugin: any = importMetaEnv({
+			envLoader: {
+				getPrivateEnv: () => ({ AUTH: '"au1"', CI: '"true"', _: '"/bin/pnpm"', SECRET: '"s"' }),
+			} as any,
+		});
+		plugin.config({}, { command: 'build' });
+		plugin.configResolved({
+			command: 'build',
+			build: { sourcemap: false },
+			plugins: [],
+			assetsInclude: () => false,
+		} as unknown as ResolvedConfig);
+
+		const id = path.join(fixture.path, 'src/pages/index.astro');
+		const result = await plugin.transform.handler.call(
+			{ environment: { name: 'ssr' } },
+			"const { SECRET } = import.meta.env;\nconst codes = ['UNAUTHORIZED', 'INSUFFICIENT_STORAGE'];\n",
+			id,
+		);
+
+		assert.ok(result.code.includes('SECRET:"s"'), result.code);
+		assert.ok(!result.code.includes('AUTH:'), result.code);
+		assert.ok(!result.code.includes('CI:'), result.code);
+		assert.ok(!result.code.includes('_:'), result.code);
+	});
 });
