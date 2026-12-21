@@ -1,0 +1,16 @@
+---
+// A content entry that renders a component on the server and in a `client:only` island
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('posts', 'pill');
+const { Content } = await render(entry!);
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+	</head>
+	<body>
+		<Content />
+	</body>
+</html>
