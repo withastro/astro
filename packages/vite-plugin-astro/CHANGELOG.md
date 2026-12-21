@@ -1,5 +1,11 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.8
+
+### Patch Changes
+
+- [#19119](https://github.com/withastro/astro/pull/19119) [`a41bed2`](https://github.com/withastro/astro/commit/a41bed2d5dc202a17f3b8766083438bf0ee01e44) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `astro dev` serving stale content collection data on a page after a content entry is edited while that page is being rendered for the first time
+
 ## 0.1.7
 
 ### Patch Changes
