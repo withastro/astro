@@ -538,7 +538,9 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 /***** UTILITY FUNCTIONS *****/
 
 const cssModuleRE = /\.module\.\w+(?:$|\?)/;
-const urlRE = /(?:\?|&)url(?:&|$)/;
+// Vite builds a `?url` CSS import as a JS module that imports `<file>?transform-only`, which is
+// not side-effect CSS either: Vite leaves it out when it collects a chunk's CSS.
+const urlRE = /(?:\?|&)(?:url|transform-only)(?:&|$)/;
 
 /** Whether `id` is a stylesheet that only adds CSS to the page and exports nothing */
 function isSideEffectCSSRequest(id: string): boolean {

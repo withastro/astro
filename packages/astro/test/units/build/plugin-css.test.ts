@@ -319,3 +319,47 @@ describe('pluginCSS propagated asset deduplication', () => {
 		assert.equal(hydratedStyles.length, 1);
 	});
 });
+
+describe('pluginCSS client CSS planner', () => {
+	it('leaves the modules of a ?url CSS import out of the CSS chunks', async () => {
+		const settings = await createBasicSettings();
+		const internals = createBuildInternals();
+
+		const indexPage = makePageData('src/pages/index.astro', '/src/pages/index.astro');
+		trackPageData(
+			internals,
+			indexPage.component,
+			indexPage,
+			indexPage.moduleSpecifier,
+			new URL(indexPage.component, settings.config.root),
+		);
+
+		const scriptId = '/src/pages/index.astro?astro&type=script&index=0&lang.ts';
+		const sideEffectCssId = '/src/b.css';
+		// Vite builds `a.css?url` as a JS module that imports `a.css?transform-only`
+		const urlCssId = '/src/a.css?url';
+		const transformOnlyCssId = '/src/a.css?transform-only';
+		trackClientEntryCssOwners(internals, [scriptId], [indexPage], []);
+
+		const [clientCssPlannerPlugin] = pluginCSS({ settings } as any, internals) as any[];
+		const graph = makeModuleGraph({
+			[scriptId]: { importedIds: [sideEffectCssId, urlCssId] },
+			[sideEffectCssId]: { importers: [scriptId] },
+			[urlCssId]: { importers: [scriptId], importedIds: [transformOnlyCssId] },
+			[transformOnlyCssId]: { importers: [urlCssId] },
+		});
+		clientCssPlannerPlugin.buildEnd.call({
+			...graph,
+			getModuleIds: () => [scriptId, sideEffectCssId, urlCssId, transformOnlyCssId][Symbol.iterator](),
+		});
+		const output = clientCssPlannerPlugin.outputOptions.call(
+			{ environment: { config: { build: { cssCodeSplit: true } } } },
+			{},
+		);
+		const [cssGroup] = output.codeSplitting.groups;
+
+		assert.equal(cssGroup.test(sideEffectCssId), true);
+		assert.equal(cssGroup.test(urlCssId), false);
+		assert.equal(cssGroup.test(transformOnlyCssId), false);
+	});
+});
