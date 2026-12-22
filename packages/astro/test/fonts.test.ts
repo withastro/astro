@@ -5,7 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import { fontProviders } from 'astro/config';
 import * as cheerio from 'cheerio';
 import testAdapter from './test-adapter.ts';
-import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
+import { type App, type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 describe('astro fonts', () => {
 	let fixture: Fixture;
@@ -303,6 +303,7 @@ describe('astro fonts', () => {
 	});
 
 	describe('ssr', () => {
+		let app: App;
 		let fixtureFetch: (url: string) => Promise<string>;
 
 		before(async () => {
@@ -322,7 +323,7 @@ describe('astro fonts', () => {
 				cacheDir: './node_modules/.astro-test/fonts-ssr/',
 			});
 			await fixture.build();
-			const app = await fixture.loadTestAdapterApp();
+			app = await fixture.loadTestAdapterApp();
 			fixtureFetch = async (url) => {
 				const request = new Request(`http://example.com${url}`);
 				const response = await app.render(request);
@@ -371,14 +372,19 @@ describe('astro fonts', () => {
 			assert.equal(parsed['--font-test'][0].src[0].url.startsWith('/_astro/fonts/'), true);
 		});
 
-		it('Exposes buffer from experimental_getFontFileURL()', async () => {
-			const html = await fixtureFetch('/get-font-buffer');
-			const $ = cheerio.load(html);
-			const length = $('#length').html();
-			if (!length) {
-				assert.fail();
-			}
-			assert.equal(length === '0', false);
+		it('Exposes buffer from experimental_getFontFileURL()', async (t) => {
+			// Serve the built font through the test adapter instead of fetching from example.com.
+			const fetch = t.mock.method(globalThis, 'fetch', (url: string) =>
+				app.render(new Request(url)),
+			);
+			const $ = cheerio.load(await fixtureFetch('/get-font-buffer'));
+			const $data = cheerio.load(await fixtureFetch('/font-data'));
+			const path = JSON.parse($data('#data').text())['--font-test'][0].src[0].url;
+			assert.equal(fetch.mock.callCount(), 1);
+			assert.equal(fetch.mock.calls[0].arguments[0], `http://example.com${path}`);
+			const font = await fixture.readBuffer(`/client${path}`);
+			assert.ok(font.byteLength > 0);
+			assert.equal($('#length').text(), String(font.byteLength));
 		});
 	});
 });
