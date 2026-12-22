@@ -148,7 +148,7 @@ export function createRedirectsFromAstroRoutes({
 					const destination =
 						typeof route.redirect === 'object' ? route.redirect.destination : route.redirect!;
 					let pathStart = 0;
-					if (/^(https?:)?\/\//.test(destination)) {
+					if (/^(?:https?:)?\/\//.test(destination)) {
 						const authorityStart = destination.indexOf('//') + 2;
 						const authorityLength = destination.slice(authorityStart).search(/[/?#]/);
 						pathStart =
