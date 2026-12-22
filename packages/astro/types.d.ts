@@ -38,7 +38,7 @@ export type ComponentProps<T extends ((args: any) => any) | VueComponentConstruc
 		: T extends abstract new (
 					...args: any
 				) => { $props: infer VueProps }
-			? VueProps & astroHTML.JSX.HTMLAttributes
+			? astroHTML.JSX.VueComponentProps<VueProps>
 			: never
 >;
 

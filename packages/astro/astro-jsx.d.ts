@@ -21,6 +21,11 @@ declare namespace astroHTML.JSX {
 		children?: Children;
 	}
 
+	// Add fallthrough attributes separately for each variant of a prop union.
+	type VueComponentProps<Props> = Props extends unknown
+		? Props & Omit<HTMLAttributes, keyof Props>
+		: never;
+
 	// Packaged Svelte components (`.svelte.d.ts`) take props second; matched structurally since astro can't import svelte types.
 	// Vue components typed by `@vue/content-mapper` are constructors without a props parameter; their props are the instance's `$props`.
 	type LibraryManagedAttributes<C, P> = C extends (props: any) => any
@@ -40,7 +45,7 @@ declare namespace astroHTML.JSX {
 			: C extends abstract new (
 						...args: any
 					) => { $props: infer VueProps }
-				? VueProps & HTMLAttributes
+				? VueComponentProps<VueProps>
 				: P;
 
 	// biome-ignore format: bug

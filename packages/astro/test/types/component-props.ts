@@ -26,6 +26,29 @@ describe('Vue component props', () => {
 		expectTypeOf<{ name: number }>().not.toExtend<Props>();
 	});
 
+	it('prefers declared props over HTML attributes with the same name', () => {
+		type Row = new () => { $props: { readonly id: number; title?: string[] } };
+		type Attributes = ManagedAttributes<Row>;
+		type Props = ComponentProps<Row>;
+
+		expectTypeOf<Attributes['id']>().toEqualTypeOf<number>();
+		expectTypeOf<Props['id']>().toEqualTypeOf<number>();
+		expectTypeOf<{ id: number; title: string[]; lang: string }>().toExtend<Attributes>();
+		expectTypeOf<{ id: number; title: string[]; lang: string }>().toExtend<Props>();
+	});
+
+	it('adds HTML attributes to each variant of a Vue prop union', () => {
+		type Variant = new () => {
+			$props: { kind: 'note'; title: string[] } | { kind: 'row'; id: number };
+		};
+		type Row = { kind: 'row'; id: number; lang: string };
+		type Note = { kind: 'note'; title: string[] };
+
+		expectTypeOf<Row>().toExtend<ManagedAttributes<Variant>>();
+		expectTypeOf<Note>().toExtend<ComponentProps<Variant>>();
+		expectTypeOf<{ kind: 'row'; id: string }>().not.toExtend<ManagedAttributes<Variant>>();
+	});
+
 	it('keeps function components unchanged', () => {
 		const Component = (_props: { title: string }) => null;
 
