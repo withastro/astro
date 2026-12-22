@@ -92,12 +92,4 @@ function createVNode(
 	return vnode;
 }
 
-const JsxFragment = Fragment as unknown as () => AstroVNode;
-
-export {
-	AstroJSX,
-	JsxFragment as Fragment,
-	createVNode as jsx,
-	createVNode as jsxDEV,
-	createVNode as jsxs,
-};
+export { AstroJSX, Fragment, createVNode as jsx, createVNode as jsxDEV, createVNode as jsxs };

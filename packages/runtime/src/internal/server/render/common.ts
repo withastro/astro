@@ -1,3 +1,4 @@
+import type { AstroVNode } from '../../../jsx-runtime/index.js';
 import type { SSRResult } from '../../../types.js';
 import type { HTMLBytes, HTMLString } from '../escape.js';
 import { markHTMLString } from '../escape.js';
@@ -43,7 +44,7 @@ export interface RenderInstance {
 
 export type RenderFunction = (destination: RenderDestination) => Promise<void> | void;
 
-export const Fragment = Symbol.for('astro:fragment');
+export const Fragment = Symbol.for('astro:fragment') as unknown as () => AstroVNode;
 export const Renderer = Symbol.for('astro:renderer');
 
 export const encoder = new TextEncoder();
