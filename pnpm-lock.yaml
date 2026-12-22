@@ -452,7 +452,7 @@ importers:
         specifier: ^0.1.5
         version: link:../../packages/runtime
       '@astrojs/vite-plugin-astro':
-        specifier: ^0.1.7
+        specifier: ^0.1.8
         version: link:../../packages/vite-plugin-astro
       '@hono/node-server':
         specifier: ^2.1.11
