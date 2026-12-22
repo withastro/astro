@@ -450,7 +450,19 @@ export async function runHookServerSetup({
 }) {
 	let refreshContent: undefined | ((options: RefreshContentOptions) => Promise<void>);
 	refreshContent = async (options: RefreshContentOptions) => {
-		const contentConfig = globalContentConfigObserver.get();
+		let contentConfig = globalContentConfigObserver.get();
+		// The content config is reloaded when it changes. If it reloads with the same digest, no
+		// sync follows, so a refresh requested meanwhile must wait for the load instead of being dropped.
+		while (contentConfig.status === 'loading') {
+			contentConfig = await new Promise<ReturnType<typeof globalContentConfigObserver.get>>(
+				(resolve) => {
+					const unsubscribe = globalContentConfigObserver.subscribe((ctx) => {
+						unsubscribe();
+						resolve(ctx);
+					});
+				},
+			);
+		}
 		if (
 			contentConfig.status !== 'loaded' ||
 			!Object.values(contentConfig.config.collections).some(
