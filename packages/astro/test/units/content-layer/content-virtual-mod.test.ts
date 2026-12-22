@@ -11,6 +11,7 @@ import {
 import {
 	astroContentVirtualModPlugin,
 	attachDataStoreInvalidation,
+	stringifyLargeString,
 } from '../../../dist/content/vite-plugin-content-virtual-mod.js';
 import { createMinimalSettings, createTempDir } from './test-helpers.ts';
 
@@ -446,5 +447,32 @@ describe('attachDataStoreInvalidation', () => {
 			(msg) => msg.channel === 'ssr' && msg.type === 'astro:content-changed',
 		);
 		assert.equal(ssrChanged.length, 1, 'the SSR environment should also receive the signal');
+	});
+});
+
+describe('stringifyLargeString', () => {
+	it('matches JSON.stringify when input fits in one slice', () => {
+		const input = 'hello "world"\n\t\\अ';
+		assert.equal(stringifyLargeString(input, 100), JSON.stringify(input));
+	});
+
+	it('matches JSON.stringify across multiple slices with escapes and multi-byte text', () => {
+		const input = 'अ"line1"\\path\n\t\u0001😀'.repeat(12);
+		const serialized = stringifyLargeString(input, 7);
+		assert.equal(serialized, JSON.stringify(input));
+		assert.equal(JSON.parse(serialized), input);
+	});
+
+	it('does not split surrogate pairs across slice boundaries', () => {
+		const input = 'a😀b😀c';
+		const serialized = stringifyLargeString(input, 2);
+		assert.equal(serialized, JSON.stringify(input));
+		assert.equal(JSON.parse(serialized), input);
+	});
+
+	it('handles lone surrogates at slice boundaries', () => {
+		const input = `ab\ud800cd\udfffef`;
+		const serialized = stringifyLargeString(input, 3);
+		assert.equal(serialized, JSON.stringify(input));
 	});
 });

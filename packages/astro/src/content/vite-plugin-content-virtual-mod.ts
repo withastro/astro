@@ -409,7 +409,7 @@ export function astroContentVirtualModPlugin({
 					// compared to an equivalent JavaScript literal — not just in V8
 					// (1.7× as fast), but in all major JavaScript engines.
 					return {
-						code: `export default JSON.parse(${JSON.stringify(jsonData)})`,
+						code: `export default JSON.parse(${stringifyLargeString(jsonData)})`,
 						map: { mappings: '' },
 						meta: createContentDataIncrementalMetadata(),
 					};
@@ -556,4 +556,29 @@ export function generateCollectionStorageModule(
 			`{createDriver:createDriver${i},config:${JSON.stringify(config)},snapshot:${JSON.stringify(snapshot)},collections:${JSON.stringify(collections)}}`,
 	);
 	return `${imports.join('\n')}\nexport const contentOptionEnabled = ${contentOptionEnabled};\nexport default [${entries.join(',')}];`;
+}
+
+const STRINGIFY_SLICE_LENGTH = 2 ** 24;
+
+/**
+ * Serializes a string into a JSON string literal in bounded slices so V8's
+ * `JSON.stringify` fast path does not abort with "Zone Allocation failed" on
+ * very large multi-byte strings (~134M+ characters).
+ */
+export function stringifyLargeString(str: string, sliceLength = STRINGIFY_SLICE_LENGTH): string {
+	if (str.length <= sliceLength) {
+		return JSON.stringify(str);
+	}
+	let result = '"';
+	let start = 0;
+	while (start < str.length) {
+		let end = Math.min(start + sliceLength, str.length);
+		const lastCode = str.charCodeAt(end - 1);
+		if (end < str.length && end - 1 > start && lastCode >= 0xd800 && lastCode <= 0xdbff) {
+			end--;
+		}
+		result += JSON.stringify(str.slice(start, end)).slice(1, -1);
+		start = end;
+	}
+	return `${result}"`;
 }
