@@ -1,4 +1,5 @@
-/// <reference path="../../astro-jsx.d.ts" />
+import '../../astro-jsx.js';
+
 import { describe, it } from 'node:test';
 import { expectTypeOf } from 'expect-type';
 import type { ComponentProps } from '../../types.js';
@@ -15,7 +16,7 @@ describe('Vue component props', () => {
 		expectTypeOf<{ name: string }>().toExtend<Props>();
 		expectTypeOf<{ name: string; id: string; class: string }>().toExtend<Props>();
 		expectTypeOf<{ name: number }>().not.toExtend<Props>();
-		expectTypeOf<{}>().not.toExtend<Props>();
+		expectTypeOf({}).not.toExtend<Props>();
 	});
 
 	it('supports ComponentProps', () => {
