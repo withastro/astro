@@ -335,14 +335,15 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 				// imports, so the browser doesn't load them again under another URL
 				// (https://github.com/withastro/astro/issues/18677), and delete the files no page
 				// links. A deleted file left in `importedCss` would 404 when preloaded
-				// (https://github.com/withastro/astro/issues/18191).
+				// (https://github.com/withastro/astro/issues/18191). A file imported with `?url`
+				// stays, because client code links it.
 				for (const chunk of Object.values(bundle)) {
 					if (chunk.type !== 'chunk') continue;
 					const importedCss = (chunk.viteMetadata as ViteMetadata).importedCss;
 					for (const cssId of importedCss) {
 						if (cssForUnattributedEntries.has(cssId)) continue;
 						importedCss.delete(cssId);
-						if (!cssOnPages.has(cssId)) delete bundle[cssId];
+						if (!cssOnPages.has(cssId) && !isImportedByUrl(bundle, cssId)) delete bundle[cssId];
 					}
 				}
 				return;
@@ -504,24 +505,24 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 				}
 
 				const wasInlined = toBeInlined && sheetAddedToPage;
+				const importedByUrl = isImportedByUrl(bundle, id);
 				// Stylesheets referenced by a chunk (via importedAssets for ?url imports,
 				// or importedCss for normal CSS imports) are delivered by Vite's preload
 				// helper at runtime and must not be treated as orphaned.
-				const wasAddedToChunk = Object.values(bundle).some(
-					(chunk) =>
-						chunk.type === 'chunk' &&
-						(chunk.viteMetadata?.importedAssets?.has(id) ||
-							chunk.viteMetadata?.importedCss?.has(id)),
-				);
+				const wasAddedToChunk =
+					importedByUrl ||
+					Object.values(bundle).some(
+						(chunk) => chunk.type === 'chunk' && chunk.viteMetadata?.importedCss?.has(id),
+					);
 				const isOrphaned = !sheetAddedToPage && !wasAddedToChunk;
 
 				if (wasInlined || isOrphaned) {
 					// wasInlined : CSS is already added to all used pages
 					// isOrphaned : CSS is already used in a merged chunk
-					// we can delete it from the bundle
+					// we can delete it from the bundle, unless a `?url` import links the file,
 					// and make sure no chunks reference it via `importedCss` (for Vite preloading)
 					// to avoid duplicate CSS.
-					delete bundle[id];
+					if (!importedByUrl) delete bundle[id];
 					for (const chunk of Object.values(bundle)) {
 						if (chunk.type === 'chunk') {
 							chunk.viteMetadata?.importedCss?.delete(id);
@@ -580,6 +581,18 @@ function withCodeSplittingGroup(
 }
 
 /**
+ * Whether a chunk imports the CSS asset with `?url`. The chunk's code then contains the asset's
+ * file name, so the asset must be written to the output under that name.
+ */
+function isImportedByUrl(bundle: Rolldown.OutputBundle, fileName: string): boolean {
+	return Object.values(bundle).some(
+		(chunk) =>
+			chunk.type === 'chunk' &&
+			(chunk.viteMetadata as ViteMetadata | undefined)?.importedAssets?.has(fileName),
+	);
+}
+
+/**
  * Renames an emitted asset in the bundle and updates every chunk's Vite metadata
  * that references the old filename. Used to give an SSR CSS asset the filename of
  * the equivalent prerender CSS asset so the two builds don't emit duplicate files.
@@ -592,6 +605,8 @@ function renameBundleAsset(
 	const asset = bundle[fromFileName];
 	// Never clobber an asset that already exists under the target name in this bundle.
 	if (!asset || asset.type !== 'asset' || bundle[toFileName]) return;
+	// The code of a `?url` import contains the old filename.
+	if (isImportedByUrl(bundle, fromFileName)) return;
 
 	// Mutate `fileName` in place instead of re-keying the bundle object: the bundle
 	// is a Rolldown proxy that ignores direct key assignment, and the writer emits
@@ -603,9 +618,6 @@ function renameBundleAsset(
 		const meta = chunk.viteMetadata as ViteMetadata | undefined;
 		if (meta?.importedCss?.delete(fromFileName)) {
 			meta.importedCss.add(toFileName);
-		}
-		if (meta?.importedAssets?.delete(fromFileName)) {
-			meta.importedAssets.add(toFileName);
 		}
 	}
 }

@@ -4532,6 +4532,12 @@ importers:
         specifier: workspace:*
         version: link:../../..
 
+  packages/astro/test/fixtures/url-import-suffix-shared:
+    dependencies:
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
   packages/astro/test/fixtures/view-transitions:
     dependencies:
       '@astrojs/react':
