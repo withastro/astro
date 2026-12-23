@@ -140,7 +140,7 @@ Apply security review when changed code accepts less-trusted input, emits execut
 
 Before reviewing a security-sensitive change, use read-only documentation search or fetch tools rather than model memory. Consult MDN's [XSS guidance](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS) for rendering or DOM-insertion changes and its [CSRF guidance](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF) for state-changing request paths. Use the applicable Astro [security configuration](https://docs.astro.build/en/reference/configuration-reference/#security), [Actions](https://docs.astro.build/en/guides/actions/#security-when-using-actions), or [server-island](https://docs.astro.build/en/guides/server-islands/#reusing-the-encryption-key) guidance for the public contract, and the checked-out source for the implementation under review.
 
-Use the owning implementation and tests as starting points: [`runtime/server/`](../../../packages/astro/src/runtime/server/) for rendering and escaping, [`core/app/`](../../../packages/astro/src/core/app/), [`core/csp/`](../../../packages/astro/src/core/csp/), and [`actions/`](../../../packages/astro/src/actions/) for request security, and [`core/encryption.ts`](../../../packages/astro/src/core/encryption.ts) plus [`core/server-islands/`](../../../packages/astro/src/core/server-islands/) for server-island data protection.
+Use the owning implementation and tests as starting points: [`runtime/server/`](../../../packages/astro/src/runtime/server/) for rendering and escaping, [`core/app/`](../../../packages/astro/src/core/app/), [`core/csp/`](../../../packages/astro/src/core/csp/), and [`actions/`](../../../packages/astro/src/actions/) for request security, and [`runtime/src/internal/core/encryption.ts`](../../../packages/runtime/src/internal/core/encryption.ts) plus [`core/server-islands/`](../../../packages/astro/src/core/server-islands/) for server-island data protection.
 
 For generated output, trace whether less-trusted or server-only values cross into client bundles or interpreted output, then apply the owning subsystem's validation, escaping, and serialization contract.
 
@@ -167,16 +167,16 @@ Check both direct and transitive dependencies introduced by the change:
 
 Follow newly introduced import chains far enough to establish the execution boundary. The absence of a direct `node:*` import does not establish portability.
 
-#### State Ownership and Pipeline Parity
+#### State Ownership and Environment Parity
 
 Astro separates request state from state shared by the application or build:
 
-- `RenderContext` and `FetchState` contain per-request data such as the request, URL, route, params, cookies, locals, and response state.
-- `Environment` and `Pipeline` are created outside an individual request and may be reused across requests. Do not place request-specific mutable data on them.
+- `FetchState` contains per-request data such as the request, URL, route, params, cookies, locals, and response state.
+- `RenderEnvironment` records (registered per `SSRManifest` via `setEnvironment`) and manifest-keyed module `WeakMap`s live outside an individual request and may be reused across requests. Do not place request-specific mutable data on them.
 
-When pipeline behavior changes, trace each applicable execution path. Do not assume behavior exercised by one path automatically reaches the others.
+When rendering or request-handling behavior changes, trace each applicable execution path. Do not assume behavior exercised by one path automatically reaches the others.
 
-Use [`core/render/README.md`](../../../packages/astro/src/core/render/README.md) and [`astro-developer/architecture.md`](../astro-developer/architecture.md) to establish these boundaries.
+Use [`core/README.md`](../../../packages/astro/src/core/README.md) and [`astro-developer/architecture.md`](../astro-developer/architecture.md) to establish these boundaries.
 
 Use [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the `noNodejsModules` overrides in [`biome.jsonc`](../../../biome.jsonc), and [`astro-developer/constraints.md`](../astro-developer/constraints.md) as the authoritative portability rules.
 
@@ -215,8 +215,7 @@ Follow the "Public vs. internal API" section in [`CONTRIBUTING.md`](../../../CON
 
 When package dependencies change:
 
-- Dependencies on local workspace packages in packages, test fixtures, and examples should use `workspace:*`.
-- External dependencies should use `catalog:` when the root catalog already owns the version.
+- Dependencies on local workspace packages should use the workspace protocol (`workspace:*` or `workspace:^`) in packages and test fixtures; examples use publishable semver ranges (`^<version>`) without `workspace:` (`saveWorkspaceProtocol: false` in `pnpm-workspace.yaml`, maintained by `scripts/deps/update-example-versions.js`).
 - Runtime dependencies must be declared in the package that imports them and must be compatible with that package's execution environments.
 - A package's TypeScript build references should mirror its workspace dependencies.
 - A new package needs the standard build/test solution files and a reference from the root `tsconfig.json`.

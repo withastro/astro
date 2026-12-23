@@ -68,10 +68,10 @@ import crypto from 'node:crypto';
 
 ```typescript
 // AVOID in core/ unless in Vite plugin
-import fs from 'node:fs';
+import path from 'node:path';
 
 // PREFER cross-platform utilities
-import { fileURLToPath } from '@astrojs/internal-helpers/path';
+import { joinPaths, slash } from '@astrojs/internal-helpers/path';
 ```
 
 ### Special Case: Vite Plugins
@@ -154,12 +154,12 @@ Use `@astrojs/internal-helpers` instead of Node.js APIs:
 
 ```typescript
 // BAD: Direct Node.js API
-import { resolve } from 'node:path';
-const fullPath = resolve('./config.json');
+import { join } from 'node:path';
+const routePath = join(base, slug);
 
 // GOOD: Cross-platform utility
-import { fileURLToPath } from '@astrojs/internal-helpers/path';
-const fullPath = fileURLToPath(new URL('./config.json', import.meta.url));
+import { joinPaths } from '@astrojs/internal-helpers/path';
+const routePath = joinPaths(base, slug);
 ```
 
 #### Pattern 2: Vite Plugin for File Operations
@@ -265,7 +265,7 @@ Most commonly in type imports.
 import type { AstroConfig } from '../config/index.js';
 
 // GOOD: Import type from types/
-import type { AstroConfig } from '../types/public.js';
+import type { AstroConfig } from '../types/public/config.js';
 ```
 
 ### Prevention
@@ -323,7 +323,7 @@ import { manifest } from 'virtual:astro:manifest';
 
 ### Workspace Dependencies
 
-Test fixtures and examples MUST use workspace dependencies:
+Test fixtures MUST use `workspace:*` for local workspace packages:
 
 ```json
 // GOOD: fixture package.json
@@ -336,7 +336,7 @@ Test fixtures and examples MUST use workspace dependencies:
 ```
 
 ```json
-// BAD: specific versions
+// BAD: specific versions in a test fixture
 {
   "dependencies": {
     "astro": "^4.0.0",
@@ -345,27 +345,27 @@ Test fixtures and examples MUST use workspace dependencies:
 }
 ```
 
+**Exception — `examples/`:** Example projects must NOT use `workspace:`. `pnpm-workspace.yaml` sets `saveWorkspaceProtocol: false` so examples keep publishable semver ranges (e.g. `"astro": "^7.5.3"`), while `preferWorkspacePackages: true` and `linkWorkspacePackages: true` still link them to local workspace packages during development. `scripts/deps/update-example-versions.js` updates example versions on release.
+
 ### Why
 
 - Links to local packages during development
 - Automatically uses latest local code
 - Prevents version mismatches
 
-### Catalog Dependencies
+### External Dependencies
 
-For external packages, use catalog when available:
+For external packages in fixtures and workspace packages, specify explicit semver ranges matching existing packages/fixtures in the monorepo (this repository does not configure a pnpm catalog):
 
 ```json
 {
   "dependencies": {
     "astro": "workspace:*",
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
 ```
-
-**Catalog location**: Root `package.json`
 
 ## Changeset Requirements
 
@@ -383,17 +383,15 @@ For external packages, use catalog when available:
 - Documentation only changes
 - Internal refactors with no API changes
 
-### Prerelease Mode
+### Base Branch
 
-**Current state**: Repository in prerelease mode (check `.changeset/config.json`)
+Check `.changeset/config.json` for the active changeset base branch (currently `origin/main`):
 
 ```json
 {
-  "baseBranch": "origin/next"
+  "baseBranch": "origin/main"
 }
 ```
-
-**Implication**: Changes go to `next` release, not `latest`
 
 ### Creating Changeset
 
