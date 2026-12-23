@@ -44,7 +44,7 @@ export interface RenderInstance {
 
 export type RenderFunction = (destination: RenderDestination) => Promise<void> | void;
 
-export const Fragment = Symbol.for('astro:fragment') as unknown as () => AstroVNode;
+export const Fragment = Symbol.for('astro:fragment') as unknown as (props: any) => AstroVNode;
 export const Renderer = Symbol.for('astro:renderer');
 
 export const encoder = new TextEncoder();
