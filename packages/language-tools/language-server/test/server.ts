@@ -54,6 +54,8 @@ export async function getLanguageServer(): Promise<LanguageServer> {
 				workspace: {
 					// Needed for tests that use didChangeWatchedFiles
 					didChangeWatchedFiles: {},
+					// With this capability, the server caches settings until `workspace/didChangeConfiguration`, as it does with VS Code
+					didChangeConfiguration: {},
 					configuration: true,
 				},
 			},

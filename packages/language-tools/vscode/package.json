@@ -131,6 +131,22 @@
           "title": "Language Server: Runtime",
           "description": "Path to the node executable used to execute the language server. You won't need this in most cases"
         },
+        "astro.language-server.exclude-style-languages": {
+          "scope": "window",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "css",
+              "scss",
+              "less"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "title": "Language Server: Exclude Style Languages",
+          "markdownDescription": "Style languages that the built-in CSS service does not serve in Astro files. Use this setting when another language server serves these style blocks. The server gives `scss` to `<style lang=\"scss\">` blocks and `less` to `<style lang=\"less\">` blocks. It gives `css` to `style` attributes and to all other style blocks, for example `lang=\"sass\"`, `lang=\"postcss\"` or no `lang`. For an excluded language, the built-in CSS service gives no completion, hover, navigation, rename, links, colors, folding or symbols in those blocks. Emmet, formatting with Prettier and other features that do not come from the CSS service continue to work."
+        },
         "astro.trace.server": {
           "scope": "window",
           "type": "string",
