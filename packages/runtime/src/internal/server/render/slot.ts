@@ -116,9 +116,11 @@ export async function renderSlotToString(
 			} else if (chunk instanceof Response) return;
 			else if (typeof chunk === 'object' && 'type' in chunk && typeof chunk.type === 'string') {
 				// Scripts are position-sensitive, so keep them inline in the content
-				// stream at their original location. Other instructions (head,
-				// hydration, etc.) are position-independent and bubble up separately.
-				if (isScriptInstruction(chunk)) {
+				// stream at their original location. Template boundaries stay in
+				// order with them, so a script inside `<template>` is still stringified
+				// inside it. Other instructions (head, hydration, etc.) are
+				// position-independent and bubble up separately.
+				if (isScriptInstruction(chunk) || isTemplateBoundary(chunk)) {
 					chunks.push(chunk);
 				} else {
 					if (instructions === null) {
@@ -162,9 +164,11 @@ export async function renderSlots(
 					// Framework/`.html` components inline slot content as an opaque
 					// string, so the inline scripts kept in `chunks` would be lost.
 					// Surface them here so they still render (deduplicated at output).
+					// Template boundaries are skipped: these scripts render before the
+					// component, outside of any `<template>` in its slot content.
 					if (output.chunks) {
 						for (const part of output.chunks as SlotStringChunk[]) {
-							if (typeof part !== 'string') {
+							if (typeof part !== 'string' && !isTemplateBoundary(part)) {
 								if (slotInstructions === null) {
 									slotInstructions = [];
 								}
@@ -178,6 +182,10 @@ export async function renderSlots(
 		);
 	}
 	return { slotInstructions, children };
+}
+
+function isTemplateBoundary(chunk: RenderInstruction): boolean {
+	return chunk.type === 'template-enter' || chunk.type === 'template-exit';
 }
 
 export function createSlotValueFromString(content: string): ComponentSlotValue {
