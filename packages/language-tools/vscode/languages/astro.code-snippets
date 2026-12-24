@@ -46,5 +46,56 @@
     "body": ["---", "$1", "---", "", "$0"],
     "description": "Component",
     "include": "*.astro"
-  }
+  },
+  "Astro API Endpoint (With Import)": {
+    "prefix": ["endpoint-import", "api-import"],
+    "scope": "typescript",
+    "body": [
+      "import type { APIRoute } from 'astro';",
+      "",
+      "export const ${1|GET,POST,PUT,PATCH,DELETE,HEAD,ALL|} = (async ({ params, request }) => {",
+      "\t$0",
+      "\treturn new Response(JSON.stringify({ message: '${2:Success}' }), {",
+      "\t\tstatus: ${3:200},",
+      "\t\theaders: {",
+      "\t\t\t'Content-Type': 'application/json'",
+      "\t\t}",
+      "\t});",
+      "}) satisfies APIRoute;"
+    ],
+    "description": "Create an Astro API route handler with the import"
+  },
+  "Astro API Endpoint": {
+    "prefix": ["endpoint", "api"],
+    "scope": "typescript",
+    "body": [
+      "export const ${1|GET,POST,PUT,PATCH,DELETE,HEAD,ALL|} = (async ({ params, request }) => {",
+      "\t$0",
+      "\treturn new Response(JSON.stringify({ message: '${2:Success}' }), {",
+      "\t\tstatus: ${3:200},",
+      "\t\theaders: {",
+      "\t\t\t'Content-Type': 'application/json'",
+      "\t\t}",
+      "\t});",
+      "}) satisfies APIRoute;"
+    ],
+    "description": "Create an Astro API route handler"
+  },
+  "Astro API Endpoint (JS)": {
+    "prefix": ["endpoint", "api"],
+    "scope": "javascript",
+    "body": [
+      "/** @satisfies {import('astro').APIRoute} */",
+      "export const ${1|GET,POST,PUT,PATCH,DELETE,HEAD,ALL|} = async ({ params, request }) => {",
+      "\t$0",
+      "\treturn new Response(JSON.stringify({ message: '${2:Success}' }), {",
+      "\t\tstatus: ${3:200},",
+      "\t\theaders: {",
+      "\t\t\t'Content-Type': 'application/json'",
+      "\t\t}",
+      "\t});",
+      "};"
+    ],
+    "description": "Create an Astro API route handler"
+  },
 }
