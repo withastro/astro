@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as clack from '@clack/prompts';
 import { assertValidPackageName } from '@astrojs/internal-helpers/cli';
-import { diffWords } from 'diff';
+import { DELETE, file as diffFile, INSERT } from '@lukeed/diff';
 import { type ASTNode, builders, generateCode, loadFile, type ProxifiedModule } from 'magicast';
 import { getDefaultExportOptions } from 'magicast/helpers';
 import { detect, resolveCommand } from 'package-manager-detector';
@@ -1115,30 +1115,27 @@ async function askToContinue({
 	return response === true;
 }
 
-function getDiffContent(input: string, output: string): string | null {
-	let changes = [];
-	for (const change of diffWords(input, output)) {
-		let lines = change.value.trim().split('\n').slice(0, change.count);
-		if (lines.length === 0) continue;
-		if (change.added) {
-			if (!change.value.trim()) continue;
-			changes.push(change.value);
+export function getDiffContent(
+	input: string,
+	output: string,
+	highlight: (text: string) => string = green,
+): string | null {
+	let changed = false;
+	let diffed = '';
+	for (const [op, text] of diffFile(input, output)) {
+		if (op === DELETE) continue;
+		if (op === INSERT && text.trim()) {
+			changed = true;
+			diffed += text
+				.split('\n')
+				.map((ln) => (ln ? highlight(ln) : ''))
+				.join('\n');
+		} else {
+			diffed += text;
 		}
 	}
-	if (changes.length === 0) {
-		return null;
-	}
 
-	let diffed = output;
-	for (let newContent of changes) {
-		const coloredOutput = newContent
-			.split('\n')
-			.map((ln) => (ln ? green(ln) : ''))
-			.join('\n');
-		diffed = diffed.replace(newContent, coloredOutput);
-	}
-
-	return diffed;
+	return changed ? diffed : null;
 }
 
 async function setupIntegrationConfig(opts: {

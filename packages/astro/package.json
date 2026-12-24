@@ -140,7 +140,7 @@
     "ci-info": "^4.5.0",
     "cookie": "^2.0.2",
     "devalue": "^6.0.4",
-    "diff": "^9.0.0",
+    "@lukeed/diff": "^1.0.0",
     "dset": "^3.1.4",
     "es-module-lexer": "^3.0.5",
     "flattie": "^1.1.1",
