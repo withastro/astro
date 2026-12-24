@@ -1337,7 +1337,7 @@ export const UnhandledRejection = {
  * For more information on internationalization support in Astro, see our [Internationalization guide](https://docs.astro.build/en/guides/internationalization/).
  * @see
  * - [Internationalization](https://docs.astro.build/en/guides/internationalization/)
- * - [`i18n` Configuration Reference](https://docs.astro.build/en/reference/configuration-reference/#i18n)
+ * - [`i18n` Configuration Reference](https://docs.astro.build/en/reference/configuration-reference/#internationalization-options)
  */
 export const i18nNotEnabled = {
 	name: 'i18nNotEnabled',
