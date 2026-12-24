@@ -13,9 +13,20 @@
 <nav role="banner">Nav</nav>
 <button role="link">Button</button>
 <input type="text" role="combobox" />
+<input list="missing-cities" role="combobox" />
 
 <!-- testing conditional implicit roles -->
 <a role="link"><span>Placeholder Link</span></a>
 <img alt="" role="img" />
 <article><aside role="complementary"><span>Nested aside without name</span></aside></article>
 <section role="region"><span>Section without name</span></section>
+<section title="News" role="generic">News</section>
+<section aria-label=" " role="region">Unnamed</section>
+<section aria-labelledby="" role="region">Also unnamed</section>
+<section aria-labelledby="missing" role="region">Missing label</section>
+<span id="news-heading">Latest news</span>
+<section aria-labelledby="missing news-heading" role="generic">News</section>
+<span id="image-label"><img src="/the-future.jpg" alt="Forecast" width="32" height="32" /></span>
+<section aria-labelledby="image-label" role="generic">Forecast</section>
+<input id="news-button" type="button" value="News" />
+<section aria-labelledby="news-button" role="generic">News</section>

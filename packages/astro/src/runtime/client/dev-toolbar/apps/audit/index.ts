@@ -1,10 +1,15 @@
 import type { ResolvedDevToolbarApp } from '../../../../../types/public/toolbar.js';
 import { settings } from '../../settings.js';
 import type { DevToolbarHighlight } from '../../ui-library/highlight.js';
-import { positionHighlight } from '../utils/highlight.js';
+import { getHighlightRect, positionHighlight } from '../utils/highlight.js';
 import { closeOnOutsideClick } from '../utils/window.js';
 import { processAnnotations } from './annotations.js';
-import { type AuditRule, rulesCategories } from './rules/index.js';
+import {
+	type AuditRule,
+	type ResolvedAuditRule,
+	resolveAuditRule,
+	rulesCategories,
+} from './rules/index.js';
 import { DevToolbarAuditListItem } from './ui/audit-list-item.js';
 import { DevToolbarAuditListWindow } from './ui/audit-list-window.js';
 import { createAuditUI } from './ui/audit-ui.js';
@@ -14,8 +19,7 @@ const icon =
 
 export type Audit = {
 	auditedElement: HTMLElement;
-	rule: AuditRule;
-	highlight: DevToolbarHighlight | null;
+	rule: ResolvedAuditRule;
 	card: HTMLElement | null;
 };
 
@@ -32,15 +36,15 @@ export default {
 	icon: icon,
 	async init(canvas, eventTarget) {
 		let audits: Audit[] = [];
+		const highlights = new Map<HTMLElement, DevToolbarHighlight>();
 		let auditWindow = document.createElement(
 			'astro-dev-toolbar-audit-window',
 		) as DevToolbarAuditListWindow;
 		let hasCreatedUI = false;
+		let lintVersion = 0;
 		auditWindow.popover = '';
 
 		canvas.appendChild(auditWindow);
-
-		await run();
 
 		let mutationDebounce: ReturnType<typeof setTimeout>;
 		const observer = new MutationObserver(() => {
@@ -56,21 +60,10 @@ export default {
 				// to interfere with any other work the browser is doing post-mutation. For instance, the page or the user might
 				// be interacting with the newly added elements, or the browser might be doing some work (layout, paint, etc.)
 				if ('requestIdleCallback' in window) {
-					window.requestIdleCallback(
-						async () => {
-							run().then(() => {
-								if (showState) createAuditsUI();
-							});
-						},
-						{ timeout: 300 },
-					);
+					window.requestIdleCallback(run, { timeout: 300 });
 				} else {
 					// Fallback for old versions of Safari, we'll assume that things are less likely to be busy after 150ms.
-					setTimeout(async () => {
-						run().then(() => {
-							if (showState) createAuditsUI();
-						});
-					}, 150);
+					setTimeout(run, 150);
 				}
 			}, 250);
 		});
@@ -81,6 +74,7 @@ export default {
 			observer.disconnect();
 		});
 		document.addEventListener('astro:after-swap', async () => {
+			setupObserver(false);
 			run();
 		});
 		document.addEventListener('astro:page-load', async () => {
@@ -114,14 +108,19 @@ export default {
 			return false;
 		});
 
-		async function createAuditsUI() {
+		function createAuditsUI() {
 			if (hasCreatedUI) return;
 
 			const fragment = document.createDocumentFragment();
+			const byElement = new Map<HTMLElement, Audit[]>();
 			for (const audit of audits) {
-				const { card, highlight } = createAuditUI(audit, audits);
-				audit.card = card;
-				audit.highlight = highlight;
+				const group = byElement.get(audit.auditedElement);
+				if (group) group.push(audit);
+				else byElement.set(audit.auditedElement, [audit]);
+			}
+			for (const [element, group] of byElement) {
+				const highlight = createAuditUI(element, group, audits);
+				highlights.set(element, highlight);
 				fragment.appendChild(highlight);
 			}
 
@@ -137,16 +136,8 @@ export default {
 		}
 
 		async function lint() {
-			// Clear the previous audits
-			if (audits.length > 0) {
-				audits.forEach((audit) => {
-					audit.highlight?.remove();
-					audit.card?.remove();
-				});
-				audits = [];
-				hasCreatedUI = false;
-			}
-
+			const version = ++lintVersion;
+			const findings: Audit[] = [];
 			const selectorCache = new Map<string, NodeListOf<Element>>();
 			for (const ruleCategory of rulesCategories) {
 				for (const rule of ruleCategory.rules) {
@@ -167,14 +158,17 @@ export default {
 						}
 					}
 					for (const element of matches) {
-						// Don't audit elements that already have an audit on them
-						// TODO: This is a naive implementation, it'd be good to show all the audits for an element at the same time.
-						if (audits.some((audit) => audit.auditedElement === element)) continue;
-
-						await createAuditProblem(rule, element);
+						await createAuditProblem(rule, element, findings);
 					}
 				}
 			}
+
+			if (version !== lintVersion) return;
+			for (const highlight of highlights.values()) highlight.remove();
+			highlights.clear();
+			audits = findings;
+			hasCreatedUI = false;
+			if (showState) createAuditsUI();
 
 			eventTarget.dispatchEvent(
 				new CustomEvent('toggle-notification', {
@@ -185,12 +179,19 @@ export default {
 			);
 		}
 
-		async function createAuditProblem(rule: AuditRule, originalElement: Element) {
+		async function createAuditProblem(
+			rule: AuditRule,
+			originalElement: Element,
+			findings: Audit[],
+		) {
 			const computedStyle = window.getComputedStyle(originalElement);
 			const targetedElement = (originalElement.children[0] as HTMLElement) || originalElement;
 
 			// If the element is hidden, don't do anything
-			if (targetedElement.offsetParent === null || computedStyle.display === 'none') {
+			if (computedStyle.display === 'contents') {
+				const { width, height } = getHighlightRect(originalElement);
+				if (!width || !height) return;
+			} else if (targetedElement.offsetParent === null || computedStyle.display === 'none') {
 				return;
 			}
 
@@ -203,18 +204,16 @@ export default {
 				});
 			}
 
-			audits.push({
+			findings.push({
 				auditedElement: originalElement as HTMLElement,
-				rule: rule,
+				rule: resolveAuditRule(rule, originalElement),
 				card: null,
-				highlight: null,
 			});
 		}
 
 		function refreshLintPositions() {
-			audits.forEach(({ highlight, auditedElement }) => {
-				const rect = auditedElement.getBoundingClientRect();
-				if (highlight) positionHighlight(highlight, rect);
+			highlights.forEach((highlight, element) => {
+				positionHighlight(highlight, element);
 			});
 		}
 
@@ -222,9 +221,12 @@ export default {
 			window.addEventListener(event, refreshLintPositions);
 		});
 
-		function setupObserver() {
+		await run();
+
+		function setupObserver(childList = true) {
 			observer.observe(document.body, {
-				childList: true,
+				attributeFilter: ['client-render-time', 'server-render-time'],
+				childList,
 				subtree: true,
 			});
 		}

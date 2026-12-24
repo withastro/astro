@@ -4,12 +4,7 @@ import type {
 	ResolvedDevToolbarApp,
 } from '../../../../types/public/toolbar.js';
 import type { DevToolbarHighlight } from '../ui-library/highlight.js';
-import {
-	attachTooltipToHighlight,
-	createHighlight,
-	getElementsPositionInDocument,
-	positionHighlight,
-} from './utils/highlight.js';
+import { attachTooltipToHighlight, createHighlight, positionHighlight } from './utils/highlight.js';
 import {
 	closeOnOutsideClick,
 	createWindowElement,
@@ -24,22 +19,54 @@ export default {
 	name: 'Inspect',
 	icon: icon,
 	init(canvas, eventTarget) {
-		let islandsOverlays: { highlightElement: DevToolbarHighlight; island: HTMLElement }[] = [];
+		const islandsOverlays = new Map<
+			HTMLElement,
+			{ highlight: DevToolbarHighlight; target: Element }
+		>();
+		const rootObserver = new MutationObserver((records) => {
+			const islands = new Set<HTMLElement>();
+			for (const { target, addedNodes, removedNodes } of records) {
+				const element = target instanceof Element ? target : target.parentElement;
+				const island = element?.closest<HTMLElement>('astro-island[client="only"]');
+				if (!island || !islandsOverlays.has(island)) continue;
+				islands.add(island);
+				if (target !== island) continue;
+				for (const child of removedNodes) {
+					if (child instanceof Element) sizeObserver.unobserve(child);
+				}
+				for (const child of addedNodes) {
+					if (child instanceof Element) sizeObserver.observe(child, { box: 'border-box' });
+				}
+			}
+			for (const island of islands) updateIslandOverlay(island);
+		});
+		const sizeObserver = new ResizeObserver(refreshIslandsOverlayPositions);
+		let listeners: AbortController | undefined;
 
-		addIslandsOverlay();
-
-		document.addEventListener('astro:after-swap', addIslandsOverlay);
-		document.addEventListener('astro:page-load', refreshIslandsOverlayPositions);
-
+		eventTarget.onToggled(({ state }) => {
+			if (state) addIslandsOverlay();
+			else clearIslandsOverlay();
+		});
 		closeOnOutsideClick(eventTarget);
 		synchronizePlacementOnUpdate(eventTarget, canvas);
 
-		function addIslandsOverlay() {
-			islandsOverlays.forEach(({ highlightElement }) => {
-				highlightElement.remove();
+		function clearIslandsOverlay() {
+			rootObserver.disconnect();
+			sizeObserver.disconnect();
+			listeners?.abort();
+			canvas.querySelector('astro-dev-toolbar-window')?.remove();
+			islandsOverlays.forEach(({ highlight }) => {
+				highlight.remove();
 			});
-			islandsOverlays = [];
+			islandsOverlays.clear();
+		}
 
+		function addIslandsOverlay() {
+			clearIslandsOverlay();
+			listeners = new AbortController();
+			const { signal } = listeners;
+			document.addEventListener('astro:after-swap', addIslandsOverlay, { signal });
+			document.addEventListener('astro:page-load', refreshIslandsOverlayPositions, { signal });
 			const islands = document.querySelectorAll<HTMLElement>('astro-island');
 
 			if (islands.length === 0) {
@@ -82,44 +109,72 @@ export default {
 			}
 
 			islands.forEach((island) => {
-				const computedStyle = window.getComputedStyle(island);
-				const islandElement = (island.children[0] as HTMLElement) || island;
-
-				// If the island is hidden, don't show an overlay on it
-				// TODO: For `client:only` islands, it might not have finished loading yet, so we should wait for that
-				if (islandElement.offsetParent === null || computedStyle.display === 'none') {
-					return;
+				const trackIsland = () => {
+					if (island.getAttribute('client') === 'only') {
+						island.addEventListener('load', () => updateIslandOverlay(island), {
+							capture: true,
+							signal,
+						});
+						sizeObserver.observe(island, { box: 'border-box' });
+						for (const child of island.children) sizeObserver.observe(child, { box: 'border-box' });
+						rootObserver.observe(island, {
+							attributes: true,
+							childList: true,
+							characterData: true,
+							subtree: true,
+						});
+					}
+					updateIslandOverlay(island);
+				};
+				if (island.matches('[client="only"][ssr]')) {
+					island.addEventListener('astro:hydrate', trackIsland, {
+						once: true,
+						signal,
+					});
+				} else {
+					trackIsland();
 				}
-
-				const rect = islandElement.getBoundingClientRect();
-				const highlight = createHighlight(rect);
-				const tooltip = buildIslandTooltip(island);
-
-				// Set the highlight/tooltip as being fixed position the highlighted element
-				// is fixed. We do this so that we don't mistakenly take scroll position
-				// into account when setting the tooltip/highlight positioning.
-				//
-				// We only do this once due to how expensive computed styles are to calculate,
-				// and are unlikely to change. If that turns out to be wrong, reconsider this.
-				const { isFixed } = getElementsPositionInDocument(islandElement);
-				if (isFixed) {
-					tooltip.style.position = highlight.style.position = 'fixed';
-				}
-
-				attachTooltipToHighlight(highlight, tooltip, islandElement);
-				canvas.append(highlight);
-				islandsOverlays.push({ highlightElement: highlight, island: islandElement });
 			});
 
 			(['scroll', 'resize'] as const).forEach((event) => {
-				window.addEventListener(event, refreshIslandsOverlayPositions);
+				window.addEventListener(event, refreshIslandsOverlayPositions, { signal });
 			});
 		}
 
+		function updateIslandOverlay(island: HTMLElement) {
+			const roots = Array.from(island.childNodes).filter(
+				(node) => node instanceof Element || (node instanceof Text && node.data.trim()),
+			);
+			const islandElement = roots.length === 1 && roots[0] instanceof Element ? roots[0] : island;
+			const previous = islandsOverlays.get(island);
+			if (previous?.target === islandElement) {
+				positionHighlight(previous.highlight, islandElement);
+				return;
+			}
+			if (previous) {
+				previous.highlight.remove();
+				islandsOverlays.delete(island);
+			}
+
+			if (
+				island.getAttribute('client') !== 'only' &&
+				!islandElement.getClientRects().length &&
+				getComputedStyle(islandElement).display !== 'contents'
+			) {
+				return;
+			}
+
+			const highlight = createHighlight(islandElement);
+			const tooltip = buildIslandTooltip(island);
+
+			attachTooltipToHighlight(highlight, tooltip, islandElement);
+			canvas.append(highlight);
+			islandsOverlays.set(island, { highlight, target: islandElement });
+		}
+
 		function refreshIslandsOverlayPositions() {
-			islandsOverlays.forEach(({ highlightElement, island: islandElement }) => {
-				const rect = islandElement.getBoundingClientRect();
-				positionHighlight(highlightElement, rect);
+			islandsOverlays.forEach(({ highlight, target }) => {
+				positionHighlight(highlight, target);
 			});
 		}
 

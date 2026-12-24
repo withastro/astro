@@ -16,6 +16,303 @@ test.afterAll(async () => {
 });
 
 test.describe('Dev Toolbar', () => {
+	for (const query of ['', '?open-on-init']) {
+		test(`opens a custom app before idle initialization${query}`, async ({ page, astro }) => {
+			await page.addInitScript(() => {
+				window.requestIdleCallback = () => 0;
+			});
+			await page.goto(astro.resolveUrl(`/xray-no-islands${query}`));
+			const toolbar = page.locator('astro-dev-toolbar');
+			await toolbar.getByRole('button', { name: 'My Plugin', exact: true }).click();
+			await expect(
+				toolbar.locator(
+					'astro-dev-toolbar-app-canvas[data-app-id="my-plugin"] astro-dev-toolbar-window',
+				),
+			).toBeVisible();
+		});
+	}
+
+	test('a background initializer preserves a pending app selection', async ({ page, astro }) => {
+		await page.addInitScript(() => {
+			const requestIdle = window.requestIdleCallback.bind(window);
+			window.requestIdleCallback = (callback) => {
+				window.addEventListener('start-idle', () => requestIdle(callback), { once: true });
+				return 0;
+			};
+		});
+		await page.goto(astro.resolveUrl('/xray-no-islands?delay-init&background-open'));
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'My Plugin', exact: true }).click();
+		await page.evaluate(() => window.dispatchEvent(new Event('start-idle')));
+		const background = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="veto-close"]');
+		await expect(background).toContainText('Requested open');
+		await page.evaluate(() => window.dispatchEvent(new Event('finish-app-init')));
+		await expect(toolbar.locator('astro-dev-toolbar-app-canvas[data-active]')).toHaveAttribute(
+			'data-app-id',
+			'my-plugin',
+		);
+	});
+
+	test('a self-opening app respects the active app’s close veto', async ({ page, astro }) => {
+		await page.addInitScript(() => {
+			window.requestIdleCallback = () => 0;
+		});
+		await page.goto(astro.resolveUrl('/xray-no-islands?open-on-init'));
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.locator('button[data-app-id="veto-close"]').click();
+		await toolbar.getByRole('button', { name: 'My Plugin', exact: true }).click();
+		await expect(
+			toolbar.locator('[data-app-id="my-plugin"] astro-dev-toolbar-window'),
+		).toContainText('Hello from the server!');
+		const active = toolbar.locator('astro-dev-toolbar-app-canvas[data-active]');
+		await expect(active).toHaveCount(1);
+		await expect(active).toHaveAttribute('data-app-id', 'veto-close');
+	});
+
+	test('a close request cancels a switch awaiting confirmation', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-no-islands?confirm-close'));
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.locator('button[data-app-id="veto-close"]').click();
+		await toolbar.getByRole('button', { name: 'My Plugin', exact: true }).click();
+		const confirm = toolbar.getByRole('button', { name: 'Allow close' });
+		await expect(confirm).toBeVisible();
+		await page.evaluate(() => window.dispatchEvent(new Event('cancel-app-open')));
+		await confirm.click();
+		const active = toolbar.locator('astro-dev-toolbar-app-canvas[data-active]');
+		await expect(active).toHaveCount(1);
+		await expect(active).toHaveAttribute('data-app-id', 'veto-close');
+	});
+
+	for (const cancel of ['Escape', 'A second click']) {
+		test(`${cancel} cancels opening an app during initialization`, async ({ page, astro }) => {
+			await page.goto(astro.resolveUrl('/xray-no-islands?delay-init&open-on-init'));
+			const toolbar = page.locator('astro-dev-toolbar');
+			const button = toolbar.getByRole('button', { name: 'My Plugin', exact: true });
+			await button.click();
+			if (cancel === 'Escape') await page.keyboard.press('Escape');
+			else await button.click();
+			await page.evaluate(() => window.dispatchEvent(new Event('finish-app-init')));
+			const canvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="my-plugin"]');
+			await expect(canvas.locator('astro-dev-toolbar-window')).toContainText(
+				'Hello from the server!',
+			);
+			await expect(canvas).not.toHaveAttribute('data-active', '');
+		});
+	}
+
+	test('inspects a client:only island after hydration and root replacement', async ({
+		page,
+		astro,
+	}) => {
+		const { promise, resolve } = Promise.withResolvers<void>();
+		await page.route('**/components/DeferredContent*', async (route) => {
+			await promise;
+			await route.continue();
+		});
+		try {
+			await page.goto(astro.resolveUrl('/xray-client-only'), { waitUntil: 'domcontentloaded' });
+			const toolbar = page.locator('astro-dev-toolbar');
+			await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+			const highlights = toolbar.locator('astro-dev-toolbar-highlight');
+			await expect(page.locator('astro-island[ssr]')).toHaveCount(1);
+			await expect(page.getByRole('button', { name: 'Loading' })).toBeVisible();
+			await expect(highlights).toHaveCount(0);
+			resolve();
+			await expect(highlights).toBeVisible();
+			await page.evaluate(() => window.scrollTo(200, 300));
+			await expect.poll(() => page.evaluate(() => [scrollX, scrollY])).toEqual([200, 300]);
+			const contentWidth = await page
+				.getByRole('button', { name: 'Show content' })
+				.evaluate((el) => {
+					const content = document.createElement('div');
+					content.textContent = 'Loaded content';
+					content.style.cssText = 'position: fixed; top: 40px; left: 60px';
+					el.replaceWith(content);
+					return content.getBoundingClientRect().width;
+				});
+			await expect(highlights).toBeVisible();
+			await expect(highlights).toHaveCSS('position', 'fixed');
+			await expect(highlights).toHaveCSS('top', '30px');
+			await expect(highlights).toHaveCSS('left', '50px');
+			const highlightWidth = await highlights.evaluate((el) =>
+				Number.parseFloat(getComputedStyle(el).width),
+			);
+			expect(highlightWidth).toBeCloseTo(contentWidth + 15);
+		} finally {
+			resolve();
+		}
+	});
+
+	test('inspects a visible sibling appended after a hidden root', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+		const island = page.locator('astro-island');
+		await island.evaluate((el) => {
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			el.replaceChildren(input);
+		});
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+		const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+		await expect(highlight).toHaveCSS('display', 'none');
+		const width = await island.evaluate((el) => {
+			const button = document.createElement('button');
+			button.textContent = 'Loaded content';
+			el.append(button);
+			return button.getBoundingClientRect().width;
+		});
+		await expect(highlight).toBeVisible();
+		expect(await highlight.evaluate((el) => Number.parseFloat(el.style.width))).toBeCloseTo(
+			width + 15,
+		);
+		await highlight.focus();
+		await expect(highlight.locator('astro-dev-toolbar-tooltip')).toBeVisible();
+	});
+
+	test('Inspect stops measuring on close and rescans when reopened', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+		const toolbar = page.locator('astro-dev-toolbar');
+		const inspect = toolbar.getByRole('button', { name: 'Inspect', exact: true });
+		await inspect.click();
+		const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+		await expect(highlight).toBeVisible();
+		await inspect.click();
+		const reads = await page.locator('astro-island button').evaluate(async (el) => {
+			let count = 0;
+			const measure = el.getBoundingClientRect.bind(el);
+			el.getBoundingClientRect = () => {
+				count++;
+				return measure();
+			};
+			el.style.width = '200px';
+			await new Promise(requestAnimationFrame);
+			await new Promise(requestAnimationFrame);
+			return count;
+		});
+		expect(reads).toBe(0);
+		await inspect.click();
+		await expect(highlight).toHaveCSS('width', '215px');
+	});
+
+	test('keeps the focused tooltip for a fixed island in the viewport', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		await page.getByRole('button', { name: 'Show content' }).click();
+		await page.getByText('Loaded content', { exact: true }).evaluate((element) => {
+			element.style.top = 'auto';
+			element.style.bottom = '20px';
+			window.dispatchEvent(new Event('resize'));
+		});
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+		const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+		await highlight.focus();
+		await expect(highlight.locator('astro-dev-toolbar-tooltip')).toBeInViewport({ ratio: 1 });
+	});
+
+	for (const tag of ['div', 'span']) {
+		test(`inspects delayed content inside the same ${tag} island root`, async ({ page, astro }) => {
+			await page.goto(astro.resolveUrl('/xray-client-only'));
+			await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+			const toolbar = page.locator('astro-dev-toolbar');
+			await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+			const island = page.locator('astro-island');
+			await island.evaluate((el, name) => el.replaceChildren(document.createElement(name)), tag);
+			const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+			await expect(highlight).toHaveCSS('display', 'none');
+			await island.locator(tag).evaluate(async (el) => {
+				await new Promise(requestAnimationFrame);
+				await new Promise(requestAnimationFrame);
+				el.textContent = 'Loaded content';
+			});
+			await expect(highlight).toBeVisible();
+		});
+	}
+
+	test('inspects delayed content in a boxless wrapper', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		const button = page.getByRole('button', { name: 'Show content' });
+		await expect(button).toBeVisible();
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+		await button.evaluate((el) => {
+			const wrapper = document.createElement('div');
+			wrapper.style.display = 'contents';
+			el.replaceWith(wrapper);
+			el.setAttribute('hidden', '');
+			wrapper.append(el);
+		});
+		const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+		await expect(highlight).toHaveCSS('display', 'none');
+		const width = await page.locator('astro-island button').evaluate((el) => {
+			el.removeAttribute('hidden');
+			return el.getBoundingClientRect().width;
+		});
+		await expect(highlight).toBeVisible();
+		const highlightWidth = await highlight.evaluate((el) =>
+			Number.parseFloat(getComputedStyle(el).width),
+		);
+		expect(highlightWidth).toBeCloseTo(width + 15);
+	});
+
+	test('updates a boxless island highlight when its image loads', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+		const { promise, resolve } = Promise.withResolvers<void>();
+		await page.route('**/delayed-image.svg', async (route) => {
+			await promise;
+			await route.fulfill({
+				contentType: 'image/svg+xml',
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"></svg>',
+			});
+		});
+		try {
+			await page.locator('astro-island').evaluate((el) => {
+				const wrapper = document.createElement('div');
+				wrapper.style.display = 'contents';
+				const image = new Image();
+				image.src = '/delayed-image.svg';
+				wrapper.append(image);
+				el.replaceChildren(wrapper);
+			});
+			const toolbar = page.locator('astro-dev-toolbar');
+			await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+			const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+			await expect(highlight).toHaveCSS('display', 'none');
+			resolve();
+			await expect(highlight).toHaveCSS('width', '95px');
+			await expect(highlight).toHaveCSS('height', '75px');
+		} finally {
+			resolve();
+		}
+	});
+
+	test('inspects an empty island when it renders text without a wrapper', async ({
+		page,
+		astro,
+	}) => {
+		await page.goto(astro.resolveUrl('/xray-client-only'));
+		await expect(page.getByRole('button', { name: 'Show content' })).toBeVisible();
+		const island = page.locator('astro-island');
+		await island.evaluate((el) => el.replaceChildren());
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.getByRole('button', { name: 'Inspect', exact: true }).click();
+		const highlight = toolbar.locator('astro-dev-toolbar-highlight');
+		await expect(highlight).toHaveCSS('display', 'none');
+		const width = await island.evaluate((el) => {
+			el.textContent = 'Loaded content';
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			return range.getBoundingClientRect().width;
+		});
+		await expect(highlight).toBeVisible();
+		const highlightWidth = await highlight.evaluate((el) =>
+			Number.parseFloat(getComputedStyle(el).width),
+		);
+		expect(highlightWidth).toBeCloseTo(width + 15);
+	});
+
 	test('dev toolbar exists in the page', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/'));
 
