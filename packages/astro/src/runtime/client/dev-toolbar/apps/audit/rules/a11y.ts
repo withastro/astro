@@ -42,16 +42,28 @@ function isHiddenByClosedDetails(element: HTMLElement): boolean {
 	return false;
 }
 
-const a11y_required_attributes = {
+type AttributeRequirement = string | readonly string[];
+
+const a11y_required_attributes: Record<string, readonly AttributeRequirement[]> = {
 	a: ['href'],
-	area: ['alt', 'aria-label', 'aria-labelledby'],
+	area: [['alt', 'aria-label', 'aria-labelledby']],
 	// html-has-lang
 	html: ['lang'],
 	// iframe-has-title
 	iframe: ['title'],
 	img: ['alt'],
-	object: ['title', 'aria-label', 'aria-labelledby'],
+	object: [['title', 'aria-label', 'aria-labelledby']],
 };
+
+function isAttributeRequirementSatisfied(
+	element: Element,
+	requirement: AttributeRequirement,
+): boolean {
+	if (typeof requirement === 'string') {
+		return element.hasAttribute(requirement);
+	}
+	return requirement.some((attribute) => element.hasAttribute(attribute));
+}
 
 const MAYBE_INTERACTIVE = new Map([
 	['a', 'href'],
@@ -382,12 +394,13 @@ export const a11y: AuditRuleWithSelector[] = [
 		description:
 			'Some HTML elements require additional attributes for accessibility. For example, an `img` element requires an `alt` attribute, this attribute is used to describe the content of the image for screen readers.',
 		message: (element) => {
-			const requiredAttributes =
-				a11y_required_attributes[element.localName as keyof typeof a11y_required_attributes];
+			const requiredAttributes = a11y_required_attributes[element.localName] ?? [];
 
-			const missingAttributes = requiredAttributes.filter(
-				(attribute) => !element.hasAttribute(attribute),
-			);
+			const missingAttributes = requiredAttributes
+				.filter((requirement) => !isAttributeRequirementSatisfied(element, requirement))
+				.map((requirement) =>
+					typeof requirement === 'string' ? requirement : requirement.join(' or '),
+				);
 
 			return `${
 				element.localName
@@ -395,15 +408,12 @@ export const a11y: AuditRuleWithSelector[] = [
 		},
 		selector: Object.keys(a11y_required_attributes).join(','),
 		match(element) {
-			const requiredAttributes =
-				a11y_required_attributes[element.localName as keyof typeof a11y_required_attributes];
+			const requiredAttributes = a11y_required_attributes[element.localName];
 
 			if (!requiredAttributes) return true;
-			for (const attribute of requiredAttributes) {
-				if (!element.hasAttribute(attribute)) return true;
-			}
-
-			return false;
+			return requiredAttributes.some(
+				(requirement) => !isAttributeRequirementSatisfied(element, requirement),
+			);
 		},
 	},
 	{
