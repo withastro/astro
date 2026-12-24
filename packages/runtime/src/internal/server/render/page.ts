@@ -29,6 +29,13 @@ function replaceCspMetaPlaceholder(
 	return placeholder ? html.replace(placeholder, () => renderCspMetaTag(result)) : html;
 }
 
+/** Statuses the `Response` constructor rejects a body for. */
+const NULL_BODY_STATUSES = [101, 204, 205, 304];
+
+function hasNullBodyStatus(status: number | undefined): boolean {
+	return status !== undefined && NULL_BODY_STATUSES.includes(status);
+}
+
 export async function renderPage(
 	result: SSRResult,
 	componentFactory: AstroComponentFactory | NonAstroPageComponent,
@@ -63,10 +70,12 @@ export async function renderPage(
 		str = replaceCspMetaPlaceholder(result, cspMetaPlaceholder, str);
 
 		const bytes = encoder.encode(str);
-		const headers = new Headers([
-			['Content-Type', 'text/html'],
-			['Content-Length', bytes.byteLength.toString()],
-		]);
+		const status = result.response.status;
+		const nullBody = hasNullBodyStatus(status);
+		const headers = new Headers([['Content-Type', 'text/html']]);
+		if (!nullBody) {
+			headers.set('Content-Length', bytes.byteLength.toString());
+		}
 		if (
 			result.shouldInjectCspMetaTags &&
 			(result.cspDestination === 'header' || result.cspDestination === 'adapter')
@@ -74,9 +83,9 @@ export async function renderPage(
 			headers.set('content-security-policy', renderCspContent(result));
 		}
 
-		return new Response(bytes, {
+		return new Response(nullBody ? null : bytes, {
 			headers,
-			status: result.response.status,
+			status,
 		});
 	}
 
@@ -158,9 +167,16 @@ export async function renderPage(
 		}
 	}
 
+	// `Astro.response.status` is set by the page, so it can be one of those statuses.
+	const nullBody = hasNullBodyStatus(status);
+	if (nullBody) {
+		headers.delete('Content-Length');
+	}
+	const responseBody = nullBody ? null : body;
+
 	if (status) {
-		return new Response(body, { ...init, headers, status, statusText });
+		return new Response(responseBody, { ...init, headers, status, statusText });
 	} else {
-		return new Response(body, { ...init, headers });
+		return new Response(responseBody, { ...init, headers });
 	}
 }
