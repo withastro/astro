@@ -34,7 +34,7 @@ export async function getRoutePrerenderOption(
 	await runHookRouteSetup({ route, settings, logger });
 
 	// If not explicitly set, default to the global setting
-	if (typeof route.prerender === undefined) {
+	if (route.prerender === undefined) {
 		route.prerender = getPrerenderDefault(settings.config);
 	}
 
