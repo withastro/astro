@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
-import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
+import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 describe('Pages', () => {
 	let fixture: Fixture;
@@ -34,8 +34,6 @@ describe('Pages', () => {
 			assert.equal($('h1').text(), 'Quotes work too');
 		});
 	});
-
-	if (isWindows) return;
 
 	describe('Development', () => {
 		let devServer: DevServer;
