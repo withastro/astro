@@ -1,4 +1,5 @@
-import { extname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { extname, relative } from 'node:path';
 import { getAssetsPrefix } from '../assets/utils/getAssetsPrefix.js';
 import { createContentDataIncrementalMetadata } from '../core/build/incremental-metadata.js';
 import type { AssetsPrefix } from '../core/app/types.js';
@@ -35,6 +36,7 @@ export function astroContentAssetPropagationPlugin({
 	 *  via `?inline`, which would produce different scoped-name hashes with Lightning CSS. */
 	cssContentCache?: Map<string, string>;
 }): Plugin {
+	const root = fileURLToPath(settings.config.root);
 	let environment: RunnableDevEnvironment | undefined = undefined;
 	return {
 		name: 'astro:content-asset-propagation',
@@ -147,8 +149,9 @@ export function astroContentAssetPropagationPlugin({
 						// Otherwise, use placeholders to inject styles and scripts
 						// during the production bundle step.
 						// @see the `astro:content-build-plugin` below.
-						stringifiedLinks = JSON.stringify(LINKS_PLACEHOLDER);
-						stringifiedStyles = JSON.stringify(STYLES_PLACEHOLDER);
+						const key = contentAssetKey(root, id);
+						stringifiedLinks = JSON.stringify(LINKS_PLACEHOLDER + key);
+						stringifiedStyles = JSON.stringify(STYLES_PLACEHOLDER + key);
 					}
 
 					const code = `
@@ -246,12 +249,19 @@ async function getStylesForURL(
 	};
 }
 
-/**
- * Post-build hook that injects propagated styles into content collection chunks.
- * Finds chunks with LINKS_PLACEHOLDER and STYLES_PLACEHOLDER, and replaces them
- * with actual styles from propagatedStylesMap.
- */
+function contentAssetKey(root: string, id: string): string {
+	return createHash('sha256')
+		.update(slash(relative(root, id)))
+		.digest('hex');
+}
+
+const assetPlaceholder = new RegExp(
+	`(["'\`])(${LINKS_PLACEHOLDER}|${STYLES_PLACEHOLDER})([a-f0-9]{64})\\1`,
+	'g',
+);
+
 export async function contentAssetsBuildPostHook(
+	root: URL,
 	base: string,
 	assetsPrefix: AssetsPrefix | undefined,
 	internals: BuildInternals,
@@ -263,59 +273,36 @@ export async function contentAssetsBuildPostHook(
 		mutate: (fileName: string, code: string, prerender: boolean) => void;
 	},
 ) {
-	// Process each chunk that contains placeholder placeholders for styles/links
+	const rootPath = fileURLToPath(root);
 	for (const chunk of chunks) {
-		// Skip chunks that don't have content placeholders to inject
 		if (!chunk.code.includes(LINKS_PLACEHOLDER)) continue;
 
-		const entryStyles = new Set<string>();
-		const entryLinks = new Set<string>();
-
-		// For each module in this chunk, look up propagated styles from the map
+		const idsByKey = new Map<string, string>();
 		for (const id of chunk.moduleIds) {
-			const entryCss = internals.propagatedStylesMap.get(id);
-			if (entryCss) {
-				// Collect both inline content and external links
-				// TODO: Separating styles and links this way is not ideal. The `entryCss` list is order-sensitive
-				// and splitting them into two sets causes the order to be lost, because styles are rendered after
-				// links. Refactor this away in the future.
-				for (const value of entryCss) {
-					if (value.type === 'inline') entryStyles.add(value.content);
-					if (value.type === 'external') {
-						let href: string;
-						if (assetsPrefix) {
-							const pf = getAssetsPrefix(fileExtension(value.src), assetsPrefix);
-							href = joinPaths(pf, slash(value.src));
-						} else {
-							href = prependForwardSlash(joinPaths(base, slash(value.src)));
-						}
-						entryLinks.add(href);
-					}
-				}
+			if (hasContentFlag(id, PROPAGATED_ASSET_FLAG)) {
+				idsByKey.set(contentAssetKey(rootPath, id), id);
 			}
 		}
 
-		// Replace placeholders with actual styles and links
-		let newCode = chunk.code;
-		if (entryStyles.size) {
-			newCode = newCode.replace(
-				JSON.stringify(STYLES_PLACEHOLDER),
-				JSON.stringify(Array.from(entryStyles)),
-			);
-		} else {
-			// Replace with empty array if no styles found
-			newCode = newCode.replace(JSON.stringify(STYLES_PLACEHOLDER), '[]');
-		}
-		if (entryLinks.size) {
-			newCode = newCode.replace(
-				JSON.stringify(LINKS_PLACEHOLDER),
-				JSON.stringify(Array.from(entryLinks)),
-			);
-		} else {
-			// Replace with empty array if no links found
-			newCode = newCode.replace(JSON.stringify(LINKS_PLACEHOLDER), '[]');
-		}
-		// Persist the mutation for writing to disk
-		mutate(chunk.fileName, newCode, chunk.prerender);
+		const code = chunk.code.replace(assetPlaceholder, (literal, _quote, type, key) => {
+			const id = idsByKey.get(key);
+			if (id === undefined) return literal;
+
+			const values = new Set<string>();
+			for (const sheet of internals.propagatedStylesMap.get(id) ?? []) {
+				if (type === STYLES_PLACEHOLDER && sheet.type === 'inline') {
+					values.add(sheet.content);
+				} else if (type === LINKS_PLACEHOLDER && sheet.type === 'external') {
+					const src = slash(sheet.src);
+					const href = assetsPrefix
+						? joinPaths(getAssetsPrefix(fileExtension(sheet.src), assetsPrefix), src)
+						: prependForwardSlash(joinPaths(base, src));
+					values.add(href);
+				}
+			}
+
+			return JSON.stringify([...values]);
+		});
+		mutate(chunk.fileName, code, chunk.prerender);
 	}
 }
