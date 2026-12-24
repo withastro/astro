@@ -14,7 +14,9 @@ const importMetaEnvOnlyRe = /\bimport\.meta\.env\b(?!\.)/;
 function getReferencedPrivateKeys(source: string, privateEnv: Record<string, any>): Set<string> {
 	const references = new Set<string>();
 	for (const key in privateEnv) {
-		if (source.includes(key)) {
+		// Match whole names so that e.g. `AUTH` is not found inside `UNAUTHORIZED`
+		const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		if (new RegExp(`(?<![\\w$])${escaped}(?![\\w$])`).test(source)) {
 			references.add(key);
 		}
 	}
