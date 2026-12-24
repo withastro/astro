@@ -22,4 +22,9 @@ describe('build.format=file with dynamic routes', () => {
 		const $ = cheerio.load(html);
 		assert.equal($('h1').text(), 'Astro Store');
 	});
+
+	it('preserves a literal index segment in a rest parameter', async () => {
+		const html = await fixture.readFile('/products/index.html');
+		assert.equal(cheerio.load(html)('h1').text(), 'Product index');
+	});
 });

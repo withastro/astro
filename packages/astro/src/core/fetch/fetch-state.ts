@@ -1033,7 +1033,18 @@ export class FetchState implements AstroFetchState {
 			!routeHasHtmlExtension(this.routeData)
 		) {
 			const original = this.pathname;
-			this.pathname = this.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+			// Flat prerender requests append .html to the slug itself. Only the root
+			// page gets a synthetic index.html in getUrlForPath().
+			const flatIndex =
+				original.endsWith('/index.html') &&
+				this.routeData.prerender &&
+				(this.manifest.buildFormat === 'file' ||
+					(this.manifest.buildFormat === 'preserve' && !this.routeData.isIndex)) &&
+				getEnvironment(this.manifest).runtimeMode === 'production' &&
+				!(original === '/index.html' && this.routeData.pattern.test('/'));
+			this.pathname = flatIndex
+				? original.slice(0, -'.html'.length)
+				: original.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
 			// Route patterns are compiled with the configured trailing slash, so a
 			// pathname left without one after stripping `.html` no longer matches its
 			// own route and yields no params.
