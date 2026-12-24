@@ -1,5 +1,13 @@
 # @astrojs/cloudflare
 
+## 15.0.1
+
+### Patch Changes
+
+- [#19099](https://github.com/withastro/astro/pull/19099) [`828cedf`](https://github.com/withastro/astro/commit/828cedfc8053dff8adc671cd2b62734de5cfa228) Thanks [@hrishikesh-k](https://github.com/hrishikesh-k)! - Fixes dynamic redirects to external URLs, such as `'/ext/[slug]': 'https://example.org/[slug]'`. Route params are now filled into the external URL, so `/ext/hello` redirects to `https://example.org/hello`. Params in the URL's host are left as written, so a request can't change which site the redirect leads to. The generated `_redirects` file also no longer points these redirects back at their own path, which made them loop on Netlify and Cloudflare.
+- Updated dependencies [[`828cedf`](https://github.com/withastro/astro/commit/828cedfc8053dff8adc671cd2b62734de5cfa228)]:
+  - @astrojs/underscore-redirects@1.0.6
+
 ## 15.0.0
 
 ### Major Changes
