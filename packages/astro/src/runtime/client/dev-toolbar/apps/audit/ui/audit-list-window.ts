@@ -1,6 +1,12 @@
+import type { DevToolbarMetadata } from '../../../../../../types/public/toolbar.js';
+import { settings } from '../../../settings.js';
 import type { Icon } from '../../../ui-library/icons.js';
+import { getAnnotationsForElement } from '../annotations.js';
 import type { Audit } from '../index.js';
-import { getAuditCategory, rulesCategories } from '../rules/index.js';
+import { formatAuditReport, toProjectRelativePath } from '../report.js';
+import { getAuditCategory, resolveAuditRule, rulesCategories } from '../rules/index.js';
+
+const COPY_BUTTON_LABEL = 'Copy <astro-dev-toolbar-icon icon="copy"></astro-dev-toolbar-icon>';
 
 export function createRoundedBadge(icon: Icon) {
 	const badge = document.createElement('astro-dev-toolbar-badge');
@@ -41,6 +47,7 @@ export class DevToolbarAuditListWindow extends HTMLElement {
 			updateCount: (count: number) => void;
 		};
 	} = {};
+	copyResetTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	get audits() {
 		return this._audits;
@@ -156,6 +163,15 @@ export class DevToolbarAuditListWindow extends HTMLElement {
 				align-items: center;
 				gap: 1em;
 				padding: 18px;
+			}
+
+			#copy-audits {
+				margin-left: auto;
+				margin-right: 18px;
+			}
+
+			#copy-audits[hidden] {
+				display: none;
 			}
 
 			header.category-header {
@@ -302,6 +318,7 @@ export class DevToolbarAuditListWindow extends HTMLElement {
 		<h1>Audit</h1>
 		<section id="audit-counts"></section>
 	</section>
+	<astro-dev-toolbar-button id="copy-audits" size="small" button-style="gray" hidden>${COPY_BUTTON_LABEL}</astro-dev-toolbar-button>
 </header>
 <hr />
 <button id="back-to-list" class="reset-button">
@@ -341,6 +358,48 @@ export class DevToolbarAuditListWindow extends HTMLElement {
 				}
 			});
 		}
+
+		// Copy all audits to the clipboard, e.g. to paste them into an issue or an AI assistant
+		const copyButton = this.shadowRoot.getElementById('copy-audits');
+		if (copyButton) {
+			copyButton.addEventListener('click', async () => {
+				try {
+					await navigator.clipboard.writeText(this.getAuditReport());
+					copyButton.textContent = 'Copied!';
+				} catch (error) {
+					// The Clipboard API is unavailable outside secure contexts, e.g. on a LAN address over HTTP
+					settings.logger.error(`Could not copy the audits to the clipboard: ${error}`);
+					copyButton.textContent = 'Copy failed';
+				}
+
+				clearTimeout(this.copyResetTimeout);
+				this.copyResetTimeout = setTimeout(() => {
+					copyButton.innerHTML = COPY_BUTTON_LABEL;
+				}, 3500);
+			});
+		}
+	}
+
+	getAuditReport() {
+		const root = (window as DevToolbarMetadata).__astro_dev_toolbar__.root;
+		const entries = this.audits.map((audit) => {
+			const rule = resolveAuditRule(audit.rule, audit.auditedElement);
+			const { file, location } = getAnnotationsForElement(audit.auditedElement) ?? {};
+
+			return {
+				category: getAuditCategory(audit.rule),
+				code: rule.code,
+				title: rule.title,
+				message: rule.message,
+				description: rule.description,
+				element: audit.auditedElement.tagName.toLowerCase(),
+				file: file
+					? toProjectRelativePath(location ? `${file}:${location}` : file, root)
+					: undefined,
+			};
+		});
+
+		return formatAuditReport(entries, rulesCategories, window.location.pathname);
 	}
 
 	connectedCallback() {
@@ -408,5 +467,8 @@ export class DevToolbarAuditListWindow extends HTMLElement {
 	render() {
 		this.updateAuditList();
 		this.updateBadgeCounts();
+		this.shadowRoot
+			.getElementById('copy-audits')
+			?.toggleAttribute('hidden', this.audits.length === 0);
 	}
 }

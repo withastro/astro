@@ -230,6 +230,45 @@ test.describe('Dev Toolbar', () => {
 		await expect(auditWindow.locator('.no-audit-container')).toBeVisible();
 	});
 
+	test('audit does not offer to copy when there are no issues', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/audit-no-warning'));
+
+		const toolbar = page.locator('astro-dev-toolbar');
+		const appButton = toolbar.locator('button[data-app-id="astro:audit"]');
+		await appButton.click();
+
+		const auditWindow = toolbar.locator(
+			'astro-dev-toolbar-app-canvas[data-app-id="astro:audit"] astro-dev-toolbar-audit-window',
+		);
+		await expect(auditWindow.locator('.no-audit-container')).toBeVisible();
+		await expect(auditWindow.locator('#copy-audits')).toBeHidden();
+	});
+
+	test('audit can copy all issues to the clipboard', async ({ page, astro, context }) => {
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await page.goto(astro.resolveUrl('/'));
+
+		const toolbar = page.locator('astro-dev-toolbar');
+		const appButton = toolbar.locator('button[data-app-id="astro:audit"]');
+		await appButton.click();
+
+		const auditCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:audit"]');
+		await expect(auditCanvas.locator('astro-dev-toolbar-highlight').first()).toBeVisible();
+
+		const copyButton = auditCanvas.locator('astro-dev-toolbar-audit-window #copy-audits');
+		await expect(copyButton).toBeVisible();
+		await copyButton.click();
+		await expect(copyButton).toHaveText('Copied!');
+
+		const clipboardContent = await page.evaluate(() => navigator.clipboard.readText());
+		expect(clipboardContent).toContain('# Astro audit for `/`');
+		expect(clipboardContent).toMatch(/## Accessibility \(\d+\)/);
+		expect(clipboardContent).toContain('- Rule: `a11y-missing-attribute`');
+		expect(clipboardContent).toContain('- Element: `<img>`');
+		// The location is relative to the project root, like in the audit tooltip
+		expect(clipboardContent).toMatch(/- Location: `src\/pages\/index\.astro:\d+:\d+`/);
+	});
+
 	test('audit shows a window with list of problems', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/'));
 
