@@ -775,7 +775,7 @@ class VercelBuilder {
 		);
 		// https://vercel.com/docs/build-output-api/v3/primitives#prerender-configuration-file
 		await writeJson(prerenderConfig, {
-			expiration: isr.expiration ?? false,
+			expiration: isr.expiration ?? 365 * 24 * 60 * 60,
 			bypassToken: isr.bypassToken,
 			allowQuery: [ASTRO_PATH_PARAM, ASTRO_PATH_TOKEN_PARAM],
 			passQuery: true,
