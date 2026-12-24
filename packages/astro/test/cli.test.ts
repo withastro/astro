@@ -159,7 +159,10 @@ describe('astro cli', () => {
 
 			const result = await cli('check', '--root', projectRoot, '--noSync').getResult();
 
-			assert.match(result.stderr, /does not currently support TypeScript 7\.0/);
+			assert.match(
+				result.stderr,
+				/update to TypeScript 7\.1 or later and use the Astro content mapper/,
+			);
 		} finally {
 			await fs.rm(projectRoot, { recursive: true, force: true });
 		}

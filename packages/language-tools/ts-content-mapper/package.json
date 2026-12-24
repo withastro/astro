@@ -21,6 +21,9 @@
         "dist/server.js"
       ],
       "compilerOptions": [],
+      "extensions": [
+        ".astro"
+      ],
       "dynamicConfig": false
     }
   },
