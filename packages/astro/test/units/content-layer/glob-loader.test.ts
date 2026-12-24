@@ -1008,3 +1008,91 @@ describe('Glob Loader watcher', () => {
 		assert.equal(entries[0].data.name, 'Updated');
 	});
 });
+
+describe('Glob Loader absolute base', () => {
+	function createContentDir() {
+		const contentDir = createTempDir('astro-glob-base-');
+		mkdirSync(new URL('./nested/', contentDir), { recursive: true });
+		writeFileSync(new URL('./intro.md', contentDir), '---\ntitle: Intro\n---\nHello\n');
+		writeFileSync(new URL('./nested/deep.md', contentDir), '---\ntitle: Deep\n---\nDeep\n');
+		return contentDir;
+	}
+
+	async function loadIds(base: string | URL) {
+		// The project root is deliberately a different directory from the content directory.
+		const root = createTempDir('astro-glob-root-');
+		const store = new MutableDataStore();
+		const settings = createMinimalSettings(root, {
+			contentEntryTypes: [createMarkdownEntryType()],
+		});
+		const logger = new AstroLogger({
+			destination: { write: () => true },
+			level: 'silent',
+		});
+		const contentLayer = new ContentLayer({
+			settings,
+			logger,
+			store,
+			contentConfigObserver: createTestConfigObserver({
+				docs: defineCollection({ loader: glob({ pattern: '**/*.md', base }) }),
+			}),
+		});
+		await contentLayer.sync();
+		return store
+			.values('docs')
+			.map((e) => e.id)
+			.sort();
+	}
+
+	const expectedIds = ['intro', 'nested/deep'];
+
+	it('accepts an absolute filesystem path with native separators', async () => {
+		const contentDir = createContentDir();
+		assert.deepEqual(await loadIds(fileURLToPath(contentDir)), expectedIds);
+	});
+
+	it('accepts an absolute filesystem path with forward slashes', async () => {
+		const contentDir = createContentDir();
+		const base = fileURLToPath(contentDir).replace(/\\/g, '/');
+		assert.deepEqual(await loadIds(base), expectedIds);
+	});
+
+	it('accepts an absolute filesystem path without a trailing separator', async () => {
+		const contentDir = createContentDir();
+		const base = fileURLToPath(contentDir).replace(/[\\/]+$/, '');
+		assert.deepEqual(await loadIds(base), expectedIds);
+	});
+
+	it('still accepts a file URL object and a file: URL string', async () => {
+		const contentDir = createContentDir();
+		assert.deepEqual(await loadIds(contentDir), expectedIds);
+		assert.deepEqual(await loadIds(contentDir.href), expectedIds);
+	});
+
+	it('still resolves a relative base against the project root', async () => {
+		const root = createTempDir('astro-glob-relative-');
+		mkdirSync(new URL('./src/docs/', root), { recursive: true });
+		writeFileSync(new URL('./src/docs/intro.md', root), '---\ntitle: Intro\n---\nHello\n');
+		const store = new MutableDataStore();
+		const settings = createMinimalSettings(root, {
+			contentEntryTypes: [createMarkdownEntryType()],
+		});
+		const logger = new AstroLogger({
+			destination: { write: () => true },
+			level: 'silent',
+		});
+		const contentLayer = new ContentLayer({
+			settings,
+			logger,
+			store,
+			contentConfigObserver: createTestConfigObserver({
+				docs: defineCollection({ loader: glob({ pattern: '**/*.md', base: './src/docs' }) }),
+			}),
+		});
+		await contentLayer.sync();
+		assert.deepEqual(
+			store.values('docs').map((e) => e.id),
+			['intro'],
+		);
+	});
+});
