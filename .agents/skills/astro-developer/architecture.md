@@ -1,6 +1,6 @@
 # Architecture Guide
 
-Understanding Astro's internal architecture is critical for effective development. This guide covers execution contexts, pipelines, virtual modules, and content layer architecture.
+Understanding Astro's internal architecture is critical for effective development. This guide covers execution contexts, rendering environments, virtual modules, and content layer architecture.
 
 ## Three Execution Contexts
 
@@ -71,120 +71,88 @@ Astro code runs in three distinct environments. Understanding which context your
 
 **Debug with**: Browser DevTools, console.log in browser
 
-## Pipeline Architecture
+## Request Handling & Rendering Environments
 
-Astro uses a base `Pipeline` class with multiple implementations for different environments.
+Server-side request handling is a functional core keyed off `SSRManifest` (`virtual:astro:manifest`). There are no stateful `Pipeline` or `App` god objects: behavior lives in plain handler functions that read manifest data, manifest-keyed module `WeakMap`s, a stateless `RenderEnvironment` record, and per-request `FetchState` (see `packages/astro/src/core/README.md`).
 
-### Pipeline Hierarchy
+### Rendering Environments (`RenderEnvironment`)
+
+**Location**: `packages/astro/src/core/environment/index.ts`
+
+Environments register a stateless `RenderEnvironment` record of functions and flags per `SSRManifest` via `setEnvironment(manifest, env)`. Readers call `getEnvironment(manifest)`, which falls back to `productionEnvironment` when nothing is registered.
 
 ```
-Pipeline (abstract base class)
-├── RunnablePipeline       → Dev with RunnableDevEnvironment
-├── NonRunnablePipeline    → Dev with NonRunnableDevEnvironment
-├── BuildPipeline          → Build and prerendering
-├── AppPipeline            → Production SSR/serverless
-└── ContainerPipeline      → Container API
+RenderEnvironment (stateless record registered per SSRManifest)
+├── productionEnvironment        → Production SSR/serverless (unregistered default)
+├── createRunnableEnvironment    → Dev with Vite RunnableDevEnvironment
+├── createNonRunnableEnvironment → Dev with Vite NonRunnableDevEnvironment
+├── createBuildEnvironment       → Build and prerendering
+└── createContainerEnvironment   → Container API
 ```
 
-**Location**: `packages/astro/src/core/base-pipeline.ts`
-
-### Pipeline Types
-
-#### 1. RunnablePipeline
-
-**When**: During `astro dev` with Vite RunnableDevEnvironment
-**Purpose**: Handle dev server requests with runtime module loading
-**Location**: `packages/astro/src/vite-plugin-app/pipeline.ts`
-**Characteristics**:
-
-- Contains reference to Vite loader system
-- Can import modules at runtime via Vite environment APIs
-- Hot module reloading support
-- Standard dev workflow
-
-**Best practice**: Avoid runtime module imports when possible. Prefer Vite plugins and virtual modules instead.
-
-#### 2. NonRunnablePipeline
-
-**When**: During `astro dev` with Vite NonRunnableDevEnvironment
-**Purpose**: Handle dev server requests without runtime module loading
-**Location**: `packages/astro/src/core/app/dev/pipeline.ts`
-**Characteristics**:
-
-- Used by adapters like Cloudflare
-- No reference to Vite loader system
-- Cannot import modules at runtime
-- Must rely entirely on Vite plugins and virtual modules
-
-**Critical**: This is why code must avoid runtime module imports and use plugins/virtual modules instead
-
-#### 3. BuildPipeline
-
-**When**: During `astro build` and prerendering
-**Purpose**: Generate static HTML and handle prerendering
-**Location**: `packages/astro/src/core/build/pipeline.ts`
-**Characteristics**:
-
-- Optimized output
-- Static generation
-- Asset processing
-- Prerendering logic
-
-#### 4. AppPipeline
+#### 1. Production (`productionEnvironment`)
 
 **When**: Production runtime (serverless/SSR)
-**Purpose**: Serve dynamic requests in production
-**Location**: `packages/astro/src/core/app/pipeline.ts`
+**Location**: `packages/astro/src/core/environment/production.ts`
 **Characteristics**:
 
+- Unregistered default returned by `getEnvironment(manifest)`
+- Derives all behavior from `SSRManifest` alone (so a bare `new FetchState(request)` works without setup)
 - No build-time dependencies
-- Optimized for cold starts
-- Adapter integration
-- Production error handling
 
-#### 5. ContainerPipeline
+#### 2. Runnable Dev (`createRunnableEnvironment`)
 
-**When**: Using the Container API
-**Purpose**: Programmatic rendering outside of normal Astro contexts
-**Location**: `packages/astro/src/container/pipeline.ts`
+**When**: During `astro dev` with Vite `RunnableDevEnvironment`
+**Location**: `packages/astro/src/vite-plugin-app/environment.ts` (registered in `packages/astro/src/vite-plugin-app/createAstroServerApp.ts`)
 **Characteristics**:
 
-- Standalone rendering
-- Component interning cache
-- Used for testing and programmatic access
+- Captures Vite's `ModuleLoader` and `AstroSettings` in its closure at setup time
+- Can import modules at runtime via Vite environment APIs and reload renderers per request
+- Standard dev workflow with HMR
 
-### Base Pipeline
+**Best practice**: Avoid runtime module imports when possible. Prefer Vite plugins and virtual modules so code also works in non-runnable dev.
 
-**Pipeline** (abstract base class): Static parts that don't change between requests
+#### 3. Non-Runnable Dev (`createNonRunnableEnvironment`)
 
-From `packages/astro/src/core/base-pipeline.ts`:
+**When**: During `astro dev` with Vite `NonRunnableDevEnvironment`
+**Location**: `packages/astro/src/core/environment/dev-nonrunnable.ts` (registered in `packages/astro/src/core/app/entrypoints/virtual/dev.ts`)
+**Characteristics**:
 
-- Configuration
-- Logger
-- Manifest
-- Runtime mode (development/production)
-- Middleware
-- Actions
-- Internal caches
+- Used by adapters whose requests run outside Vite's module runner (e.g., Cloudflare / workerd)
+- No Vite `ModuleLoader` access
+- Relies on Vite plugins and virtual modules
 
-**All pipeline implementations extend this base class**
+#### 4. Build / Prerender (`createBuildEnvironment`)
 
-### RenderContext vs Pipeline
+**When**: During `astro build` and prerendering
+**Location**: `packages/astro/src/core/build/environment.ts` (registered in `packages/astro/src/entrypoints/prerender.ts`)
+**Characteristics**:
 
-**Pipeline**: Constant per server/build session (static)
+- Two-phase initialization: `BuildInternals` and build options are injected after the prerender bundle is imported
+- Uses `errorStrategy: 'build'` and supports rendering static `3xx.astro` redirect pages under `experimental.redirectPage`
 
-- Created once at process start
-- Reused for every request
-- Contains configuration and settings
+#### 5. Container (`createContainerEnvironment`)
 
-**RenderContext**: Per-request data (dynamic)
+**When**: Using `experimental_AstroContainer`
+**Location**: `packages/astro/src/container/environment.ts` (registered in `packages/astro/src/container/index.ts`)
+**Characteristics**:
 
-- Created for each request
-- Current URL
-- Matched route
-- Request locals
-- i18n context
-- Middleware execution
+- Registered on a fabricated per-container manifest (never touches the ambient manifest, keeping multiple containers isolated)
+- Uses a route-to-module `WeakMap` interner for programmatic rendering
+
+### `FetchState` vs `RenderEnvironment`
+
+**`RenderEnvironment` & owning-module `WeakMap`s**: Shared across requests (keyed by `SSRManifest`)
+
+- `RenderEnvironment` is stateless and shared; never attach per-request mutable data to it
+- Shared derived/mutable state per manifest lives in module-level `WeakMap`s (`routing/route-table.ts`, `middleware/load.ts`, `actions/load.ts`, `session/driver.ts`, `cache/provider.ts`, `render/route-cache.ts`, `logger/manifest-logger.ts`, etc.)
+
+**`FetchState`**: Per-request state (dynamic)
+
+- Defined in `packages/astro/src/core/fetch/fetch-state.ts` (public wrapper in `packages/astro/src/core/fetch/index.ts`)
+- Holds per-request data: `Request`, URL, matched `routeData`, params, cookies, locals, response state, and lazy context providers
+- Passed through plain handler functions (`handleRequest` in `packages/astro/src/core/routing/handler.ts`, middleware, pages, and error stages)
+- `App` (`packages/astro/src/core/app/app.ts`) and `NodeApp` (`packages/astro/src/core/app/node.ts`) are thin compatibility facades delegating to this functional core
 
 ## Virtual Modules System
 
@@ -204,16 +172,16 @@ Virtual modules are a core pattern in Astro. They're "files" that don't exist on
 
 **File**: `packages/astro/src/virtual-modules/`
 
-| Module                     | Purpose                                      | Source                |
-| -------------------------- | -------------------------------------------- | --------------------- |
-| `virtual:astro:routes`     | Route definitions                            | Generated from pages/ |
-| `virtual:astro:manifest`   | Serialized manifest (single source of truth) | Build output          |
-| `virtual:astro:pages`      | Page collections                             | Generated from pages/ |
-| `virtual:astro:renderers`  | Framework renderers                          | Integration config    |
-| `virtual:astro:middleware` | Middleware module                            | src/middleware.ts     |
-| `virtual:astro:dev-css`    | Dev-mode CSS modules                         | Vite dev              |
-| `virtual:astro:app`        | App pipeline                                 | Production runtime    |
-| `virtual:image-service`    | Image service config                         | Config + integrations |
+| Module                     | Purpose                                      | Source                   |
+| -------------------------- | -------------------------------------------- | ------------------------ |
+| `virtual:astro:routes`     | Route definitions                            | Generated from pages/    |
+| `virtual:astro:manifest`   | Serialized manifest (single source of truth) | Build output             |
+| `virtual:astro:pages`      | Page collections                             | Generated from pages/    |
+| `virtual:astro:renderers`  | Framework renderers                          | Integration config       |
+| `virtual:astro:middleware` | Middleware module                            | src/middleware.ts        |
+| `virtual:astro:dev-css`    | Dev-mode CSS modules                         | Vite dev                 |
+| `virtual:astro:app`        | App entrypoint (`createApp`)                 | Dev / production runtime |
+| `virtual:image-service`    | Image service config                         | Config + integrations    |
 
 **Actions Virtual Modules**:
 
@@ -312,10 +280,10 @@ Runtime:
 **File**: `packages/astro/src/content/consts.ts`
 
 ```typescript
-DATA_STORE_FILE = '.astro/data-store.json';
-COLLECTIONS_MANIFEST_FILE = 'collections-manifest.json';
-MODULES_IMPORTS_FILE = 'modules-imports.json';
-ASSET_IMPORTS_FILE = 'asset-imports.json';
+DATA_STORE_FILE = 'data-store.json';
+COLLECTIONS_MANIFEST_FILE = 'collections/collections.json';
+MODULES_IMPORTS_FILE = 'content-modules.mjs';
+ASSET_IMPORTS_FILE = 'content-assets.mjs';
 ```
 
 ### Live Collections (Astro 5+)
@@ -324,7 +292,7 @@ ASSET_IMPORTS_FILE = 'asset-imports.json';
 
 **Configuration**: Separate from build-time collections
 
-- Build-time: `src/content/config.ts`
+- Build-time: `src/content.config.ts`
 - Runtime: `src/live.config.ts`
 
 **Loader Protocol**: Loaders must implement standard interface
@@ -337,27 +305,30 @@ Vite plugins execute within Vite's context (similar to runtime/server).
 
 ### Build Plugins
 
-**Location**: `packages/astro/src/core/build/plugins/`
+**Location**: `packages/astro/src/core/build/plugins/` (registered in `packages/astro/src/core/build/plugins/index.ts`)
 
-**Documentation**: `packages/astro/src/core/build/plugins/README.md`
+**Key Plugin Responsibilities**:
 
-**Plugin Responsibilities**:
+- **`plugin-component-entry`**: Proxies hydrated and `client:only` component entries to re-export only used names
+- **`plugin-analyzer`**: Tracks hydrated components, `client:only` components, and scripts per page during SSR/prerender
+- **`plugin-internals`**: Configures the prerender environment and records build chunks/assets in `BuildInternals`
+- **`plugin-middleware`**: Handles SSR middleware emission
+- **`plugin-css` / `plugin-css-target-lowering`**: Bundles and lowers CSS across environments
+- **`plugin-prerender`**: Collects per-route `prerender` flags from compiled page metadata
+- **`plugin-scripts`**: Bundles hoisted page scripts
+- **`plugin-ssr`**: Creates SSR adapter/server entry points
+- **`plugin-manifest`**: Runs as a post-build hook (`manifestBuildPostHook` in `static-build.ts`) to inject finalized manifest data into chunks containing the `MANIFEST_REPLACE` placeholder
 
-1. **plugin-middleware**: Emits `middleware.mjs` if present
-2. **plugin-renderers**: Collects renderers → `renderers.mjs`
-3. **plugin-pages**: Virtual modules for each page (static builds)
-4. **plugin-ssr**: Creates SSR entry points
-5. **plugin-manifest**: Creates `manifest.mjs` (single source of truth)
+Framework renderers are handled in `packages/vite-plugin-astro/src/internal/vite-plugin-renderers/`, and page virtual modules live in `packages/astro/src/vite-plugin-pages/`.
 
-### Plugin Execution Order
+### Multi-Environment Build Order
 
-Plugins work together in sequence:
+Orchestrated by `viteBuild()` in `packages/astro/src/core/build/static-build.ts`:
 
-1. Middleware plugin runs first
-2. Renderers collected
-3. Pages processed
-4. SSR entries created
-5. Manifest generated (final step)
+1. **Prerender environment** runs first (static prerenderable routes)
+2. **SSR environment** runs second (server runtime entry point)
+3. **Client environment** runs last (consumes client inputs discovered during prerender/SSR)
+4. **Post-build hooks** inject finalized manifest/content data and generate static pages
 
 ## Package Structure
 
@@ -375,7 +346,8 @@ packages/
 │   │   └── types/           # Centralized types
 │   └── test/
 │       ├── fixtures/        # Test fixtures
-│       └── *.test.js        # Unit tests
+│       ├── units/           # Unit tests (*.test.ts)
+│       └── *.test.ts        # Integration tests
 ├── integrations/
 │   ├── react/
 │   ├── vue/

@@ -44,7 +44,7 @@ await loadFixture({
 
 ### Unit Tests (node:test) - PREFERRED
 
-**Location**: `packages/astro/test/*.test.js`
+**Location**: `packages/astro/test/units/**/*.test.ts`
 
 **Runner**: `node:test` via `astro-scripts test`
 
@@ -59,17 +59,17 @@ await loadFixture({
 **Run**:
 
 ```bash
-# All tests in package
-pnpm -C packages/astro exec astro-scripts test "test/**/*.test.js"
+# All unit tests in package
+pnpm -C packages/astro exec astro-scripts test "test/units/**/*.test.ts"
 
 # Single test file
-pnpm -C packages/astro exec astro-scripts test "test/actions.test.js"
+pnpm -C packages/astro exec astro-scripts test "test/actions.test.ts"
 
 # Filter by pattern
-pnpm -C packages/astro exec astro-scripts test "test/**/*.test.js" --match "CSS"
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts" --match "CSS"
 
 # Multiple files
-pnpm -C packages/astro exec astro-scripts test "test/{actions,css,middleware}.test.js"
+pnpm -C packages/astro exec astro-scripts test "test/{actions,css-assets,middleware}.test.ts"
 ```
 
 **Flags**:
@@ -119,7 +119,7 @@ export function processConfigFile(configPath) {
 - Testing adapter integration
 - Testing features that require full Astro context
 
-**Location**: `packages/astro/test/*.test.js` (same location, different purpose)
+**Location**: `packages/astro/test/*.test.ts`
 
 **Pattern**: Uses `loadFixture()` and builds full Astro projects
 
@@ -127,7 +127,7 @@ export function processConfigFile(configPath) {
 
 ### E2E Tests (Playwright) - USE FOR BROWSER ONLY
 
-**Location**: `packages/astro/e2e/*.test.js`
+**Location**: `packages/astro/e2e/*.test.ts`
 
 **When to use**:
 
@@ -322,14 +322,14 @@ Use integration tests only when unit tests are insufficient:
 
 ## Test Utilities
 
-**Location**: `packages/astro/test/test-utils.js`
+**Location**: `packages/astro/test/test-utils.ts`
 
 ### loadFixture(config)
 
 Load a test fixture with configuration.
 
-```javascript
-import { loadFixture } from './test-utils.js';
+```typescript
+import { loadFixture } from './test-utils.ts';
 
 const fixture = await loadFixture({
   root: './fixtures/my-test/',
@@ -401,8 +401,8 @@ const exists = await fixture.pathExists('/index.html');
 
 Test adapter for SSR testing.
 
-```javascript
-import testAdapter from './test-adapter.js';
+```typescript
+import testAdapter from './test-adapter.ts';
 
 const fixture = await loadFixture({
   adapter: testAdapter(),
@@ -413,10 +413,10 @@ const fixture = await loadFixture({
 
 ### Standard Test Structure
 
-```javascript
+```typescript
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadFixture } from './test-utils.js';
+import { loadFixture } from './test-utils.ts';
 
 describe('Feature Name', () => {
   let fixture;
@@ -475,7 +475,7 @@ describe.only('focused suite', () => {
 **Run with**:
 
 ```bash
-node --test --test-only test/my-test.test.js
+node --test --test-only test/my-test.test.ts
 ```
 
 **Warning**:
@@ -508,8 +508,8 @@ test/fixtures/my-test/
   "dependencies": {
     "astro": "workspace:*",
     "@astrojs/react": "workspace:*",
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
 ```
@@ -518,7 +518,7 @@ test/fixtures/my-test/
 
 - `"astro": "workspace:*"` → Links to local astro package
 - `"@astrojs/*": "workspace:*"` → Links to local integrations
-- `"react": "catalog:"` → Uses version from catalog in root package.json
+- External packages (e.g. `"react"`) → Explicit semver ranges matching existing fixtures (this repo does not use a pnpm catalog)
 
 ### Fixture astro.config.mjs
 
@@ -567,10 +567,10 @@ rm -rf test/fixtures/my-test/dist
 
 ```bash
 # Sequential execution (default)
-pnpm -C packages/astro exec astro-scripts test "test/**/*.test.js"
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts"
 
 # Parallel (faster but can cause issues)
-pnpm -C packages/astro exec astro-scripts test "test/**/*.test.js" --parallel
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts" --parallel
 ```
 
 ## Testing Patterns
@@ -612,8 +612,8 @@ describe('Virtual Modules', () => {
 
 ### Testing SSR
 
-```javascript
-import testAdapter from './test-adapter.js';
+```typescript
+import testAdapter from './test-adapter.ts';
 
 describe('SSR', () => {
   let fixture;
@@ -640,9 +640,12 @@ describe('SSR', () => {
 
 ### Testing Content Collections
 
-```javascript
+```typescript
+import fs from 'node:fs/promises';
+import * as devalue from 'devalue';
+
 describe('Content Collections', () => {
-  it('should generate types', async () => {
+  it('should generate data store and types', async () => {
     const fixture = await loadFixture({
       root: './fixtures/content-collections/',
       outDir: './dist/content-collections/',
@@ -650,13 +653,19 @@ describe('Content Collections', () => {
 
     await fixture.build();
 
-    // Check data store
-    const dataStore = await fixture.readFile('../.astro/data-store.json');
-    const parsed = JSON.parse(dataStore);
-    assert.ok(parsed.collections.blog);
+    // Check data store (builds write a devalue-serialized Map to config.cacheDir; dev writes to .astro/)
+    const rawDataStore = await fs.readFile(
+      new URL('./node_modules/.astro/data-store.json', fixture.config.root),
+      'utf-8',
+    );
+    const collections = devalue.parse(rawDataStore);
+    assert.ok(collections.has('blog'));
 
-    // Check types
-    const types = await fixture.readFile('../.astro/types.d.ts');
+    // Check generated content types (.astro/types.d.ts only contains /// <reference /> directives)
+    const types = await fs.readFile(
+      new URL('./.astro/content.d.ts', fixture.config.root),
+      'utf-8',
+    );
     assert.match(types, /declare module 'astro:content'/);
   });
 });
@@ -713,13 +722,13 @@ interface Options {
 
 export async function createKey({ logger, keyGenerator }: Options) {
   const key = await keyGenerator.generate();
-  logger.info(`Key: ${key}`);
+  logger.info('crypto', `Key: ${key}`);
   return key;
 }
 
-// test/create-key.test.js
-import { SpyLogger } from './test-utils.js';
-import { FakeKeyGenerator } from './test-utils.js';
+// test/units/cli/create-key.test.ts
+import { SpyLogger } from '../test-utils.ts';
+import { FakeKeyGenerator } from './utils.ts';
 
 it('logs the generated key', async () => {
   const logger = new SpyLogger();
@@ -731,33 +740,12 @@ it('logs the generated key', async () => {
 });
 ```
 
-### Test-Specific Abstractions
+### Shared Unit-Test Abstractions
 
-```javascript
-// test/test-utils.js
+Reuse existing helpers instead of reimplementing them (see [`reference/unit-testing.md`](../../../reference/unit-testing.md)):
 
-export class SpyLogger {
-  logs = [];
-
-  info(message) {
-    this.logs.push({ level: 'info', message });
-  }
-
-  error(message) {
-    this.logs.push({ level: 'error', message });
-  }
-}
-
-export class FakeKeyGenerator {
-  constructor(key) {
-    this.key = key;
-  }
-
-  async generate() {
-    return this.key;
-  }
-}
-```
+- `SpyLogger` (extends `AstroLogger`, captures writes in `.logs`) → `packages/astro/test/units/test-utils.ts`
+- `FakeKeyGenerator` (and other CLI spies/fakes) → `packages/astro/test/units/cli/utils.ts`
 
 ## Debugging Test Failures
 
@@ -765,10 +753,10 @@ export class FakeKeyGenerator {
 
 ```bash
 # Single test file
-node --test test/my-test.test.js
+node --test test/my-test.test.ts
 
 # With focused test
-node --test --test-only test/my-test.test.js
+node --test --test-only test/my-test.test.ts
 ```
 
 ### 2. Check Fixture Setup
@@ -805,9 +793,9 @@ rm -rf test/fixtures/my-test/node_modules/.vite
 
 ### 5. Verify outDir Uniqueness
 
-```javascript
-// Check if another test uses same outDir
-grep -r "outDir.*dist/my-test" test/**/*.test.js
+```bash
+# Check if another test uses same outDir
+grep -r "outDir.*dist/my-test" test/**/*.test.ts
 ```
 
 ### 6. Debug Timeouts in CI
@@ -819,7 +807,7 @@ grep -r "outDir.*dist/my-test" test/**/*.test.js
 ```json
 // package.json
 {
-  "test": "astro-scripts test --parallel \"test/**/*.test.js\""
+  "test": "astro-scripts test --parallel \"test/**/*.test.ts\""
 }
 ```
 
@@ -831,10 +819,10 @@ grep -r "outDir.*dist/my-test" test/**/*.test.js
 
 ```bash
 # Fast iteration
-pnpm -C packages/astro exec astro-scripts test "test/my-feature.test.js" --watch
+pnpm -C packages/astro exec astro-scripts test "test/my-feature.test.ts" --watch
 
 # Filter by pattern
-pnpm -C packages/astro exec astro-scripts test -m "should handle errors"
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts" -m "should handle errors"
 ```
 
 ### Full Test Suite
@@ -865,13 +853,13 @@ pnpm run test
 
 ### "Test timeout exceeded"
 
-**Cause**: Test takes too long (default: 30s)
+**Cause**: Test takes too long (`astro-scripts test` defaults to 10 minutes / `600000` ms locally and 31 minutes / `1860000` ms in CI, unless overridden in the package's `test` script)
 
 **Fix**:
 
 ```bash
-# Increase timeout
-pnpm -C packages/astro exec astro-scripts test --timeout 60000 "test/slow.test.js"
+# Override timeout in milliseconds (e.g. 15 minutes)
+pnpm -C packages/astro exec astro-scripts test --timeout 900000 "test/slow.test.ts"
 ```
 
 ### "Port already in use"
@@ -970,4 +958,4 @@ Before considering a feature complete:
 - CONTRIBUTING.md: Testing section
 - CONTRIBUTING.md: Making code testable (lines 347-531)
 - Fixtures: `packages/astro/test/fixtures/`
-- Test utils: `packages/astro/test/test-utils.js`
+- Test utils: `packages/astro/test/test-utils.ts` (integration) and `packages/astro/test/units/test-utils.ts` (unit)

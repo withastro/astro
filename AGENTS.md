@@ -111,10 +111,10 @@ Use `pnpm -C <dir> <command>` for project-local script commands when working in 
 
 - Run `pnpm test` in workspace root or package directory to run full test suite (can be slow!)
 - Integration tests live in special `packages/integrations` folders.
-- Example: `pnpm -C <package-directory> exec astro-scripts test` - Run a single package test suite
-- Example: `pnpm -C <package-directory> exec astro-scripts test "test/actions.test.js"` - Run a single test file
-- Example: `pnpm -C <package-directory> exec astro-scripts test "test/**/*.test.js" --match "CSS"` - Run specific tests matching a string or regex patterns
-- Example: `pnpm -C <package-directory> exec astro-scripts test "test/{actions,css,middleware}.test.js"` - Run multiple test files
+- Example: `pnpm -C <package-directory> exec astro-scripts test "test/**/*.test.ts"` - Run a single package test suite
+- Example: `pnpm -C <package-directory> exec astro-scripts test "test/actions.test.ts"` - Run a single test file
+- Example: `pnpm -C <package-directory> exec astro-scripts test "test/**/*.test.ts" --match "CSS"` - Run specific tests matching a string or regex patterns
+- Example: `pnpm -C <package-directory> exec astro-scripts test "test/{actions,css-assets,middleware}.test.ts"` - Run multiple test files
 - Key flags:
   - `--match` / `-m`: Filter tests by name pattern (regex)
   - `--only` / `-o`: Run only tests marked with `.only`
