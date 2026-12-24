@@ -189,6 +189,42 @@ describe('cloudflareConfigCustomizer', () => {
 		});
 	});
 
+	describe('URL transformations', () => {
+		it('enables URL transformations with allowed origins', () => {
+			const result = cloudflareConfigCustomizer({
+				resolveUrlTransformations: () => ({ allowedOrigins: ['cms.example.com'] }),
+			})(createConfig());
+
+			assert.deepEqual(result.worker.images, {
+				urlTransformations: { enabled: true, allowedOrigins: ['cms.example.com'] },
+			});
+		});
+
+		it('enables URL transformations for the same zone without allowed origins', () => {
+			const result = cloudflareConfigCustomizer({ resolveUrlTransformations: () => ({}) })(
+				createConfig(),
+			);
+
+			assert.deepEqual(result.worker.images, { urlTransformations: { enabled: true } });
+		});
+
+		it('does not override user URL transformations', () => {
+			const result = cloudflareConfigCustomizer({
+				resolveUrlTransformations: () => {
+					throw new Error('should not be called');
+				},
+			})(createConfig({ images: { urlTransformations: { enabled: false } } }));
+
+			assert.deepEqual(result.worker.images, { urlTransformations: { enabled: false } });
+		});
+
+		it('does not enable URL transformations by default', () => {
+			const result = cloudflareConfigCustomizer()(createConfig());
+
+			assert.equal(result.worker.images, undefined);
+		});
+	});
+
 	describe('assets binding', () => {
 		it('adds the default ASSETS binding through env', () => {
 			const result = cloudflareConfigCustomizer()(createConfig());

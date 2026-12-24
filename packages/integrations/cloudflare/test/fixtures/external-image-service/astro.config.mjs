@@ -6,4 +6,7 @@ export default defineConfig({
 		imageService: 'cloudflare',
 	}),
 	output: 'server',
+	image: {
+		remotePatterns: [{ protocol: 'https', hostname: 'cms.example.com', pathname: '/images/**' }],
+	},
 });
