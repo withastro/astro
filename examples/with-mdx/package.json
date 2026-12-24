@@ -15,7 +15,7 @@
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
     "@astrojs/preact": "^6.1.7",
-    "astro": "^7.5.3",
+    "astro": "^7.5.4",
     "preact": "^11.3.0"
   }
 }
