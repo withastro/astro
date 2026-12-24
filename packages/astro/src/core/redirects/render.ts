@@ -41,7 +41,8 @@ export function computeRedirectStatus(
  * the redirect string (e.g. `/[slug]/page` → `/hello/page`).
  *
  * When `redirectRoute` is provided its route generator is used; otherwise params
- * are substituted manually into the string redirect target.
+ * are substituted manually into the string redirect target, or after the host of
+ * an external URL.
  */
 export function resolveRedirectTarget(
 	params: Params,
@@ -52,24 +53,29 @@ export function resolveRedirectTarget(
 	if (typeof redirectRoute !== 'undefined') {
 		const generate = getRouteGenerator(redirectRoute.segments, trailingSlash);
 		return generate(params) || redirectRoute?.pathname || '/';
-	} else if (typeof redirect === 'string') {
-		if (redirectIsExternal(redirect)) {
-			return redirect;
-		} else {
-			let target = redirect;
-			for (const param of Object.keys(params)) {
-				const paramValue = params[param]!;
-				// Pass a replacer so `$`-prefixed sequences in the param value are inserted literally (#18010)
-				target = target
-					.replace(`[${param}]`, () => paramValue)
-					.replace(`[...${param}]`, () => paramValue);
-			}
-			return target;
-		}
 	} else if (typeof redirect === 'undefined') {
 		return '/';
+	} else if (typeof redirect === 'object' && !redirectIsExternal(redirect)) {
+		return redirect.destination;
 	}
-	return redirect.destination;
+	const destination = typeof redirect === 'string' ? redirect : redirect.destination;
+	// A param in the host could send visitors to another site, e.g. `evil.com\`.
+	const pathStart = redirectIsExternal(redirect) ? getExternalPathStart(destination) : 0;
+	let target = destination.slice(pathStart);
+	for (const param of Object.keys(params)) {
+		const paramValue = params[param]!;
+		// Pass a replacer so `$`-prefixed sequences in the param value are inserted literally (#18010)
+		target = target
+			.replaceAll(`[${param}]`, () => paramValue)
+			.replaceAll(`[...${param}]`, () => paramValue);
+	}
+	return destination.slice(0, pathStart) + target;
+}
+
+function getExternalPathStart(url: string): number {
+	const authorityStart = url.indexOf('//') + 2;
+	const authorityLength = url.slice(authorityStart).search(/[/?#]/);
+	return authorityLength === -1 ? url.length : authorityStart + authorityLength;
 }
 
 export async function renderRedirect(state: FetchState) {
@@ -77,19 +83,16 @@ export async function renderRedirect(state: FetchState) {
 	const routeData = state.routeData!;
 	const { redirect, redirectRoute } = routeData;
 	const status = computeRedirectStatus(state.request.method, redirect, redirectRoute);
-	const headers = {
-		location: encodeURI(
-			resolveRedirectTarget(state.params!, redirect, redirectRoute, state.manifest.trailingSlash),
-		),
-	};
+	const target = resolveRedirectTarget(
+		state.params!,
+		redirect,
+		redirectRoute,
+		state.manifest.trailingSlash,
+	);
 	if (redirect && redirectIsExternal(redirect)) {
-		if (typeof redirect === 'string') {
-			return Response.redirect(redirect, status);
-		} else {
-			return Response.redirect(redirect.destination, status);
-		}
+		return Response.redirect(target, status);
 	}
-	return new Response(null, { status, headers });
+	return new Response(null, { status, headers: { location: encodeURI(target) } });
 }
 
 /**

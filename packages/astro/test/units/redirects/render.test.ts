@@ -115,6 +115,20 @@ describe('redirects/render', () => {
 			assert.equal(response.headers.get('location'), 'https://example.com/');
 		});
 
+		it('substitutes parameters into an external redirect', async () => {
+			const state = createMockFetchState({
+				routeData: {
+					type: 'redirect',
+					redirect: 'https://example.com/posts/[slug]',
+				},
+				params: { slug: 'my-post' },
+			});
+
+			const response = await renderRedirect(state);
+
+			assert.equal(response.headers.get('location'), 'https://example.com/posts/my-post');
+		});
+
 		it('substitutes single dynamic parameter', async () => {
 			const state = createMockFetchState({
 				routeData: {
@@ -272,6 +286,63 @@ describe('resolveRedirectTarget', () => {
 		assert.equal(
 			resolveRedirectTarget({}, { status: 301, destination: '/new' }, undefined, 'ignore'),
 			'/new',
+		);
+	});
+
+	it('substitutes params into an external URL', () => {
+		assert.equal(
+			resolveRedirectTarget({ slug: 'hello' }, 'https://example.com/[slug]', undefined, 'ignore'),
+			'https://example.com/hello',
+		);
+		assert.equal(
+			resolveRedirectTarget({ rest: 'a/b' }, 'https://example.com/[...rest]', undefined, 'ignore'),
+			'https://example.com/a/b',
+		);
+		assert.equal(
+			resolveRedirectTarget(
+				{ slug: 'hello' },
+				{ status: 302, destination: 'https://example.com/[slug]' },
+				undefined,
+				'ignore',
+			),
+			'https://example.com/hello',
+		);
+	});
+
+	it('does not fill params into the host of an external URL', () => {
+		assert.equal(
+			resolveRedirectTarget(
+				{ team: 'evil.com\\' },
+				'https://[team].example.com/[team]',
+				undefined,
+				'ignore',
+			),
+			'https://[team].example.com/evil.com\\',
+		);
+		assert.equal(
+			resolveRedirectTarget(
+				{ rest: 'evil.com/x' },
+				'//[...rest].example.com/',
+				undefined,
+				'ignore',
+			),
+			'//[...rest].example.com/',
+		);
+	});
+
+	it('substitutes every occurrence of a param', () => {
+		assert.equal(
+			resolveRedirectTarget(
+				{ slug: 'hello' },
+				'https://example.com/[slug]?ref=[slug]',
+				undefined,
+				'ignore',
+			),
+			'https://example.com/hello?ref=hello',
+		);
+		assert.equal(
+			resolveRedirectTarget({ slug: 'hello' }, '/[slug]/[slug]', undefined, 'ignore'),
+			'/hello/hello',
 		);
 	});
 
