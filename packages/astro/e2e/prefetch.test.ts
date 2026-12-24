@@ -22,12 +22,14 @@ test.afterEach(() => {
  * @param count Also expect that it's prefetched this amount of times
  */
 async function expectUrlPrefetched(url: string, page: Page, count?: number) {
-	try {
-		await expect(page.locator(`link[rel="prefetch"][href$="${url}"]`)).toBeAttached();
-	} catch {
-		// If link is not found, check if it was fetched via `fetch()`
-		expect(reqUrls, `${url} is not prefetched via link or fetch`).toContainEqual(url);
-	}
+	// Clicking a link navigates away and drops the `<link>`, so check both signals on each attempt
+	await expect(async () => {
+		const linkCount = await page.locator(`link[rel="prefetch"][href$="${url}"]`).count();
+		if (linkCount === 0) {
+			// If link is not found, check if it was fetched via `fetch()`
+			expect(reqUrls, `${url} is not prefetched via link or fetch`).toContainEqual(url);
+		}
+	}).toPass({ timeout: 6_000 });
 
 	if (count != null) {
 		const linkCount = await page.locator(`link[rel="prefetch"][href$="${url}"]`).count();
