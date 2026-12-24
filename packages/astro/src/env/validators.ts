@@ -190,10 +190,13 @@ export function validateEnvVariable(
  */
 export function validateEnvPrefixAgainstSchema(config: AstroConfig): void {
 	const schema = config.env.schema;
-	const envPrefix = config.vite?.envPrefix;
+	// `create-vite.ts` falls back to `PUBLIC_` when the config sets no prefix, and that fallback is
+	// what Vite exposes to client bundles. Treating an unset prefix as nothing to validate skipped
+	// this guard in the default configuration.
+	const envPrefix = config.vite?.envPrefix ?? 'PUBLIC_';
 
-	// No schema or using default prefix — nothing to validate
-	if (Object.keys(schema).length === 0 || !envPrefix) {
+	// No schema — nothing to validate
+	if (Object.keys(schema).length === 0) {
 		return;
 	}
 
