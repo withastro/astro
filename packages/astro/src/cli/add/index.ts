@@ -1184,13 +1184,7 @@ async function setupIntegrationConfig(opts: {
 type GitignoreEntry = { type: 'file' | 'folder'; pattern: string };
 
 const adapterGitignoreEntries = new Map<string, GitignoreEntry[]>([
-	[
-		OFFICIAL_ADAPTER_TO_IMPORT_MAP.cloudflare,
-		[
-			{ type: 'folder', pattern: '.wrangler/' },
-			{ type: 'file', pattern: 'worker-configuration.d.ts' },
-		],
-	],
+	[OFFICIAL_ADAPTER_TO_IMPORT_MAP.cloudflare, [{ type: 'folder', pattern: '.cloudflare/' }]],
 	// The Vercel adapter outputs to .vercel/output which should be gitignored
 	[OFFICIAL_ADAPTER_TO_IMPORT_MAP.vercel, [{ type: 'folder', pattern: '.vercel' }]],
 	[OFFICIAL_ADAPTER_TO_IMPORT_MAP.netlify, [{ type: 'folder', pattern: '.netlify/' }]],
