@@ -80,19 +80,25 @@ export function matchHostname(
 ): boolean {
 	if (!hostname) {
 		return true;
-	} else if (!allowWildcard || !hostname.startsWith('*')) {
-		return hostname === url.hostname;
-	} else if (hostname.startsWith('**.')) {
-		const slicedHostname = hostname.slice(2); // ** length
-		return slicedHostname !== url.hostname && url.hostname.endsWith(slicedHostname);
-	} else if (hostname.startsWith('*.')) {
-		const slicedHostname = hostname.slice(1); // * length
+	}
+	// DNS hostnames are case-insensitive, so fold both sides to lower case
+	// before comparing. A pattern comes from user config and may use
+	// uppercase letters, while `URL` lower-cases the hostname it parses.
+	const pattern = hostname.toLowerCase();
+	const host = url.hostname.toLowerCase();
+	if (!allowWildcard || !pattern.startsWith('*')) {
+		return pattern === host;
+	} else if (pattern.startsWith('**.')) {
+		const slicedHostname = pattern.slice(2); // ** length
+		return slicedHostname !== host && host.endsWith(slicedHostname);
+	} else if (pattern.startsWith('*.')) {
+		const slicedHostname = pattern.slice(1); // * length
 		// Check if url hostname ends with the base domain
-		if (!url.hostname.endsWith(slicedHostname)) {
+		if (!host.endsWith(slicedHostname)) {
 			return false;
 		}
 		// Extract the subdomain part (before the base domain, excluding the dot)
-		const subdomainWithDot = url.hostname.slice(0, -(slicedHostname.length - 1));
+		const subdomainWithDot = host.slice(0, -(slicedHostname.length - 1));
 		// Should be exactly one subdomain part followed by a dot
 		return subdomainWithDot.endsWith('.') && !subdomainWithDot.slice(0, -1).includes('.');
 	}
