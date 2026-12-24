@@ -62,36 +62,31 @@ test.describe('Dev Toolbar', () => {
 		const astroWindow = astroAppCanvas.locator('astro-dev-toolbar-window');
 		await expect(astroWindow).toHaveCount(1);
 		await expect(astroWindow).toBeVisible();
+		await expect(astroWindow.getByRole('heading', { name: 'Featured integrations' })).toHaveCount(
+			0,
+		);
 
 		// Toggle app off
 		await appButton.click();
 		await expect(astroWindow).not.toBeVisible();
 	});
 
-	test('show integration app', async ({ page, astro }) => {
+	test('shows the Astro menu after client-side navigation', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/view-transition-a'));
 
-		let toolbar = page.locator('astro-dev-toolbar');
-		let appButton = toolbar.locator('button[data-app-id="astro:home"]');
+		const toolbar = page.locator('astro-dev-toolbar');
+		const appButton = toolbar.locator('button[data-app-id="astro:home"]');
+		const astroAppCanvas = toolbar.locator(
+			'astro-dev-toolbar-app-canvas[data-app-id="astro:home"]',
+		);
+		const docsLink = astroAppCanvas.getByRole('link', { name: 'Documentation' });
 		await appButton.click();
+		await expect(docsLink).toBeVisible();
 
-		let astroAppCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:home"]');
-		let astroToolbarCards = await astroAppCanvas.locator('astro-dev-toolbar-card');
-		await page.waitForSelector('astro-dev-toolbar-card');
-		await expect(astroToolbarCards.first()).toBeVisible();
-
-		let consolePromise = page.waitForEvent('console');
 		await page.click('#go-to-b');
-		await consolePromise;
-
-		toolbar = page.locator('astro-dev-toolbar');
-		appButton = toolbar.locator('button[data-app-id="astro:home"]');
+		await expect(page.locator('#go-to-a')).toBeVisible();
 		await appButton.click();
-
-		astroAppCanvas = toolbar.locator('astro-dev-toolbar-app-canvas[data-app-id="astro:home"]');
-		astroToolbarCards = await astroAppCanvas.locator('astro-dev-toolbar-card');
-		await page.waitForSelector('astro-dev-toolbar-card');
-		await expect(astroToolbarCards.first()).toBeVisible();
+		await expect(docsLink).toBeVisible();
 	});
 
 	test('xray shows highlights and tooltips', async ({ page, astro }) => {
