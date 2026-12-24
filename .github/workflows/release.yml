@@ -12,6 +12,20 @@ on:
       - "5-legacy"
       - "6-legacy"
 
+# Version runs on a branch queue instead of racing: two merges close together otherwise start
+# two runs that both rewrite changeset-release/<branch>, and the slower one can push a release PR
+# built on the older commit, missing the newer merge and its changeset. A newer queued run
+# replaces an older queued one, so the newest commit's run always pushes last.
+#
+# A merged release PR ("[ci] release") publishes, and must never be replaced in the queue, so each
+# of those runs gets a group of its own.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}-${{
+      startsWith(github.event.head_commit.message, '[ci] release') && github.sha || 'version'
+    }}
+  cancel-in-progress: false
+
 defaults:
   run:
     shell: bash
