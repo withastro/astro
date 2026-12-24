@@ -6,6 +6,7 @@ import {
 	containsServerDirective,
 	renderServerIslandRuntime,
 } from '@astrojs/runtime/_internal/server/render/server-islands.js';
+import { SERVER_ISLAND_START } from '@astrojs/runtime/_internal/server/render/server-islands-shared.js';
 import type { SSRResult } from '../../../dist/types/public/internal.js';
 import type {
 	RenderDestination,
@@ -95,6 +96,62 @@ function runIslandScript(islandContent: string, fetch: () => Promise<Response>) 
 	return new AsyncFunction('fetch', 'document', `${runtime}\n${islandContent}`)(fetch, document);
 }
 
+/**
+ * Run `replaceServerIsland` against a minimal fake DOM: a flat list of sibling nodes that ends with
+ * the island script. Returns the sibling list after the replacement as readable labels.
+ */
+async function runIslandScriptOnSiblings(
+	siblings: Array<{ type: 'comment' | 'text' | 'element' | 'island-script'; data: string }>,
+	html = '<p>island</p>',
+) {
+	const nodes: any[] = [];
+	const makeNode = (nodeType: number, data: string | undefined, label: string) => {
+		const node: any = {
+			nodeType,
+			data,
+			label,
+			get previousSibling() {
+				const index = nodes.indexOf(node);
+				return index > 0 ? nodes[index - 1] : null;
+			},
+			remove() {
+				nodes.splice(nodes.indexOf(node), 1);
+			},
+			hasAttribute(name: string) {
+				return name === 'data-island-id' && label.startsWith('island-script');
+			},
+			before(other: any) {
+				nodes.splice(nodes.indexOf(node), 0, other);
+			},
+		};
+		return node;
+	};
+	for (const { type, data } of siblings) {
+		const nodeType = type === 'comment' ? 8 : type === 'text' ? 3 : 1;
+		nodes.push(makeNode(nodeType, nodeType === 1 ? undefined : data, `${type}:${data}`));
+	}
+	const hostScript = makeNode(1, undefined, 'island-script:self');
+	nodes.push(hostScript);
+
+	const runtime = renderServerIslandRuntime()
+		.replace(/^<script>/, '')
+		.replace(/<\/script>$/, '');
+	const document = {
+		querySelector: () => hostScript,
+		createRange: () => ({
+			createContextualFragment: (content: string) => makeNode(11, undefined, `island:${content}`),
+		}),
+	};
+	const response = new Response(html, { headers: { 'content-type': 'text/html' } });
+	const AsyncFunction = (async () => {}).constructor as FunctionConstructor;
+	await new AsyncFunction(
+		'document',
+		'response',
+		`${runtime}\nawait replaceServerIsland('id', response);`,
+	)(document, response);
+	return nodes.map((node) => node.label);
+}
+
 // #endregion
 
 // #region renderServerIslandRuntime
@@ -125,6 +182,54 @@ describe('renderServerIslandRuntime', () => {
 		const response = new Response('<p>island</p>', { headers: { 'content-type': 'text/html' } });
 		response.text = () => Promise.reject(new TypeError('network error'));
 		await runIslandScript(`await replaceServerIsland('id', await fetch());`, async () => response);
+	});
+
+	it('removes the whole fallback, including comments inside it', async () => {
+		const result = await runIslandScriptOnSiblings([
+			{ type: 'element', data: 'before' },
+			{ type: 'comment', data: SERVER_ISLAND_START },
+			{ type: 'comment', data: '[' },
+			{ type: 'element', data: 'fallback-a' },
+			{ type: 'comment', data: ' loading ' },
+			{ type: 'element', data: 'fallback-b' },
+			{ type: 'comment', data: ']' },
+		]);
+		assert.deepEqual(result, ['element:before', 'island:<p>island</p>']);
+	});
+
+	it('removes a fallback without comments up to the start marker only', async () => {
+		const result = await runIslandScriptOnSiblings([
+			{ type: 'comment', data: 'unrelated' },
+			{ type: 'element', data: 'before' },
+			{ type: 'comment', data: SERVER_ISLAND_START },
+			{ type: 'text', data: 'Loading...' },
+		]);
+		assert.deepEqual(result, ['comment:unrelated', 'element:before', 'island:<p>island</p>']);
+	});
+
+	it('keeps the previous behavior when the start marker is not a sibling', async () => {
+		const result = await runIslandScriptOnSiblings([
+			{ type: 'element', data: 'before' },
+			{ type: 'comment', data: 'unrelated' },
+			{ type: 'text', data: 'Loading...' },
+		]);
+		assert.deepEqual(result, ['element:before', 'island:<p>island</p>']);
+	});
+
+	it('does not remove content of an earlier island when its own marker is missing', async () => {
+		const result = await runIslandScriptOnSiblings([
+			{ type: 'comment', data: SERVER_ISLAND_START },
+			{ type: 'element', data: 'other-fallback' },
+			{ type: 'island-script', data: 'other' },
+			{ type: 'comment', data: ' note ' },
+			{ type: 'text', data: 'Loading...' },
+		]);
+		assert.deepEqual(result, [
+			`comment:${SERVER_ISLAND_START}`,
+			'element:other-fallback',
+			'island-script:other',
+			'island:<p>island</p>',
+		]);
 	});
 });
 
