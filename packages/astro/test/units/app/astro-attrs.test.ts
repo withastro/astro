@@ -85,6 +85,11 @@ const attributesPage = createComponent(() => {
     <span id="boolean-attr-number-truthy"${addAttribute(1, 'allowfullscreen')} />
     <span id="boolean-attr-number-falsy"${addAttribute(0, 'allowfullscreen')} />
 
+    <span id="multiple-true"${addAttribute(true, 'multiple')} />
+    <span id="multiple-false"${addAttribute(false, 'multiple')} />
+    <span id="ismap-true"${addAttribute(true, 'ismap')} />
+    <span id="ismap-false"${addAttribute(false, 'ismap')} />
+
     <span id="data-attr-true"${addAttribute(true, 'data-foobar')} />
     <span id="data-attr-false"${addAttribute(false, 'data-foobar')} />
     <span id="data-attr-string-truthy"${addAttribute('foo', 'data-foobar')} />
@@ -214,6 +219,11 @@ describe('Attributes', async () => {
 			'boolean-attr-string-falsy': { attribute: 'allowfullscreen', value: undefined },
 			'boolean-attr-number-truthy': { attribute: 'allowfullscreen', value: '' },
 			'boolean-attr-number-falsy': { attribute: 'allowfullscreen', value: undefined },
+			// Note: cheerio normalizes boolean `multiple` to the string "multiple"
+			'multiple-true': { attribute: 'multiple', value: 'multiple' },
+			'multiple-false': { attribute: 'multiple', value: undefined },
+			'ismap-true': { attribute: 'ismap', value: '' },
+			'ismap-false': { attribute: 'ismap', value: undefined },
 			'data-attr-true': { attribute: 'data-foobar', value: 'true' },
 			'data-attr-false': { attribute: 'data-foobar', value: 'false' },
 			'data-attr-string-truthy': { attribute: 'data-foobar', value: 'foo' },
@@ -239,6 +249,7 @@ describe('Attributes', async () => {
 			'hidden="until-found" should preserve the attribute value',
 		);
 		assert.ok(!html.includes('allowfullscreen='), 'boolean attributes should not have values');
+		assert.ok(!html.includes('multiple='), 'multiple should not have a value');
 		assert.ok(
 			!/id="data-attr-string-falsy"\s+data-foobar=/.test(html),
 			"data attributes should not have values if it's an empty string",

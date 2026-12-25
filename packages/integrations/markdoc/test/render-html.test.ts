@@ -80,6 +80,13 @@ function renderSimpleChecks(html: string) {
 	assert.ok(video, 'A video element should exist');
 	assert.ok(video.hasAttribute('autoplay'), 'The video element should have the autoplay attribute');
 	assert.ok(video.hasAttribute('muted'), 'The video element should have the muted attribute');
+
+	const select = document.querySelector('select');
+	assert.ok(select, 'A select element should exist');
+	assert.ok(
+		select.hasAttribute('multiple'),
+		'The select element should have the multiple attribute',
+	);
 }
 
 function renderNestedHTMLChecks(html: string) {
