@@ -10,6 +10,7 @@ const baseOptions = {
 	port: 4321,
 	staticHeaders: false,
 	bodySizeLimit: 0,
+	shutdown: { timeout: 30_000, exit: true },
 };
 
 // `resolveClientDir` walks up from the location of `dist/shared.js`, so using its
