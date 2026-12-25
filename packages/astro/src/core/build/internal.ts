@@ -136,6 +136,13 @@ export interface BuildInternals {
 	astroViteManifestDirectories: Set<string>;
 
 	/**
+	 * Server build assets emitted with emitServerAsset(). They stay in the
+	 * server output (they are never moved to the client) and are not static
+	 * files, however they are referenced.
+	 */
+	serverOnlyAssets: Set<string>;
+
+	/**
 	 * Chunks extracted during build that need post-build injection (manifest, content).
 	 * Populated by top-level buildApp, consumed by post plugin.
 	 */
@@ -221,6 +228,7 @@ export function createBuildInternals(): BuildInternals {
 		clientChunksAndAssets: new Set(),
 		ssrAssetsPerEnvironment: new Map(),
 		astroViteManifestDirectories: new Set(),
+		serverOnlyAssets: new Set(),
 	};
 }
 
