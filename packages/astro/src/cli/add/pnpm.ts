@@ -19,6 +19,8 @@ export interface PnpmBuildApproval {
  * Returns how to approve the build scripts of dependencies installed by the given integrations
  * when running `pnpm add`. `getVersion` is only called when such dependencies exist.
  *
+ * Packages that the project already allows or denies in `allowBuilds` are left out.
+ *
  * pnpm v11+ enables `strictDepBuilds` by default, which makes `pnpm add` exit with
  * `ERR_PNPM_IGNORED_BUILDS` when a new dependency has an unapproved build script.
  *
@@ -45,27 +47,57 @@ export async function getPnpmBuildApproval(
 	const [major, minor] = ((await getVersion()) ?? '').split('.').map((n) => Number.parseInt(n, 10));
 	if (!(major >= 11)) return { flags: [] };
 	if (major > 11 || minor >= 23) {
-		return { flags: packages.map((name) => `--allow-build=${name}`) };
+		// Passing the flag is safe when the setting can't be read: for a denied package, pnpm exits with
+		// `ERR_PNPM_OVERRIDING_IGNORED_BUILT_DEPENDENCIES` instead of changing the project's choice.
+		const { allowBuilds } = await readAllowBuilds(runPnpm).catch(() => ({ allowBuilds: {} }));
+		return {
+			flags: filterUndecided(packages, allowBuilds).map((name) => `--allow-build=${name}`),
+		};
 	}
 	return { flags: [], approve: () => mergeAllowBuildsConfig(packages, runPnpm) };
 }
 
-/** Adds `packages` to the `allowBuilds` setting of the pnpm workspace, keeping existing entries. */
-async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Promise<void> {
+/**
+ * Reads the `allowBuilds` setting of the pnpm workspace, which is empty when the project doesn't
+ * set it. Also returns the `scope` flags that make `pnpm config` target the same file.
+ * Throws if pnpm fails or its output can't be parsed.
+ */
+async function readAllowBuilds(
+	runPnpm: RunPnpm,
+): Promise<{ scope: string[]; allowBuilds: Record<string, unknown> }> {
 	// `allowBuilds` lives in the workspace root's `pnpm-workspace.yaml`. `--workspace-root` targets
 	// it from nested packages, but errors outside a workspace. In that case, pnpm creates
 	// `pnpm-workspace.yaml` in the current directory.
 	// - `pnpm config get/set`: https://pnpm.io/cli/config
 	// - `--workspace-root`: https://pnpm.io/pnpm-cli#-w---workspace-root
 	let scope: string[] = ['--workspace-root'];
-	let current: string;
+	let output: string;
 	try {
-		current = await runPnpm([...scope, 'config', 'get', 'allowBuilds', '--json']);
+		output = await runPnpm([...scope, 'config', 'get', 'allowBuilds', '--json']);
 	} catch {
 		scope = [];
-		current = await runPnpm(['config', 'get', 'allowBuilds', '--json']);
+		output = await runPnpm(['config', 'get', 'allowBuilds', '--json']);
 	}
-	const merged = mergeAllowBuilds(current, packages);
+	// For an unset value, pnpm prints `undefined` or nothing at all, depending on the version.
+	if (['', 'undefined'].includes(output.trim())) return { scope, allowBuilds: {} };
+	const value = JSON.parse(output);
+	const isMap = value && typeof value === 'object' && !Array.isArray(value);
+	return { scope, allowBuilds: isMap ? value : {} };
+}
+
+/** Returns the `packages` that `allowBuilds` neither allows nor denies. */
+function filterUndecided(packages: string[], allowBuilds: Record<string, unknown>): string[] {
+	// Some pnpm versions add ignored builds as `<pkg>: set this to true or false`, so an entry only
+	// counts as a choice when it's a boolean.
+	return packages.filter((name) => typeof allowBuilds[name] !== 'boolean');
+}
+
+/** Allows undecided `packages` in the `allowBuilds` setting, keeping existing entries. */
+async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Promise<void> {
+	const { scope, allowBuilds } = await readAllowBuilds(runPnpm);
+	const undecided = filterUndecided(packages, allowBuilds);
+	if (undecided.length === 0) return;
+	const approved = Object.fromEntries(undecided.map((name) => [name, true]));
 	await runPnpm([
 		...scope,
 		'config',
@@ -73,21 +105,9 @@ async function mergeAllowBuildsConfig(packages: string[], runPnpm: RunPnpm): Pro
 		'--location',
 		'project',
 		'allowBuilds',
-		JSON.stringify(merged),
+		JSON.stringify({ ...allowBuilds, ...approved }),
 		'--json',
 	]);
-}
-
-/** Merges `packages` as approved into the JSON output of `pnpm config get allowBuilds --json`. */
-export function mergeAllowBuilds(current: string, packages: string[]): Record<string, unknown> {
-	let existing: unknown;
-	try {
-		existing = JSON.parse(current);
-	} catch {}
-	const merged: Record<string, unknown> =
-		existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {};
-	for (const name of packages) merged[name] = true;
-	return merged;
 }
 
 /** Returns the version of the `pnpm` binary run in `cwd`, or `undefined` if it can't be determined. */

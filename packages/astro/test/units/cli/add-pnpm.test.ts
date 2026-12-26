@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getPnpmBuildApproval, mergeAllowBuilds } from '../../../dist/cli/add/pnpm.js';
+import { getPnpmBuildApproval } from '../../../dist/cli/add/pnpm.js';
 
 const noPnpm = async () => {
 	throw new Error('pnpm should not be called');
 };
+
+const unsetAllowBuilds = async () => '';
 
 describe('astro add with pnpm', () => {
 	it('approves workerd builds via --allow-build with pnpm v11.23+', async () => {
@@ -12,11 +14,55 @@ describe('astro add with pnpm', () => {
 			const approval = await getPnpmBuildApproval(
 				['react', '@astrojs/cloudflare'],
 				async () => version,
-				noPnpm,
+				unsetAllowBuilds,
 			);
 			assert.deepEqual(approval.flags, ['--allow-build=workerd'], version);
 			assert.equal(approval.approve, undefined, version);
 		}
+	});
+
+	describe('pnpm v11.23+', () => {
+		const getFlags = async (runPnpm: (args: string[]) => Promise<string>) => {
+			const approval = await getPnpmBuildApproval(
+				['@astrojs/cloudflare'],
+				async () => '11.29.1',
+				runPnpm,
+			);
+			return approval.flags;
+		};
+
+		it('leaves out packages the project already allows or denies', async () => {
+			assert.deepEqual(await getFlags(async () => '{"esbuild":true,"workerd":false}'), []);
+			assert.deepEqual(await getFlags(async () => '{"workerd":true}'), []);
+		});
+
+		it('approves packages without a choice in allowBuilds', async () => {
+			for (const output of [
+				'undefined\n',
+				'{"esbuild":true,"sharp":false}',
+				'{"workerd":"set this to true or false"}',
+			]) {
+				assert.deepEqual(await getFlags(async () => output), ['--allow-build=workerd'], output);
+			}
+		});
+
+		it('reads allowBuilds from the current directory outside a pnpm workspace', async () => {
+			const flags = await getFlags(async (args) => {
+				if (args.includes('--workspace-root')) {
+					throw new Error('--workspace-root may only be used inside a workspace');
+				}
+				return '{"workerd":false}';
+			});
+			assert.deepEqual(flags, []);
+		});
+
+		it('falls back to --allow-build when allowBuilds cannot be read', async () => {
+			const failing = async () => {
+				throw new Error('unexpected end of the stream');
+			};
+			assert.deepEqual(await getFlags(failing), ['--allow-build=workerd']);
+			assert.deepEqual(await getFlags(async () => 'not json'), ['--allow-build=workerd']);
+		});
 	});
 
 	it('does not approve builds for pnpm versions before v11 or unknown versions', async () => {
@@ -90,20 +136,35 @@ describe('astro add with pnpm', () => {
 				'--json',
 			]);
 		});
-	});
 
-	describe('mergeAllowBuilds', () => {
-		it('keeps existing entries and approves the packages', () => {
-			assert.deepEqual(mergeAllowBuilds('{"esbuild":true,"workerd":false}', ['workerd']), {
-				esbuild: true,
-				workerd: true,
-			});
+		const getWrittenConfig = async (output: string) => {
+			let written: string | undefined;
+			const approval = await getPnpmBuildApproval(
+				['@astrojs/cloudflare'],
+				async () => '11.5.1',
+				async (args) => {
+					if (args.includes('get')) return output;
+					written = args.at(-2);
+					return '';
+				},
+			);
+			await approval.approve!();
+			return written;
+		};
+
+		it('does not change the config when the project already allows or denies workerd', async () => {
+			assert.equal(await getWrittenConfig('{"esbuild":true,"workerd":false}'), undefined);
+			assert.equal(await getWrittenConfig('{"workerd":true}'), undefined);
 		});
 
-		it('handles empty or invalid config output', () => {
-			assert.deepEqual(mergeAllowBuilds('', ['workerd']), { workerd: true });
-			assert.deepEqual(mergeAllowBuilds('undefined', ['workerd']), { workerd: true });
-			assert.deepEqual(mergeAllowBuilds('[]', ['workerd']), { workerd: true });
+		it('approves workerd when the project has no choice for it', async () => {
+			for (const output of ['', 'undefined', '[]', '{"workerd":"set this to true or false"}']) {
+				assert.equal(await getWrittenConfig(output), '{"workerd":true}', output);
+			}
+		});
+
+		it('does not overwrite the config when it cannot be parsed', async () => {
+			await assert.rejects(getWrittenConfig('not json'));
 		});
 	});
 });
