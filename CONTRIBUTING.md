@@ -12,7 +12,7 @@ We welcome contributions of any size and skill level. As an open source project,
 
 ```shell
 node: "^>=22.23.4"
-pnpm: "^10.28.0"
+pnpm: "11.29.1"
 # otherwise, your build will fail
 ```
 
