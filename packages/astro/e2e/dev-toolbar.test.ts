@@ -325,6 +325,17 @@ test.describe('Dev Toolbar', () => {
 		await expect(settingsWindow).not.toBeVisible();
 	});
 
+	test('Settings controls have accessible names', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/'));
+
+		const toolbar = page.locator('astro-dev-toolbar');
+		await toolbar.locator('button[data-app-id="astro:settings"]').click();
+
+		await expect(toolbar.getByRole('checkbox', { name: 'Verbose logging' })).toBeVisible();
+		await expect(toolbar.getByRole('checkbox', { name: 'Disable notifications' })).toBeVisible();
+		await expect(toolbar.getByRole('combobox', { name: 'Placement' })).toBeVisible();
+	});
+
 	test('Opening an app closes the currently opened app', async ({ page, astro }) => {
 		await page.goto(astro.resolveUrl('/'));
 
