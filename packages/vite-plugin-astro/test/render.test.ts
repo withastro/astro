@@ -310,3 +310,36 @@ describe('render API in a build', () => {
 		assert.equal(html.includes('@react-refresh'), false);
 	});
 });
+
+describe('render API in a build with a minified server environment', () => {
+	let html: string;
+
+	before(async () => {
+		await fs.rm(new URL('./fixtures/standalone/dist/minified/', import.meta.url), {
+			recursive: true,
+			force: true,
+		});
+		const builder = await createBuilder({
+			root,
+			logLevel: 'silent',
+			environments: {
+				ssr: { build: { minify: true, outDir: 'dist/minified/server' } },
+				client: { build: { outDir: 'dist/minified/client' } },
+			},
+		});
+		await builder.buildApp();
+		const mod: RenderModule = await import(
+			new URL('./fixtures/standalone/dist/minified/server/render.js', import.meta.url).href
+		);
+		html = await mod.render({ title: 'Hello' });
+	});
+
+	it('replaces the component assets manifest placeholder', async () => {
+		const server = await fs.readFile(
+			new URL('./fixtures/standalone/dist/minified/server/render.js', import.meta.url),
+			'utf-8',
+		);
+		assert.equal(server.includes('__ASTRO_COMPONENT_ASSETS_MANIFEST__'), false);
+		assert.match(html, /<link rel="stylesheet" href="\/assets\/[^"]+\.css">/);
+	});
+});
