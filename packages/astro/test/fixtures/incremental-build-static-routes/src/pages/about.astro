@@ -1,0 +1,11 @@
+---
+import type { GetCacheKey } from 'astro';
+import { FEED_TITLE, FEED_VERSION } from '../data/feed.ts';
+
+export const getCacheKey: GetCacheKey = () => `about-${FEED_VERSION}`;
+---
+<html>
+	<body>
+		<h1>About: {FEED_TITLE}</h1>
+	</body>
+</html>

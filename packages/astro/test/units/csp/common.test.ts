@@ -199,4 +199,20 @@ describe('trackStyleHashes()', () => {
 		});
 		assert.deepStrictEqual(hashes, [await generateCspDigest(content, 'SHA-256')]);
 	});
+
+	it('does not hash the unmerged inline styles of pages', async () => {
+		const internals = createBuildInternals();
+		internals.pagesByViteID.set('/src/pages/index.astro', {
+			styles: [
+				{ depth: 0, order: 0, sheet: { type: 'inline', content: '.a{color:red}\n' } },
+				{ depth: 0, order: 1, sheet: { type: 'inline', content: '.b{color:blue}\n' } },
+			],
+		} as any);
+		const hashes = await trackStyleHashes({
+			internals,
+			settings: { renderers: [] } as any,
+			algorithm: 'SHA-256',
+		});
+		assert.deepStrictEqual(hashes, []);
+	});
 });

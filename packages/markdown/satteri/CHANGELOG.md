@@ -2,6 +2,14 @@
 
 
 
+## 0.5.1
+
+### Patch Changes
+
+- [#19050](https://github.com/withastro/astro/pull/19050) [`09ef7d1`](https://github.com/withastro/astro/commit/09ef7d1e0b45b957a37932c02ca1a7b1708ab1d3) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes reference-style images (e.g. `![alt][id]`) not being optimized by Astro's image processing in Markdown and MDX files rendered with the Sätteri processor
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad)]:
+  - @astrojs/internal-helpers@0.14.1
+
 ## 0.5.0
 
 ### Minor Changes

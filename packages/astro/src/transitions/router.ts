@@ -175,6 +175,15 @@ export function getFallback(): Fallback {
 	return 'animate';
 }
 
+// The URL of the script that runScripts() waits for. The router's own URL is already in the module map, so it is
+// neither fetched nor run again, and a Content-Security-Policy that allowed the router by source allows it, where
+// a data: URL is often blocked. That only holds if the browser loaded the router from exactly this URL: if the
+// router is inlined, import.meta.url is the page, and after a redirect it is not the URL in the module map.
+const waitScriptSrc =
+	inBrowser && performance.getEntriesByName(import.meta.url, 'resource').length > 0
+		? import.meta.url
+		: 'data:application/javascript,';
+
 function runScripts() {
 	let wait = Promise.resolve();
 	let needsWaitForInlineModuleScript = false;
@@ -182,23 +191,26 @@ function runScripts() {
 	// This is not true for inline module scripts, which are deferred but still executed in order.
 	// inline module scripts cannot be awaited for with onload.
 	// Thus to be able to wait for the execution of all scripts, we make sure that the last inline module script
-	// is always followed by an external module script
+	// is always followed by an external module script.
+	// See waitScriptSrc for its URL.
 	for (const script of document.getElementsByTagName('script')) {
 		script.dataset.astroExec === undefined &&
 			script.getAttribute('type') === 'module' &&
 			(needsWaitForInlineModuleScript = script.getAttribute('src') === null);
 	}
-	needsWaitForInlineModuleScript &&
-		document.body.insertAdjacentHTML(
-			'beforeend',
-			`<script type="module" src="data:application/javascript,"/>`,
-		);
+	if (needsWaitForInlineModuleScript) {
+		document.body.insertAdjacentHTML('beforeend', '<script type="module"></script>');
+		document.body.lastElementChild!.setAttribute('src', waitScriptSrc);
+	}
 
 	for (const script of document.getElementsByTagName('script')) {
 		if (script.dataset.astroExec === '') continue;
 		const type = script.getAttribute('type');
 		if (type && type !== 'module' && type !== 'text/javascript') continue;
 		const newScript = document.createElement('script');
+		// Scripts created by the DOM run as soon as they are ready. Module scripts on a loaded page run in
+		// document order, so keep that order; otherwise the external script above can load first.
+		if (type === 'module') newScript.async = false;
 		newScript.innerHTML = script.innerHTML;
 		for (const attr of script.attributes) {
 			if (attr.name === 'src') {
@@ -212,7 +224,11 @@ function runScripts() {
 		newScript.dataset.astroExec = '';
 		script.replaceWith(newScript);
 	}
-	return wait;
+	// When the new page has a modulepreload for the external script, Firefox can fire its load event just before
+	// it runs the inline module scripts, so give those scripts one more task.
+	return needsWaitForInlineModuleScript
+		? wait.then(() => new Promise<void>((r) => setTimeout(r)))
+		: wait;
 }
 
 // Add a new entry to the browser history. This also sets the new page in the browser address bar.
@@ -427,6 +443,10 @@ async function transition(
 
 	if (navigationType !== 'traverse') {
 		if (history.state) scrollPositions.set(history.state.index, { scrollX, scrollY });
+		// Without the Navigation API, a `pushState()` by another script that has not been followed by
+		// a scroll leaves `onRouterEntry` set: the router's entry was left at the current position.
+		else if (!supportsNavigationApi && onRouterEntry)
+			scrollPositions.set(currentHistoryIndex, { scrollX, scrollY });
 		updateScrollPosition({ scrollX, scrollY });
 	}
 	if (samePage(from, to) && !options.formData) {
@@ -741,12 +761,19 @@ if (inBrowser) {
 				}
 			});
 		} else {
-			// Without the Navigation API, `popstate` is the only signal that an entry was left.
-			// A `pushState()` by another script fires nothing, so the position of the router entry it
-			// leaves is not recorded and Back restores the one saved in its `history.state`.
+			// Without the Navigation API, `popstate` is the only event fired when an entry is left.
+			// A `pushState()` by another script fires nothing, so the first scroll after it is the
+			// earliest sign that the router's entry was left. `lastScrollPosition` still holds the
+			// position seen on that entry. The router's own `pushState()` advances
+			// `currentHistoryIndex` with the new entry, so it never matches here. See #19069.
 			addEventListener(
 				'scroll',
 				() => {
+					if (onRouterEntry && history.state?.index !== currentHistoryIndex) {
+						scrollPositions.set(currentHistoryIndex, lastScrollPosition);
+						onRouterEntry = false;
+						return;
+					}
 					lastScrollPosition = { scrollX, scrollY };
 				},
 				{ passive: true },

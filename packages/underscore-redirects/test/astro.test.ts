@@ -152,6 +152,158 @@ describe('Astro', () => {
 		assert.equal(redirects.definitions[0].input, '/old/*');
 		assert.equal(redirects.definitions[0].target, '/new/:splat');
 	});
+
+	it('Dynamic redirect to an external URL targets that URL', () => {
+		for (const redirect of [
+			'https://example.org/[slug]',
+			{ status: 302, destination: 'https://example.org/[slug]' },
+		]) {
+			const route = {
+				pattern: '/ext/[slug]',
+				pathname: undefined,
+				segments: [
+					[{ content: 'ext', dynamic: false, spread: false }],
+					[{ content: 'slug', dynamic: true, spread: false }],
+				],
+				type: 'redirect',
+				redirect,
+				redirectRoute: undefined,
+				entrypoint: '/ext/[slug]',
+				isPrerendered: true,
+				origin: 'internal',
+			} as unknown as IntegrationResolvedRoute;
+
+			const redirects = createRedirectsFromAstroRoutes({
+				config: {
+					build: { format: 'directory' },
+				} as AstroConfig,
+				routeToDynamicTargetMap: new Map([[route, '']]),
+				dir: new URL(import.meta.url),
+				buildOutput: 'static',
+				assets: new Map([['/ext/[slug]', []]]),
+			});
+
+			assert.equal(redirects.definitions[0].input, '/ext/:slug');
+			assert.equal(redirects.definitions[0].target, 'https://example.org/:slug');
+		}
+	});
+
+	it('Dynamic redirect to an external URL substitutes a spread param as a splat', () => {
+		const route = {
+			pattern: '/docs/[...path]',
+			pathname: undefined,
+			segments: [
+				[{ content: 'docs', dynamic: false, spread: false }],
+				[{ content: '...path', dynamic: true, spread: true }],
+			],
+			type: 'redirect',
+			redirect: 'https://example.org/docs/[...path]',
+			redirectRoute: undefined,
+			entrypoint: '/docs/[...path]',
+			isPrerendered: true,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'static',
+			assets: new Map([['/docs/[...path]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].input, '/docs/*');
+		assert.equal(redirects.definitions[0].target, 'https://example.org/docs/:splat');
+	});
+
+	it('Dynamic redirect to an external URL leaves params in the host unfilled', () => {
+		const route = {
+			pattern: '/t/[team]',
+			pathname: undefined,
+			segments: [
+				[{ content: 't', dynamic: false, spread: false }],
+				[{ content: 'team', dynamic: true, spread: false }],
+			],
+			type: 'redirect',
+			redirect: 'https://[team].example.org/[team]',
+			redirectRoute: undefined,
+			entrypoint: '/t/[team]',
+			isPrerendered: true,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'static',
+			assets: new Map([['/t/[team]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].target, 'https://[team].example.org/:team');
+	});
+
+	it('Dynamic redirect without a destination route fills params into the whole path', () => {
+		const route = {
+			pattern: '/old/[slug]',
+			pathname: undefined,
+			segments: [
+				[{ content: 'old', dynamic: false, spread: false }],
+				[{ content: 'slug', dynamic: true, spread: false }],
+			],
+			type: 'redirect',
+			redirect: '/[slug]',
+			redirectRoute: undefined,
+			entrypoint: '/old/[slug]',
+			isPrerendered: false,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'server',
+			assets: new Map([['/old/[slug]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].target, '/:slug');
+	});
+
+	it('Dynamic redirect to an external URL substitutes every occurrence of a param', () => {
+		const route = {
+			pattern: '/ext/[slug]',
+			pathname: undefined,
+			segments: [
+				[{ content: 'ext', dynamic: false, spread: false }],
+				[{ content: 'slug', dynamic: true, spread: false }],
+			],
+			type: 'redirect',
+			redirect: 'https://example.org/[slug]?ref=[slug]',
+			redirectRoute: undefined,
+			entrypoint: '/ext/[slug]',
+			isPrerendered: false,
+			origin: 'internal',
+		} as unknown as IntegrationResolvedRoute;
+
+		const redirects = createRedirectsFromAstroRoutes({
+			config: {
+				build: { format: 'directory' },
+			} as AstroConfig,
+			routeToDynamicTargetMap: new Map([[route, '']]),
+			dir: new URL(import.meta.url),
+			buildOutput: 'server',
+			assets: new Map([['/ext/[slug]', []]]),
+		});
+
+		assert.equal(redirects.definitions[0].target, 'https://example.org/:slug?ref=:slug');
+	});
 });
 
 function createIntegrationRoute(pattern: string, pathname = pattern): IntegrationResolvedRoute {

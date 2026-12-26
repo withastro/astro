@@ -13,6 +13,7 @@ interface MockRouteData {
 	pathname: string | undefined;
 	prerender: boolean;
 	type: string;
+	origin?: string;
 	pattern: RegExp;
 	params: string[];
 	component: string;
@@ -21,6 +22,7 @@ interface MockRouteData {
 	fallbackRoutes: unknown[];
 	isIndex: boolean;
 	mockGetStaticPaths?: () => Array<{ params: Record<string, string> }>;
+	mockGetCacheKey?: () => Promise<string | number | undefined> | string | number | undefined;
 }
 
 /**
@@ -32,9 +34,11 @@ interface MockRouteData {
 function createMockApp({
 	routes,
 	i18n = undefined,
+	incrementalBuild,
 }: {
 	routes: Array<{ routeData: MockRouteData }>;
 	i18n?: undefined;
+	incrementalBuild?: boolean;
 }): StaticPathsApp {
 	const manifest = {
 		routes,
@@ -42,6 +46,7 @@ function createMockApp({
 		serverLike: false,
 		base: '/',
 		trailingSlash: 'ignore',
+		...(incrementalBuild !== undefined ? { incrementalBuild } : {}),
 	} as unknown as StaticPathsApp['manifest'];
 	setEnvironment(manifest, {
 		...productionEnvironment,
@@ -53,7 +58,7 @@ function createMockApp({
 					getStaticPaths: route.mockGetStaticPaths || (() => []),
 				};
 			}
-			return {};
+			return route.mockGetCacheKey ? { getCacheKey: route.mockGetCacheKey } : {};
 		},
 	} as any);
 	return { manifest };
@@ -81,12 +86,18 @@ function createSegments(
 function createMockRoute({
 	pathname,
 	prerender = true,
+	type = 'page',
+	origin = 'project',
 	mockGetStaticPaths,
+	mockGetCacheKey,
 	route = '/[slug]',
 }: {
 	pathname?: string;
 	prerender?: boolean;
+	type?: string;
+	origin?: string;
 	mockGetStaticPaths?: () => Array<{ params: Record<string, string> }>;
+	mockGetCacheKey?: () => Promise<string | number | undefined> | string | number | undefined;
 	route?: string;
 } = {}): { routeData: MockRouteData } {
 	// Extract param names from route pattern
@@ -98,7 +109,8 @@ function createMockRoute({
 			route,
 			pathname,
 			prerender,
-			type: 'page',
+			type,
+			origin,
 			pattern: new RegExp('^' + route.replace(/\[[^\]]+\]/g, '([^/]+)') + '$'),
 			params,
 			component: 'src/pages' + route + '.astro',
@@ -107,6 +119,7 @@ function createMockRoute({
 			fallbackRoutes: [],
 			isIndex: false,
 			mockGetStaticPaths,
+			mockGetCacheKey,
 		},
 	};
 }
@@ -259,6 +272,73 @@ describe('StaticPaths', () => {
 			const paths = await staticPaths.getAll();
 
 			assert.equal(paths.length, staticCount + dynamicCount);
+		});
+		it('collects cacheKey from getCacheKey() on static pages and endpoints', async () => {
+			const routes = [
+				createMockRoute({
+					pathname: '/about',
+					route: '/about',
+					mockGetCacheKey: () => 'about-v1',
+				}),
+				createMockRoute({
+					pathname: '/rss.xml',
+					route: '/rss.xml',
+					type: 'endpoint',
+					mockGetCacheKey: async () => 42,
+				}),
+				createMockRoute({
+					pathname: '/dynamic-opt-out.json',
+					route: '/dynamic-opt-out.json',
+					type: 'endpoint',
+					mockGetCacheKey: () => undefined,
+				}),
+				createMockRoute({
+					pathname: '/unkeyed',
+					route: '/unkeyed',
+				}),
+				createMockRoute({
+					pathname: '/_internal',
+					route: '/_internal',
+					origin: 'internal',
+					mockGetCacheKey: () => 'ignored',
+				}),
+			];
+
+			const app = createMockApp({ routes, incrementalBuild: true });
+			const paths = await new StaticPaths(app).getAll();
+
+			assert.deepEqual(
+				paths.map((p) => ({ pathname: p.pathname, cacheKey: p.cacheKey })),
+				[
+					{ pathname: '/about', cacheKey: 'about-v1' },
+					{ pathname: '/rss.xml', cacheKey: '42' },
+					{ pathname: '/dynamic-opt-out.json', cacheKey: undefined },
+					{ pathname: '/unkeyed', cacheKey: undefined },
+					{ pathname: '/_internal', cacheKey: undefined },
+				],
+			);
+		});
+
+		it('does not load static routes or call getCacheKey() when incrementalBuild is disabled or omitted', async () => {
+			let called = false;
+			const routes = [
+				createMockRoute({
+					pathname: '/rss.xml',
+					route: '/rss.xml',
+					type: 'endpoint',
+					mockGetCacheKey: () => {
+						called = true;
+						return 'v1';
+					},
+				}),
+			];
+
+			for (const incrementalBuild of [false, undefined]) {
+				const app = createMockApp({ routes, incrementalBuild });
+				const paths = await new StaticPaths(app).getAll();
+				assert.equal(called, false);
+				assert.equal(paths[0].cacheKey, undefined);
+			}
 		});
 	});
 

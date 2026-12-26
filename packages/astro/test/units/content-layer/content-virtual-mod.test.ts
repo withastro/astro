@@ -3,7 +3,11 @@ import nodeFs from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
-import { getDataStoreFile } from '../../../dist/content/paths.js';
+import {
+	getAssetImportsFile,
+	getDataStoreFile,
+	getModulesImportsFile,
+} from '../../../dist/content/paths.js';
 import {
 	astroContentVirtualModPlugin,
 	attachDataStoreInvalidation,
@@ -13,20 +17,28 @@ import { createMinimalSettings, createTempDir } from './test-helpers.ts';
 /**
  * Creates a minimal mock environment module graph.
  */
-function createMockModuleGraph() {
+function createMockModuleGraph(invalidatedFiles: string[]) {
 	return {
 		getModuleById: () => null,
-		getModulesByFile: () => null,
-		invalidateModule: () => {},
+		getModulesByFile: (file: string) => [{ file }],
+		invalidateModule: (mod: { file?: string }) => {
+			if (mod.file) {
+				invalidatedFiles.push(mod.file);
+			}
+		},
 	};
 }
 
 /**
  * Creates a mock environment with a module graph and HMR channel.
  */
-function createMockEnvironment(name: string, sentMessages: Array<Record<string, unknown>>) {
+function createMockEnvironment(
+	name: string,
+	sentMessages: Array<Record<string, unknown>>,
+	invalidatedFiles: string[],
+) {
 	return {
-		moduleGraph: createMockModuleGraph(),
+		moduleGraph: createMockModuleGraph(invalidatedFiles),
 		hot: {
 			send: (...args: unknown[]) => {
 				if (typeof args[0] === 'string') {
@@ -45,19 +57,25 @@ function createMockEnvironment(name: string, sentMessages: Array<Record<string, 
  */
 function createMockViteDevServer({ includePrerender = false } = {}) {
 	const sentMessages: Array<Record<string, unknown>> = [];
+	const invalidatedFiles: string[] = [];
+	const watchedPaths: string[] = [];
 	const watcherListeners = new Map<string, Array<(path: string) => void>>();
 	const environments: Record<string, ReturnType<typeof createMockEnvironment>> = {
-		ssr: createMockEnvironment('ssr', sentMessages),
-		client: createMockEnvironment('client', sentMessages),
+		ssr: createMockEnvironment('ssr', sentMessages, invalidatedFiles),
+		client: createMockEnvironment('client', sentMessages, invalidatedFiles),
 	};
 	if (includePrerender) {
-		environments.prerender = createMockEnvironment('prerender', sentMessages);
+		environments.prerender = createMockEnvironment('prerender', sentMessages, invalidatedFiles);
 	}
 	return {
 		sentMessages,
+		invalidatedFiles,
+		watchedPaths,
 		environments,
 		watcher: {
-			add: () => {},
+			add: (path: string) => {
+				watchedPaths.push(path);
+			},
 			on: (event: string, listener: (path: string) => void) => {
 				if (!watcherListeners.has(event)) {
 					watcherListeners.set(event, []);
@@ -193,6 +211,113 @@ describe('astroContentVirtualModPlugin', () => {
 			clientReloads.length,
 			0,
 			'buildStart should not send full-reload to client during startup',
+		);
+	});
+
+	it('does not fall back to production import maps in dev when dev maps do not exist', async () => {
+		const root = createTempDir('content-virtual-mod-stub-isolation-test-');
+		const settings = createMinimalSettings(root, { config: { legacy: {} } });
+		await nodeFs.promises.mkdir(settings.dotAstroDir, { recursive: true });
+		await nodeFs.promises.writeFile(
+			getModulesImportsFile(settings, false),
+			'export default new Map([["prod.mdx", () => {}]]);',
+		);
+		await nodeFs.promises.writeFile(
+			getAssetImportsFile(settings, false),
+			'export default new Map([["prod.png", {}]]);',
+		);
+
+		const devPlugin = astroContentVirtualModPlugin({ settings, fs: nodeFs });
+		// @ts-expect-error - mock args are sufficient for this test
+		devPlugin.config?.({}, { command: 'serve' });
+		assert.ok(devPlugin.resolveId && typeof devPlugin.resolveId === 'object');
+		assert.ok(devPlugin.load && typeof devPlugin.load === 'object');
+
+		// @ts-expect-error - mock context is not needed for this path
+		const resolvedModules = await devPlugin.resolveId.handler.call(
+			{},
+			'astro:content-module-imports',
+		);
+		assert.equal(resolvedModules, '\0astro:content-module-imports');
+		// @ts-expect-error - mock context is not needed for this path
+		const loadedModules = await devPlugin.load.handler.call({}, resolvedModules);
+		assert.ok(loadedModules && typeof loadedModules === 'object' && 'code' in loadedModules);
+		assert.equal(loadedModules.code, 'export default new Map()');
+
+		// @ts-expect-error - mock context is not needed for this path
+		const resolvedAssets = await devPlugin.resolveId.handler.call({}, 'astro:asset-imports');
+		assert.equal(resolvedAssets, '\0astro:asset-imports');
+		// @ts-expect-error - mock context is not needed for this path
+		const loadedAssets = await devPlugin.load.handler.call({}, resolvedAssets);
+		assert.ok(loadedAssets && typeof loadedAssets === 'object' && 'code' in loadedAssets);
+		assert.equal(loadedAssets.code, 'export default new Map()');
+	});
+
+	it('watches and invalidates the dev asset imports file while ignoring production writes', async (t) => {
+		const root = createTempDir('content-virtual-mod-dev-asset-watch-test-');
+		const settings = createMinimalSettings(root, { config: { legacy: {} } });
+		const devAssetImportsFile = getAssetImportsFile(settings, true);
+		const devAssetImportsPath = fileURLToPath(devAssetImportsFile);
+		const prodAssetImportsPath = fileURLToPath(getAssetImportsFile(settings, false));
+		await nodeFs.promises.mkdir(settings.dotAstroDir, { recursive: true });
+
+		t.mock.timers.enable({ apis: ['Date'], now: 10_000 });
+		t.after(() => mock.timers.reset());
+
+		const mockServer = createMockViteDevServer();
+		const plugin = astroContentVirtualModPlugin({ settings, fs: nodeFs });
+		// @ts-expect-error - mock args are sufficient for this test
+		plugin.config?.({}, { command: 'serve' });
+		// @ts-expect-error - mock server has enough structure for this test
+		plugin.configureServer?.(mockServer);
+		// @ts-expect-error - calling without full Rollup context
+		plugin.buildStart?.();
+
+		assert.ok(
+			mockServer.watchedPaths.includes(devAssetImportsPath),
+			'buildStart should watch the dev asset imports file',
+		);
+		assert.ok(
+			!mockServer.watchedPaths.includes(prodAssetImportsPath),
+			'buildStart must not watch the production asset imports file',
+		);
+
+		mockServer.invalidatedFiles.length = 0;
+
+		// A production sync changing content-assets.mjs must not trigger dev invalidation.
+		mockServer.watcher.emit('change', prodAssetImportsPath);
+		assert.equal(mockServer.invalidatedFiles.length, 0);
+
+		// A direct store write to dev-content-assets.mjs invalidates dev and suppresses its echo.
+		const store = await MutableDataStore.fromFile(getDataStoreFile(settings, true));
+		// @ts-expect-error - mock server has enough structure for this test
+		attachDataStoreInvalidation(store, mockServer, settings);
+		store.set('posts', 'one', {
+			id: 'one',
+			data: {},
+			filePath: 'src/content/posts/one.md',
+			assetImports: ['./pic.png'],
+		});
+		await store.writeAssetImports(devAssetImportsFile);
+		const countAfterDirectWrite = mockServer.invalidatedFiles.filter(
+			(f) => f === devAssetImportsPath,
+		).length;
+		assert.ok(countAfterDirectWrite > 0, 'writing dev asset imports should invalidate it');
+
+		mockServer.watcher.emit('change', devAssetImportsPath);
+		assert.equal(
+			mockServer.invalidatedFiles.filter((f) => f === devAssetImportsPath).length,
+			countAfterDirectWrite,
+			'watcher echo for dev asset imports should be skipped',
+		);
+
+		// Outside the echo window, an external change to dev-content-assets.mjs invalidates again.
+		t.mock.timers.tick(5_000);
+		mockServer.watcher.emit('change', devAssetImportsPath);
+		assert.ok(
+			mockServer.invalidatedFiles.filter((f) => f === devAssetImportsPath).length >
+				countAfterDirectWrite,
+			'later dev asset imports change should invalidate',
 		);
 	});
 });

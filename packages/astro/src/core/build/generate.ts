@@ -8,6 +8,7 @@ import PQueue from 'p-queue';
 import colors from 'piccolore';
 import type { ViteBuilder } from 'vite';
 import {
+	deleteUnreferencedImages,
 	generateImagesForPath,
 	prepareAssetsGenerationEnv,
 	StaticImageRegistry,
@@ -38,6 +39,7 @@ import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { makePageDataKey } from './plugins/util.js';
 import { IncrementalBuildCache } from './incremental.js';
+import { isPrunedContentEntryError, saveContentPruneCache } from './incremental-content-prune.js';
 import { foldBundleOutputs } from './plugins/plugin-incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
@@ -126,6 +128,9 @@ async function generatePagesInBuildScope(
 
 	// Incremental build support
 	let cache: IncrementalBuildCache | null = null;
+	let incrementalConfigHash = '';
+	let incrementalLockfileHash = '';
+	const unkeyedContentEntries = new Set<string>();
 	if (options.settings.config.experimental.incrementalBuild) {
 		foldBundleOutputs(
 			internals,
@@ -134,11 +139,25 @@ async function generatePagesInBuildScope(
 				typeof r.clientEntrypoint === 'string' ? [r.clientEntrypoint] : [],
 			),
 		);
+		// Carry forward final render hashes for pruned content entries so `canSkip()` sees
+		// their verified hashes without having re-bundled them in this pass.
+		if (internals.contentPrunePlan) {
+			internals.contentEntryRenderHashes ??= new Map();
+			for (const entryKey of internals.contentPrunePlan.prunedEntries) {
+				if (internals.contentEntryRenderHashes.has(entryKey)) continue;
+				const prevHash = internals.contentPrunePlan.previousCache.entries[entryKey]?.renderHash;
+				if (prevHash) {
+					internals.contentEntryRenderHashes.set(entryKey, prevHash);
+				}
+			}
+		}
 		const [configHash, lockfileHash, keyDigest] = await Promise.all([
 			computeConfigHash(options.settings.config),
 			computeLockfileHash(fileURLToPath(options.settings.config.root)),
 			options.key.then(hashCryptoKey),
 		]);
+		incrementalConfigHash = configHash;
+		incrementalLockfileHash = lockfileHash;
 		cache = IncrementalBuildCache.load(
 			options.settings,
 			configHash,
@@ -158,6 +177,9 @@ async function generatePagesInBuildScope(
 		} else {
 			pathsWithRoutes = staticPaths.paths;
 			images.addMetadata(staticPaths.metadata);
+			for (const key of staticPaths.metadata?.contentEntryKeys ?? []) {
+				unkeyedContentEntries.add(key);
+			}
 		}
 
 		// Check if i18n domains are configured (incompatible with prerendering)
@@ -246,6 +268,7 @@ async function generatePagesInBuildScope(
 									cache,
 									cacheKey,
 									images,
+									unkeyedContentEntries,
 								),
 							),
 						);
@@ -266,6 +289,7 @@ async function generatePagesInBuildScope(
 						cache,
 						cacheKey,
 						images,
+						unkeyedContentEntries,
 					);
 				}
 			}
@@ -316,6 +340,17 @@ async function generatePagesInBuildScope(
 				logger.info('build', `Pruned ${pruned} stale file(s) from the incremental cache.`);
 			}
 			cache.writeManifest(options.settings);
+			if (options.settings.buildOutput === 'static' && internals.builtContentPruneData) {
+				await saveContentPruneCache({
+					settings: options.settings,
+					configHash: incrementalConfigHash,
+					lockfileHash: incrementalLockfileHash,
+					prunePlan: internals.contentPrunePlan,
+					builtData: internals.builtContentPruneData,
+					finalEntryHashes: internals.contentEntryRenderHashes ?? new Map(),
+					unkeyedContentEntries,
+				});
+			}
 		}
 
 		images.addMetadata({
@@ -440,6 +475,15 @@ async function generatePagesInBuildScope(
 			logger.info(
 				null,
 				colors.green(`✓ Completed in ${getTimeStat(assetsTimer, assetsTimeEnd)}.\n`),
+			);
+		}
+
+		if (internals.prerenderImageFiles && !images.hasUntrackedReferences) {
+			await deleteUnreferencedImages(
+				internals.prerenderImageFiles,
+				images.referencedImages,
+				ssr ? options.outputDirectories.prerender : options.outputDirectories.client,
+				logger,
 			);
 		}
 	} finally {
@@ -585,6 +629,9 @@ export async function renderPath({
 		response = rendered.response;
 		metadata = rendered.metadata;
 	} catch (err) {
+		if (isPrunedContentEntryError(err)) {
+			throw err;
+		}
 		logger.error('build', `Caught error rendering ${pathname}: ${err}`);
 		if (err && !AstroError.is(err) && !(err as SSRError).id && typeof err === 'object') {
 			(err as SSRError).id = route.component;
@@ -695,6 +742,7 @@ async function generatePathWithPrerenderer(
 	cache: IncrementalBuildCache | null,
 	cacheKey: string | undefined,
 	images: StaticImageRegistry,
+	unkeyedContentEntries: Set<string>,
 ): Promise<void> {
 	const timeStart = performance.now();
 	const { config } = options.settings;
@@ -732,6 +780,7 @@ async function generatePathWithPrerenderer(
 			// still emits the images its restored HTML references.
 			const restoredImages = cache.previousStaticImages(route.component, pathname);
 			const restoredReferencedImages = cache.previousReferencedImages(route.component, pathname);
+			if (!restoredReferencedImages) images.hasUntrackedReferences = true;
 			images.addMetadata({
 				staticImages: restoredImages,
 				referencedImages: restoredReferencedImages,
@@ -806,6 +855,9 @@ async function generatePathWithPrerenderer(
 		logger,
 	});
 	images.addMetadata(result?.metadata);
+	if (result && !result.metadata?.referencedImages) {
+		images.hasUntrackedReferences = true;
+	}
 	const contentEntryKeys = result?.metadata?.contentEntryKeys;
 	const staticImages = result?.metadata?.staticImages;
 	const referencedImages = result?.metadata?.referencedImages;
@@ -841,6 +893,11 @@ async function generatePathWithPrerenderer(
 			referencedImages,
 			headers,
 		);
+	} else if (cache && contentEntryKeys?.length) {
+		// Unkeyed routes re-render every build, so pin any content entries they render.
+		for (const key of contentEntryKeys) {
+			unkeyedContentEntries.add(key);
+		}
 	}
 
 	logRenderTime(logger, timeStart, false);

@@ -1,5 +1,11 @@
 # @astrojs/internal-helpers
 
+## 0.14.1
+
+### Patch Changes
+
+- [#19053](https://github.com/withastro/astro/pull/19053) [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad) Thanks [@danlapid](https://github.com/danlapid)! - Prepares Astro and MDX build plugins for persistent bundler scan caches and narrows `transform` hook filters so non-matching modules bypass unnecessary JS hooks in Rolldown.
+
 ## 0.14.0
 
 ### Minor Changes

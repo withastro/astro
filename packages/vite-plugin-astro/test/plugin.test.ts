@@ -295,6 +295,44 @@ describe('astro()', () => {
 		const [plugin] = astro();
 		assert.throws(() => plugin.api.astro.config, /configResolved/);
 	});
+
+	it('recovers virtual style modules in build mode when compile metadata was not pre-populated', async () => {
+		const projectRoot = await fs.realpath(
+			await fs.mkdtemp(path.join(os.tmpdir(), 'vite-plugin-astro-style-recover-')),
+		);
+		const pageFile = path.join(projectRoot, 'Page.astro');
+		await fs.writeFile(pageFile, '<h1>Styled</h1>\n<style>h1 { color: crimson; }</style>\n');
+		try {
+			const plugins = astro();
+			const config = await resolveConfig(
+				{
+					configFile: false,
+					logLevel: 'silent',
+					root: projectRoot,
+					plugins,
+				},
+				'build',
+			);
+			const buildPlugin = config.plugins.find((p) => p.name === 'astro:build') as any;
+			assert.ok(buildPlugin);
+			buildPlugin.buildStart.call({});
+
+			const watched: string[] = [];
+			const loaded = await buildPlugin.load.handler.call(
+				{
+					environment: { config: { consumer: 'server', command: 'build' } },
+					addWatchFile(file: string) {
+						watched.push(file);
+					},
+				},
+				`${pageFile}?astro&type=style&index=0&lang.css`,
+			);
+			assert.match(loaded?.code ?? '', /color:\s*(crimson|#dc143c)/i);
+			assert.ok(watched.includes(pageFile.replace(/\\/g, '/')));
+		} finally {
+			await fs.rm(projectRoot, { recursive: true, force: true });
+		}
+	});
 });
 
 describe('getAstroApi()', () => {

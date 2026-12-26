@@ -52,7 +52,7 @@ export function createStandaloneHandler(
 	options: Options,
 	headersMap: NodeAppHeadersJson | undefined,
 ) {
-	const appHandler = createAppHandler(app, options);
+	const appHandler = createAppHandler(app, options, headersMap);
 	const staticHandler = createStaticHandler(app, options, headersMap);
 	return (req: http.IncomingMessage, res: http.ServerResponse) => {
 		try {

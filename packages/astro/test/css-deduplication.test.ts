@@ -13,6 +13,13 @@ const selectors = [
 	'shared-tag',
 	'svelte-shared',
 	'svelte-panel',
+	'svelte-mdx-shared',
+	'svelte-mdx-hydrated',
+	'shared-chip',
+	'chip-editor',
+	'module-island',
+	'shared-pill',
+	'pill-editor',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -40,11 +47,22 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/tag-client-only-wrapper/': ['shared-tag'],
 	// https://github.com/withastro/astro/issues/18123
 	'/tag-static-and-client-only/': ['shared-tag'],
+	// https://github.com/withastro/astro/issues/19042
+	'/chip-static-and-client-only/': ['shared-chip', 'chip-editor'],
+	'/chip-client-only/': ['shared-chip', 'chip-editor'],
+	'/module-island/': ['module-island'],
+	'/mdx-pill-post/': ['shared-pill', 'pill-editor'],
 	'/svelte/static/': ['svelte-shared'],
 	'/svelte/dynamic/': ['svelte-shared'],
 	'/svelte/both/': ['svelte-shared'],
 	// https://github.com/withastro/astro/issues/16251
 	'/svelte/conditional/': ['svelte-panel'],
+	// https://github.com/withastro/astro/issues/19086
+	'/svelte/mdx-client-only/': ['svelte-mdx-shared'],
+	'/svelte/mdx-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-hydrated-post/': ['svelte-mdx-hydrated'],
+	'/svelte/mdx-client-only-post/': ['svelte-mdx-shared'],
+	'/svelte/mdx-unrelated/': [],
 };
 
 interface PageCss {
@@ -146,6 +164,23 @@ describe('CSS deduplication for hydrated components', () => {
 				});
 			}
 
+			// `ChipEditor` imports `Chip` before its own CSS. The planner puts the two in separate
+			// stylesheets, whose emitted names sort in the opposite order.
+			it('keeps the import order of an island split across stylesheets', () => {
+				const css = pages.get('/chip-client-only/')!.head.join('\n');
+				assert.ok(css.indexOf('.shared-chip') < css.indexOf('.chip-editor'), css);
+			});
+
+			// A CSS Module exports its class names, so moving it out of the island chunk would add a
+			// JS chunk that the island has to load before it hydrates
+			it('keeps CSS Modules in the chunk of the island that imports them', async () => {
+				const assets = await fixture.readdir('/_astro');
+				assert.deepEqual(
+					assets.filter((f) => f.startsWith('ModuleIsland.module') && f.endsWith('.js')),
+					[],
+				);
+			});
+
 			it('only references CSS and JS files that exist', () => {
 				for (const [pathname, { missing }] of pages) {
 					assert.deepEqual(missing, [], `Missing files on ${pathname}`);
@@ -175,4 +210,86 @@ describe('CSS deduplication for hydrated components', () => {
 			});
 		});
 	}
+});
+
+describe('CSS deduplication with user client chunking', () => {
+	const vendorReact = (id: string) =>
+		/[\\/]node_modules[\\/]react(?:-dom)?[\\/]/.test(id) ? 'vendor-react' : undefined;
+	const outputs = {
+		manualChunks: { manualChunks: vendorReact },
+		advancedChunks: { advancedChunks: { groups: [{ name: vendorReact }] } },
+		codeSplittingLimits: {
+			codeSplitting: {
+				minSize: 20000,
+				minShareCount: 2,
+				groups: [{ name: vendorReact, minSize: 0, minShareCount: 1 }],
+			},
+		},
+		codeSplittingPriority: {
+			codeSplitting: {
+				groups: [
+					{ name: vendorReact, priority: 20 },
+					// Mixes CSS the server build puts on /chip-static-and-client-only/ with CSS it doesn't
+					{ name: 'chip-styles', test: /[\\/]chip(?:Editor)?\.css$/i, priority: 10 },
+				],
+			},
+		},
+	};
+
+	for (const [option, output] of Object.entries(outputs)) {
+		describe(option, () => {
+			let fixture: Fixture;
+
+			before(async () => {
+				fixture = await loadFixture({
+					root: './fixtures/css-deduplication/',
+					outDir: `./dist/${option}`,
+					vite: { build: { rollupOptions: { output: output as any } } },
+				});
+				await fixture.build();
+			});
+
+			it('emits the user-defined chunk', async () => {
+				const assets = await fixture.readdir('/_astro');
+				assert.ok(
+					assets.some((f) => f.startsWith('vendor-react') && f.endsWith('.js')),
+					`vendor-react chunk in ${assets.join(', ')}`,
+				);
+			});
+
+			it('loads the styles of /chip-static-and-client-only/ exactly once', async () => {
+				const { head, preloaded } = await getPageCss(fixture, '/chip-static-and-client-only/');
+				const css = [...head, ...preloaded].join('\n');
+				for (const className of selectors) {
+					assert.equal(
+						countRules(css, className),
+						expectedStyles['/chip-static-and-client-only/'].includes(className) ? 1 : 0,
+						`.${className}`,
+					);
+				}
+			});
+		});
+	}
+});
+
+describe('CSS deduplication with cssCodeSplit: false', () => {
+	let fixture: Fixture;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-deduplication/',
+			outDir: './dist/css-code-split-false',
+			vite: { build: { cssCodeSplit: false } },
+		});
+		await fixture.build();
+	});
+
+	// Vite replaces imports of chunks that only held CSS with an `empty css` comment
+	it('does not split client CSS into separate chunks', async () => {
+		const assets = await fixture.readdir('/_astro');
+		for (const file of assets.filter((f) => f.endsWith('.js'))) {
+			const js = await fixture.readFile(`/_astro/${file}`);
+			assert.ok(!js.includes('/* empty css'), `${file} imported a CSS-only chunk`);
+		}
+	});
 });

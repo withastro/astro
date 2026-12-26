@@ -32,6 +32,10 @@ const ASTRO_ROUTES_MODULE_ID_RESOLVED = '\0' + ASTRO_ROUTES_MODULE_ID;
 
 const KNOWN_FILE_EXTENSIONS = ['.astro', '.js', '.ts'];
 
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
  * In dev mode, populate route scripts with integration-injected scripts from settings.
  * This ensures non-runnable environments (e.g. Cloudflare's workerd) can access
@@ -80,6 +84,20 @@ export default async function astroPluginRoutes({
 	);
 
 	const normalizedSrcDir = normalizePath(fileURLToPath(settings.config.srcDir));
+	const normalizedPagesDir = normalizePath(
+		fileURLToPath(new URL('./pages/', settings.config.srcDir)),
+	);
+	const routeTransformFilter: RegExp[] = [
+		new RegExp(`^${escapeRegExp(normalizedPagesDir)}`),
+		...initialRoutesList.routes.flatMap((route) => {
+			const filename = normalizePath(
+				fileURLToPath(new URL(`./${route.component}`, settings.config.root)),
+			);
+			return filename.startsWith(normalizedPagesDir)
+				? []
+				: [new RegExp(`^${escapeRegExp(filename)}$`)];
+		}),
+	];
 
 	function findRouteByFilename(filename: string) {
 		return initialRoutesList.routes.find(
@@ -222,59 +240,64 @@ export default async function astroPluginRoutes({
 			},
 		},
 
-		async transform(this, code, id) {
-			if (!isAstroServerEnvironment(this.environment)) return;
+		transform: {
+			filter: {
+				id: routeTransformFilter,
+			},
+			async handler(this, code, id) {
+				if (!isAstroServerEnvironment(this.environment)) return;
 
-			const filename = normalizePath(id);
-			let fileURL: URL;
-			try {
-				fileURL = new URL(`file://${filename}`);
-			} catch {
-				// If we can't construct a valid URL, exit early
-				return;
-			}
+				const filename = normalizePath(id);
+				let fileURL: URL;
+				try {
+					fileURL = new URL(`file://${filename}`);
+				} catch {
+					// If we can't construct a valid URL, exit early
+					return;
+				}
 
-			const fileIsPage = isPage(fileURL, settings);
-			const fileIsEndpoint = isEndpoint(fileURL, settings);
-			if (!(fileIsPage || fileIsEndpoint)) return;
-			const route =
-				this.environment.mode === 'build'
-					? getRouteByFilename().get(filename)
-					: findRouteByFilename(filename);
+				const fileIsPage = isPage(fileURL, settings);
+				const fileIsEndpoint = isEndpoint(fileURL, settings);
+				if (!(fileIsPage || fileIsEndpoint)) return;
+				const route =
+					this.environment.mode === 'build'
+						? getRouteByFilename().get(filename)
+						: findRouteByFilename(filename);
 
-			if (!route) {
-				return;
-			}
+				if (!route) {
+					return;
+				}
 
-			// `getStaticPaths` warning is just a string check, should be good enough for most cases
-			if (
-				!route.prerender &&
-				code.includes('getStaticPaths') &&
-				// this should only be valid for `.astro`, `.js` and `.ts` files
-				KNOWN_FILE_EXTENSIONS.includes(extname(filename))
-			) {
-				logger.warn(
-					'router',
-					`getStaticPaths() ignored in dynamic page ${colors.bold(
-						rootRelativePath(settings.config.root, fileURL, true),
-					)}. Add \`export const prerender = true;\` to prerender the page as static HTML during the build process.`,
-				);
-			}
+				// `getStaticPaths` warning is just a string check, should be good enough for most cases
+				if (
+					!route.prerender &&
+					code.includes('getStaticPaths') &&
+					// this should only be valid for `.astro`, `.js` and `.ts` files
+					KNOWN_FILE_EXTENSIONS.includes(extname(filename))
+				) {
+					logger.warn(
+						'router',
+						`getStaticPaths() ignored in dynamic page ${colors.bold(
+							rootRelativePath(settings.config.root, fileURL, true),
+						)}. Add \`export const prerender = true;\` to prerender the page as static HTML during the build process.`,
+					);
+				}
 
-			const { meta = {} } = this.getModuleInfo(id) ?? {};
-			return {
-				code,
-				map: null,
-				meta: {
-					...meta,
-					astro: {
-						...(meta.astro ?? createDefaultAstroMetadata()),
-						pageOptions: {
-							prerender: route.prerender,
-						},
-					} satisfies PluginMetadata['astro'],
-				},
-			};
+				const { meta = {} } = this.getModuleInfo(id) ?? {};
+				return {
+					code,
+					map: null,
+					meta: {
+						...meta,
+						astro: {
+							...(meta.astro ?? createDefaultAstroMetadata()),
+							pageOptions: {
+								prerender: route.prerender,
+							},
+						} satisfies PluginMetadata['astro'],
+					},
+				};
+			},
 		},
 
 		// Handle hot updates to update the prerender option

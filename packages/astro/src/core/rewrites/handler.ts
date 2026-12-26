@@ -113,6 +113,9 @@ export async function executeRewrite(
 		state.request,
 	);
 	applyRewriteToState(state, payload, result, { mergeCookies: true });
+	// Middleware runs again for the new route; CSP calls from the first pass
+	// belong to the abandoned render.
+	state.resetRenderResult();
 
 	return handleMiddleware(state, handlePages);
 }

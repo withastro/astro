@@ -1,3 +1,4 @@
+import { isRenderInstruction } from './render/instruction.js';
 import { streamAsyncIterator } from './util.js';
 
 const ESCAPABLE = /[&<>'"]/g;
@@ -150,6 +151,17 @@ export function unescapeHTML(
 			return unescapeChunks(str);
 		} else if (Symbol.asyncIterator in str || hasGetReader(str)) {
 			return unescapeChunksAsync(str);
+		} else if (
+			!isHTMLString(str) &&
+			!isRenderInstruction(str) &&
+			typeof str.render !== 'function' &&
+			!ArrayBuffer.isView(str) &&
+			!(str instanceof Response)
+		) {
+			// `set:html` opts into raw HTML, so other objects with a string representation
+			// render their string form unescaped. `renderChild` escapes these objects
+			// when they appear as plain expressions. See #18990.
+			return markHTMLString(String(str));
 		}
 	}
 	return markHTMLString(str);

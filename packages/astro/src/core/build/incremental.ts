@@ -27,7 +27,8 @@ export interface IncrementalPathEntry {
 	/**
 	 * Absolute source paths of images this path referenced without a transform.
 	 * Replaying these for a skipped path prevents image generation from deleting
-	 * originals referenced by restored HTML.
+	 * originals referenced by restored HTML. Absent when the prerenderer did not
+	 * report references for this path, so they are unknown.
 	 */
 	referencedImages?: string[];
 	/**
@@ -80,7 +81,7 @@ function getCachedOutputFile(settings: AstroSettings, outputFile: string): URL {
 	return new URL(outputFile, new URL(INCREMENTAL_OUTPUT_DIR, settings.config.cacheDir));
 }
 
-function readManifest(
+export function readIncrementalManifest(
 	settings: AstroSettings,
 	expectedConfigHash: string,
 	expectedLockfileHash: string,
@@ -154,7 +155,7 @@ export class IncrementalBuildCache {
 			lockfileHash,
 			keyDigest,
 			contentEntryHashes,
-			force ? null : readManifest(settings, configHash, lockfileHash),
+			force ? null : readIncrementalManifest(settings, configHash, lockfileHash),
 		);
 	}
 
@@ -261,9 +262,7 @@ export class IncrementalBuildCache {
 			if (Object.keys(contentHashes).length > 0) pathEntry.contentHashes = contentHashes;
 		}
 		if (staticImages && staticImages.length > 0) pathEntry.staticImages = staticImages;
-		if (referencedImages && referencedImages.length > 0) {
-			pathEntry.referencedImages = referencedImages;
-		}
+		if (referencedImages) pathEntry.referencedImages = referencedImages;
 		if (headers && headers.length > 0) pathEntry.headers = headers;
 		routeEntry.paths[pathname] = pathEntry;
 	}

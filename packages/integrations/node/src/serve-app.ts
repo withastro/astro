@@ -9,8 +9,9 @@ import {
 } from 'astro/app/node';
 import type { RouteType } from 'astro';
 import type { BaseApp } from 'astro/app';
+import { removeTrailingForwardSlash } from '@astrojs/internal-helpers/path';
 import { resolveClientDir } from './shared.js';
-import type { Options, RequestHandler } from './types.js';
+import type { NodeAppHeadersJson, Options, RequestHandler } from './types.js';
 
 const PRERENDERED_ROUTE_TYPES: ReadonlyArray<RouteType> = ['page', 'endpoint'];
 
@@ -54,6 +55,7 @@ function installUnhandledRejectionListener(fallbackLogger: { error: (message: st
 async function readErrorPageFromDisk(
 	client: string,
 	status: number,
+	headersMap: NodeAppHeadersJson | undefined,
 ): Promise<Response | undefined> {
 	// Try both /404.html and /404/index.html patterns
 	const filePaths = [`${status}.html`, `${status}/index.html`];
@@ -70,9 +72,16 @@ async function readErrorPageFromDisk(
 				stream!.once('error', reject);
 			});
 			const webStream = Readable.toWeb(stream) as ReadableStream;
-			return new Response(webStream, {
-				headers: { 'Content-Type': 'text/html; charset=utf-8' },
-			});
+			const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });
+			// With `staticHeaders`, the build moves headers such as the CSP of the
+			// prerendered error page into `_headers.json` instead of the HTML.
+			const staticHeaders = headersMap?.find(
+				(entry) => removeTrailingForwardSlash(entry.pathname) === `/${status}`,
+			);
+			for (const header of staticHeaders?.headers ?? []) {
+				headers.set(header.key, header.value);
+			}
+			return new Response(webStream, { headers });
 		} catch {
 			// File doesn't exist or can't be read, try next pattern.
 			// Destroy the stream to release the file descriptor if it was
@@ -89,7 +98,11 @@ async function readErrorPageFromDisk(
  * If the next callback is provided, it will be called if the request does not have a matching route.
  * Intended to be used in both standalone and middleware mode.
  */
-export function createAppHandler(app: BaseApp, options: Options): RequestHandler {
+export function createAppHandler(
+	app: BaseApp,
+	options: Options,
+	headersMap?: NodeAppHeadersJson,
+): RequestHandler {
 	const logger = app.adapterLogger;
 	installUnhandledRejectionListener(logger);
 
@@ -100,11 +113,11 @@ export function createAppHandler(app: BaseApp, options: Options): RequestHandler
 	const prerenderedErrorPageFetch = async (url: string): Promise<Response> => {
 		const { pathname } = new URL(url);
 		if (pathname.endsWith('/404.html') || pathname.endsWith('/404/index.html')) {
-			const response = await readErrorPageFromDisk(client, 404);
+			const response = await readErrorPageFromDisk(client, 404, headersMap);
 			if (response) return response;
 		}
 		if (pathname.endsWith('/500.html') || pathname.endsWith('/500/index.html')) {
-			const response = await readErrorPageFromDisk(client, 500);
+			const response = await readErrorPageFromDisk(client, 500, headersMap);
 			if (response) return response;
 		}
 		// No file found and no fallback configured - return empty response

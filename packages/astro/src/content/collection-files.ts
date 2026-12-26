@@ -53,6 +53,7 @@ export function astroCollectionFilesPlugin({
 	fs: typeof fsMod;
 }): Plugin<CollectionFilesApi> {
 	const file = new URL(COLLECTION_FILES_FILE, settings.dotAstroDir);
+	const normalizedFilePath = normalizePath(fileURLToPath(file));
 	let files: CollectionFiles | undefined;
 
 	function read(): CollectionFiles {
@@ -62,6 +63,9 @@ export function astroCollectionFilesPlugin({
 	return {
 		name: COLLECTION_FILES_PLUGIN_NAME,
 		api: {
+			get filePath() {
+				return settings.config.experimental.collectionMetadata ? normalizedFilePath : undefined;
+			},
 			getCollection(fileId) {
 				if (!settings.config.experimental.collectionMetadata) return undefined;
 				files ??= read();
@@ -71,7 +75,7 @@ export function astroCollectionFilesPlugin({
 			},
 		},
 		configureServer(server) {
-			const filePath = normalizePath(fileURLToPath(file));
+			const filePath = normalizedFilePath;
 			server.watcher.add(filePath);
 			const onChange = (changedPath: string) => {
 				if (normalizePath(changedPath) !== filePath) return;

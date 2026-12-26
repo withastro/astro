@@ -238,6 +238,24 @@ describe('route manifest (entries)', () => {
 		);
 	});
 
+	it('ignores TypeScript declaration files', () => {
+		const routes = createRoutesFromEntries(
+			[
+				{ path: 'privacy.astro', isDir: false },
+				{ path: 'privacy.module.css.d.ts', isDir: false },
+				{ path: 'example.d.ts', isDir: false },
+				{ path: 'endpoint.ts', isDir: false },
+			],
+			baseSettings,
+			logger,
+		);
+
+		assert.deepEqual(
+			routes.map((route) => route.route),
+			['/privacy', '/endpoint'],
+		);
+	});
+
 	it('sorts routes correctly by priority', () => {
 		const routes = createRoutesFromEntries(
 			[

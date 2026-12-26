@@ -9,6 +9,6 @@
     "astro": "workspace:*"
   },
   "devDependencies": {
-    "cf": "^1.0.0-rc.0"
+    "cf": "^1.1.0"
   }
 }

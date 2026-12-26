@@ -2,6 +2,12 @@
 
 
 
+## 2.17.5
+
+### Patch Changes
+
+- [#18899](https://github.com/withastro/astro/pull/18899) [`3ae23c1`](https://github.com/withastro/astro/commit/3ae23c19c0130b80586a382f762a5a7927a89ecc) Thanks [@Mo-Shakib](https://github.com/Mo-Shakib)! - Fixes missing content collection types when running `astro check` without a `tsconfig.json`
+
 ## 2.17.4
 
 ### Patch Changes

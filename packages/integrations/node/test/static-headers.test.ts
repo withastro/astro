@@ -102,6 +102,53 @@ describe('Static headers', () => {
 		assert.equal(blog, await cspFor('/blog'));
 	});
 
+	it('CSP headers of the 404 page are added to a request for an unknown path', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/does-not-exist/page`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `404 CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are added to an unbuilt path of a prerendered dynamic route', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/four`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `404 CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are not added to on-demand routes', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'message=hello',
+		});
+		assert.equal(res.status, 200);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(!csp.includes('https://not-found.example.com'), `/echo CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are not added to an on-demand route that renders an unbuilt prerendered path', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/fallback/two`);
+		assert.equal(res.status, 200);
+		assert.equal(await res.text(), 'rest=two');
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(!csp.includes('https://not-found.example.com'), `/fallback/two CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are added when an on-demand route responds with 404', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/missing`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `/missing CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 500 page are added when an on-demand route throws', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/boom`);
+		assert.equal(res.status, 500);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://server-error.example.com'), `/boom CSP: ${csp}`);
+	});
+
 	it('passes the request body through to on-demand routes', async () => {
 		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
 			method: 'POST',

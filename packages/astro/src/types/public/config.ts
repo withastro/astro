@@ -3750,6 +3750,16 @@ export interface AstroUserConfig<
 		 *   }));
 		 * }
 		 * ```
+		 *
+		 * In static pages and static endpoints, export a `getCacheKey()` function:
+		 *
+		 * ```ts
+		 * // src/pages/rss.xml.ts
+		 * export async function getCacheKey() {
+		 *   const posts = await getCollection('blog');
+		 *   return posts.map((post) => `${post.id}:${post.digest}`).sort().join(',');
+		 * }
+		 * ```
 		 * See the [experimental incremental static builds](https://docs.astro.build/en/reference/experimental-flags/incremental-build/) for more information.
 		 */
 		incrementalBuild?: boolean;

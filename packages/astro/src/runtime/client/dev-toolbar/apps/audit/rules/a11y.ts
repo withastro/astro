@@ -574,6 +574,9 @@ export const a11y: AuditRuleWithSelector[] = [
 		message: (element) => `${element.localName} elements should not have \`tabindex\` attribute`,
 		selector: '[tabindex]:not([role="tabpanel"])',
 		match(element) {
+			const tabindex = Number.parseInt(element.getAttribute('tabindex') ?? '', 10);
+			if (tabindex < 0) return false;
+
 			// Scrollable elements are considered interactive
 			// See: https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/proposed/
 			const isScrollable =

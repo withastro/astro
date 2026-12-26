@@ -31,8 +31,8 @@
     "test": "astro-scripts test \"**/*.test.ts\"  --tsx true"
   },
   "dependencies": {
-    "@astrojs/language-server": "^2.17.3",
-    "chokidar": "^6.0.0",
+    "@astrojs/language-server": "^2.17.4",
+    "chokidar": "^6.0.1",
     "kleur": "^4.1.5",
     "yargs": "^18.2.1"
   },

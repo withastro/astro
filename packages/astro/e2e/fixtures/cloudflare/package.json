@@ -16,7 +16,7 @@
 		"@astrojs/preact": "workspace:*",
 		"@astrojs/react": "workspace:*",
 		"@astrojs/vue": "workspace:*",
-		"preact": "^11.2.0",
+		"preact": "^11.3.0",
 		"@test/e2e-my-lib": "workspace:*",
 		"vue": "^3.5.47",
 		"@vitejs/plugin-vue": "^6.1.1",
@@ -29,6 +29,6 @@
 		"sharp": "^0.35.0"
 	},
 	"devDependencies": {
-		"cf": "^1.0.0-rc.0"
+		"cf": "^1.1.0"
 	}
 }

@@ -65,6 +65,24 @@ describe('satteri markdown', () => {
 		assert.deepEqual(metadata.localImagePaths, ['./local.png']);
 	});
 
+	it('collects reference-style image paths into metadata', async () => {
+		const processor = await createSatteriMarkdownProcessor({
+			image: { domains: ['example.com'] },
+		});
+		const { code, metadata } = await processor.render(
+			'![full][Local] ![collapsed][] ![shortcut] ![remote][remote]\n\n' +
+				'[local]: ./local.png\n[collapsed]: ./collapsed.png\n[shortcut]: ./shortcut.png\n' +
+				'[remote]: https://example.com/remote.png',
+		);
+		assert.deepEqual(metadata.localImagePaths, [
+			'./local.png',
+			'./collapsed.png',
+			'./shortcut.png',
+		]);
+		assert.deepEqual(metadata.remoteImagePaths, ['https://example.com/remote.png']);
+		assert.equal(code.match(/__ASTRO_IMAGE_/g)?.length, 4);
+	});
+
 	it('lets user plugins read heading IDs when `satteriHeadingIdsPlugin()` runs first', async () => {
 		let seenId: unknown;
 		const readIdPlugin: HastPluginDefinition = {
