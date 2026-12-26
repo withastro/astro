@@ -34,7 +34,7 @@ const product = await getProduct(Astro.request, id);
 		<Container tag="article">
 			<h2>{product.name}</h2>
 			<figure>
-				<img src={product.image} />
+				<img src={product.image} alt={product.name} />
 				<figcaption>
 					<AddToCart client:idle id={id} name={product.name} />
 					<p>Description here...</p>
