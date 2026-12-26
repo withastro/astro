@@ -84,3 +84,41 @@ describe('CSS deduplication between prerender and SSR environments', () => {
 		);
 	});
 });
+
+// https://github.com/withastro/astro/issues/19171
+describe('CSS deduplication between prerender and SSR environments with scoped styles', () => {
+	let fixture: Fixture;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/css-server-output-dedup-scoped/',
+			output: 'server',
+			adapter: testAdapter(),
+			build: {
+				inlineStylesheets: 'never',
+			},
+		});
+		await fixture.build();
+	});
+
+	it('keeps the scoped styles of a component that only the prerendered page renders', async () => {
+		const html = await fixture.readFile('/client/index.html');
+		const $ = cheerio.load(html);
+		const scope = Object.keys($('p.panel').attr() ?? {}).find((name) =>
+			name.startsWith('data-astro-cid-'),
+		);
+		assert.ok(scope, 'The panel should have a scope attribute');
+
+		const hrefs = $('link[rel=stylesheet]')
+			.toArray()
+			.map((el) => $(el).attr('href'))
+			.filter((href): href is string => typeof href === 'string');
+		assert.ok(hrefs.length > 0, 'The page should link a stylesheet');
+
+		const css = (await Promise.all(hrefs.map((href) => fixture.readFile(`/client${href}`)))).join(
+			'\n',
+		);
+		assert.ok(css.includes(`.panel[${scope}]`), `Missing scoped panel styles in: ${css}`);
+		assert.ok(css.includes('font-family'), `Missing global styles in: ${css}`);
+	});
+});
