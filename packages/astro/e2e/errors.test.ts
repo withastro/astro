@@ -21,6 +21,15 @@ test.afterAll(async ({ astro }) => {
 });
 
 test.describe('Error display', () => {
+	test('copy stack trace control is a named button', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/react-window'));
+		const button = page
+			.locator('vite-error-overlay')
+			.getByRole('button', { name: 'Copy stack trace' });
+		await button.focus();
+		await expect(button).toBeFocused();
+	});
+
 	test('explains why window is unavailable when rendering a React component', async ({
 		page,
 		astro,

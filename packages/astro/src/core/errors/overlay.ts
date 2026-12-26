@@ -427,6 +427,10 @@ const style = /* css */ `
 
 #copy-btn {
   cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
 }
 
 #copy-btn:hover {
@@ -581,13 +585,13 @@ ${style.trim()}
     <section id="stack">
       <header>
         <h2>Stack Trace</h2>
-        <span id="copy-btn">
+        <button type="button" id="copy-btn" aria-label="Copy stack trace">
           <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="icon-tabler icon-tabler-copy" width="24" height="24" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
             <path d="M8 8m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
             <path d="M16 8v-2a2 2 0 0 0 -2 -2h-8a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h2" />
           </svg>
-        </span>
+        </button>
       </header>
       <div id="stack-content"></div>
     </section>
@@ -720,7 +724,7 @@ class ErrorOverlay extends HTMLElement {
 			}
 		}
 
-		const copyIcon = this.root.querySelector<HTMLSpanElement>('#copy-btn');
+		const copyIcon = this.root.querySelector<HTMLButtonElement>('#copy-btn');
 		if (copyIcon) {
 			const copyIconSvg = copyIcon.innerHTML;
 
