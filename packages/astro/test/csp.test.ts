@@ -244,7 +244,11 @@ describe('CSP', () => {
 		const meta = $('meta[http-equiv="Content-Security-Policy"]');
 		const importMap = $('script[type="importmap"]');
 		assert.equal(importMap.length, 1);
-		assert.ok(importMap.prev().is(meta), 'import map is rendered right after the CSP meta tag');
+		assert.equal(
+			meta.nextAll('script[type="importmap"]').length,
+			1,
+			'the CSP meta tag is rendered before the import map',
+		);
 		const scriptSrc = meta.attr('content')!.split(';')[0];
 		assert.ok(scriptSrc.includes(`'${await generateCspDigest(importMap.text(), 'SHA-256')}'`));
 

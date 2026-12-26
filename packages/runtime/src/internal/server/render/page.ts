@@ -21,12 +21,42 @@ function setCspMetaPlaceholder(result: SSRResult): string | undefined {
 	return result._metadata.cspMetaPlaceholder;
 }
 
+const HEAD_OPEN = /<head(?:\s[^>]*)?>/i;
+// Matches a `<meta>` that declares the document encoding, either with a `charset` attribute or
+// the legacy `http-equiv="content-type"` form. `data-charset` and other suffixed attributes do
+// not match because `charset` must follow whitespace or a semicolon.
+const CHARSET_META = /<meta\b[^>]*[;\s]charset\s*=[^>]*>/i;
+
+// The compiler emits the placeholder at the end of `<head>`, but a `<meta>` CSP policy only
+// applies to content parsed after it. Inserting the tag right after the charset declaration, or
+// right after the opening `<head>` tag when there is no charset declaration, puts it ahead of
+// user head content while leaving the charset within the first 1024 bytes
+// (https://github.com/withastro/astro/issues/18606).
 function replaceCspMetaPlaceholder(
 	result: SSRResult,
 	placeholder: string | undefined,
 	html: string,
 ): string {
-	return placeholder ? html.replace(placeholder, () => renderCspMetaTag(result)) : html;
+	if (!placeholder) return html;
+	const placeholderIndex = html.indexOf(placeholder);
+	if (placeholderIndex === -1) return html;
+
+	const beforePlaceholder = html.slice(0, placeholderIndex);
+	const afterPlaceholder = html.slice(placeholderIndex + placeholder.length);
+	const metaTag = renderCspMetaTag(result);
+	const headOpen = HEAD_OPEN.exec(beforePlaceholder);
+	if (!headOpen) return beforePlaceholder + metaTag + afterPlaceholder;
+
+	const headStart = headOpen.index + headOpen[0].length;
+	const charset = CHARSET_META.exec(beforePlaceholder.slice(headStart));
+	const insertIndex = charset ? headStart + charset.index + charset[0].length : headStart;
+
+	return (
+		beforePlaceholder.slice(0, insertIndex) +
+		metaTag +
+		beforePlaceholder.slice(insertIndex) +
+		afterPlaceholder
+	);
 }
 
 export async function renderPage(
