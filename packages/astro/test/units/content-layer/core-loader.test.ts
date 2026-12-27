@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { describe, it, before } from 'node:test';
 import { z } from 'zod';
 import { defineCollection } from '../../../dist/content/config.js';
@@ -17,6 +18,28 @@ describe('Core Content Layer loader', () => {
 			destination: { write: () => true },
 			level: 'silent',
 		});
+	});
+
+	it('indexes cross-drive manifest entries by file URL', {
+		skip: process.platform !== 'win32',
+	}, async () => {
+		const settings = createMinimalSettings(createTempDir(), {
+			config: {
+				root: new URL('file:///C:/project/'),
+				experimental: { contentIntellisense: true },
+			},
+		});
+		const manifest = new URL('collections/collections.json', settings.dotAstroDir);
+		await mkdir(new URL('.', manifest), { recursive: true });
+		await writeFile(manifest, JSON.stringify({ collections: [{ name: 'docs', hasSchema: true }] }));
+		const store = new MutableDataStore();
+		store.set('docs', 'foo', { filePath: 'D:/docs/Foo.md' });
+		const layer = new ContentLayer({ settings, logger, store });
+
+		await layer.regenerateCollectionFileManifest();
+
+		const { entries } = JSON.parse(await readFile(manifest, 'utf8'));
+		assert.deepEqual(entries, { 'file:///d:/docs/foo.md': 'docs' });
 	});
 
 	it('returns collection from a simple loader', async () => {

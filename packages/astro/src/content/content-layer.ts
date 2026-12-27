@@ -40,6 +40,7 @@ import {
 	getEntryData,
 	globalContentConfigObserver,
 	loaderReturnSchema,
+	resolvePathFromRoot,
 	safeStringify,
 } from './utils.js';
 import { createWatcherWrapper, type WrappedWatcher } from './watcher.js';
@@ -641,7 +642,10 @@ export class ContentLayer {
 						if (!filePath) {
 							continue;
 						}
-						const key = new URL(filePath, this.#settings.config.root).href.toLowerCase();
+						const key = resolvePathFromRoot(
+							filePath,
+							this.#settings.config.root,
+						).href.toLowerCase();
 						collectionsJson.entries[key] = name;
 					}
 				}
