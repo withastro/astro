@@ -1,0 +1,6 @@
+---
+import { getEntry, render } from 'astro:content';
+
+const { Content } = await render((await getEntry('posts', 'post'))!);
+---
+<Content />
