@@ -253,7 +253,7 @@
     "@volar/language-server": "~2.4.33",
     "@volar/vscode": "~2.4.33",
     "@vscode/test-cli": "^0.0.16",
-    "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "kleur": "^4.1.5",
     "mocha": "^12.0.3",
