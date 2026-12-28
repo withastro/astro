@@ -28,7 +28,12 @@ function requestWithHost(host: string, port: number, hostHeader: string): Promis
  * `fetch` refuses methods the Fetch standard forbids (such as `TRACE`), so
  * `node:http` is used instead.
  */
-function requestWithMethod(host: string, port: number, method: string, path: string): Promise<number> {
+function requestWithMethod(
+	host: string,
+	port: number,
+	method: string,
+	path: string,
+): Promise<number> {
 	return new Promise((resolve, reject) => {
 		const req = http.request({ host, port, method, path, agent: false }, (res) => {
 			res.resume();
