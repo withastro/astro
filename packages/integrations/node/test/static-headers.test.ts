@@ -229,7 +229,6 @@ describe('Static headers listener cleanup', () => {
 	});
 
 	it('does not leak socket close listeners on keep-alive connections', async () => {
-		const http = await import('node:http');
 		const agent = new http.Agent({ keepAlive: true });
 
 		let warningEmitted = false;
