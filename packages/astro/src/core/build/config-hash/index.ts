@@ -1,4 +1,4 @@
-import { encodeHexLowerCase } from '@oslojs/encoding';
+import { createHash } from 'node:crypto';
 import type { AstroConfig } from '../../../types/public/config.js';
 import { getConfigHashInput } from './input.js';
 
@@ -33,6 +33,5 @@ function stableStringify(value: unknown): string {
  */
 export async function computeConfigHash(config: AstroConfig): Promise<string> {
 	const input = stableStringify(getConfigHashInput(config));
-	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-	return encodeHexLowerCase(new Uint8Array(digest));
+	return createHash('sha256').update(input).digest('hex');
 }

@@ -574,9 +574,6 @@ importers:
       '@clack/prompts':
         specifier: ^1.9.0
         version: 1.9.0
-      '@oslojs/encoding':
-        specifier: ^1.1.0
-        version: 1.1.0
       am-i-vibing:
         specifier: ^0.5.0
         version: 0.5.0

@@ -71,6 +71,16 @@ describe('LockfileHasher', () => {
 		assert.equal(await hasher.hash([]), '');
 	});
 
+	it('preserves the incremental cache key for a binary lockfile', async () => {
+		const hasher = new LockfileHasher({
+			readFileSync: () => Buffer.from([0, 255, 1, 16, 128]),
+		});
+		assert.equal(
+			await hasher.hash(['/project/bun.lockb']),
+			'c818223a1f609251e13b22d06582ee982296892a76344e489bcb93b6d8ae9174',
+		);
+	});
+
 	it('produces a stable hash regardless of input order', async () => {
 		const files = {
 			[path.resolve('/project/pnpm-lock.yaml')]: 'a',

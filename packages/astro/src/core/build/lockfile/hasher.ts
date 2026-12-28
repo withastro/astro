@@ -1,24 +1,10 @@
+import { createHash } from 'node:crypto';
 import nodeFs from 'node:fs';
 import path from 'node:path';
-import { encodeHexLowerCase } from '@oslojs/encoding';
 
 /** Subset of `node:fs` the hasher depends on, so tests can pass a fake. */
 export interface LockfileHasherFs {
 	readFileSync(path: string): Buffer;
-}
-
-const encoder = new TextEncoder();
-const SEPARATOR = new Uint8Array([0]);
-
-function concatBytes(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-	const total = parts.reduce((sum, part) => sum + part.length, 0);
-	const out = new Uint8Array(total);
-	let offset = 0;
-	for (const part of parts) {
-		out.set(part, offset);
-		offset += part.length;
-	}
-	return out;
 }
 
 export class LockfileHasher {
@@ -41,16 +27,15 @@ export class LockfileHasher {
 		const sorted = [...lockfilePaths].sort((a, b) =>
 			path.basename(a).localeCompare(path.basename(b)),
 		);
-		const parts: Uint8Array[] = [];
+		const hash = createHash('sha256');
 		for (const filePath of sorted) {
 			// A NUL after each field keeps concatenation unambiguous, so distinct
 			// (name, contents) pairs cannot line up into the same byte stream.
-			parts.push(encoder.encode(path.basename(filePath)));
-			parts.push(SEPARATOR);
-			parts.push(new Uint8Array(this.#fs.readFileSync(filePath)));
-			parts.push(SEPARATOR);
+			hash.update(path.basename(filePath));
+			hash.update('\0');
+			hash.update(this.#fs.readFileSync(filePath));
+			hash.update('\0');
 		}
-		const digest = await crypto.subtle.digest('SHA-256', concatBytes(parts));
-		return encodeHexLowerCase(new Uint8Array(digest));
+		return hash.digest('hex');
 	}
 }

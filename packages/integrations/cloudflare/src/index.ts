@@ -395,7 +395,7 @@ export default function createIntegration({
 													'astro > clsx',
 													'astro > cookie',
 													'astro > devalue',
-													'astro > @oslojs/encoding',
+													'astro > @astrojs/runtime > @oslojs/encoding',
 													'astro > es-module-lexer',
 													'astro > unstorage',
 													'astro > neotraverse/modern',
