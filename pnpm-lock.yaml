@@ -3009,6 +3009,15 @@ importers:
         specifier: workspace:*
         version: link:../../..
 
+  packages/astro/test/fixtures/core-image-native-service:
+    dependencies:
+      '@astrojs/image-napi':
+        specifier: workspace:*
+        version: link:../../../../image-napi
+      astro:
+        specifier: workspace:*
+        version: link:../../..
+
   packages/astro/test/fixtures/core-image-picture-emit-file:
     dependencies:
       astro:

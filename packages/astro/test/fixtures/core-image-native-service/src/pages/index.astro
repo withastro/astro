@@ -1,0 +1,10 @@
+---
+import { Image } from 'astro:assets';
+import testFile from '../assets/testFile.png';
+---
+
+<html>
+	<body>
+		<Image id="image" src={testFile} alt="" width={200} format="webp" />
+	</body>
+</html>
