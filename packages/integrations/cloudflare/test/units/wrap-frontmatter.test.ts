@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { parseAst } from 'vite';
 import { wrapFrontmatter } from '../../dist/rolldown-plugin-astro-frontmatter.js';
 
 describe('wrapFrontmatter', () => {
@@ -160,5 +161,45 @@ describe('wrapFrontmatter', () => {
 		].join('\n');
 		const result = wrapFrontmatter(input);
 		assert.equal(result, `async function __astro__() {\n${input}\n}`);
+	});
+
+	it('produces valid module syntax for exports in frontmatter (#19189)', () => {
+		const input = [
+			'import { x } from "pkg";',
+			'export const prerender = false;',
+			'export function getStaticPaths() {',
+			'\treturn [];',
+			'}',
+			'export async function helper() {}',
+			'export { x };',
+			'export {',
+			'\tx as y,',
+			'};',
+			'if (true) return;',
+		].join('\n');
+		const result = wrapFrontmatter(input);
+		assert.doesNotThrow(() => parseAst(result + '\nexport default {}'));
+		assert.ok(result.includes('const prerender = false;'));
+		assert.ok(result.includes('function getStaticPaths()'));
+		assert.ok(result.includes('async function helper()'));
+		assert.ok(!/\bexport\b/.test(result), 'no export statements should remain');
+	});
+
+	it('removes export from type declarations (#19189)', () => {
+		const input = 'export type Props = { a: string };\nexport interface Foo { b: number }';
+		const result = wrapFrontmatter(input);
+		assert.ok(result.includes('type Props = { a: string };'));
+		assert.ok(result.includes('interface Foo { b: number }'));
+		assert.ok(!/\bexport\b/.test(result), 'no export statements should remain');
+	});
+
+	it('hoists re-exports to module scope (#19189)', () => {
+		const input = 'export * from "a";\nexport { b as c } from "b";\nconst z = 1;';
+		const result = wrapFrontmatter(input);
+		const funcStart = result.indexOf('async function __astro__()');
+		assert.ok(result.indexOf('export * from "a";') < funcStart);
+		assert.ok(result.indexOf('export { b as c } from "b";') < funcStart);
+		assert.ok(result.includes('const z = 1;'));
+		assert.doesNotThrow(() => parseAst(result + '\nexport default {}'));
 	});
 });

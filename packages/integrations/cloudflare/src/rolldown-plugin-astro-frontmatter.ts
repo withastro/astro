@@ -7,6 +7,19 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 // Used to hoist imports to module scope when wrapping frontmatter in a function.
 const IMPORT_STMT_RE = /^\s*import\b[\s\S]*?(?:from\s+['"][^'"]*['"]|['"][^'"]*['"]);?\s*$/gm;
 
+// Matches re-exports (`export * from '...'`, `export { a } from '...'`), which
+// reference other modules and are hoisted to module scope like imports.
+const EXPORT_FROM_RE =
+	/^\s*export\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"][^'"]*['"];?[ \t]*$/gm;
+
+// Matches local export lists (`export { a, b };`), which can't appear inside a function.
+const EXPORT_LIST_RE = /^[ \t]*export\s+(?:type\s+)?\{[^}]*\}[ \t]*;?[ \t]*$/gm;
+
+// Matches the `export` keyword in front of a declaration, so it can be dropped
+// and the declaration kept inside the function.
+const EXPORT_DECL_RE =
+	/^([ \t]*)export\s+(?=(?:const|let|var|function|async|class|type|interface|enum|declare|abstract|namespace)\b)/gm;
+
 function isImportExpression(code: string): boolean {
 	let index = code.indexOf('import') + 'import'.length;
 	while (index < code.length) {
@@ -34,16 +47,25 @@ function isImportExpression(code: string): boolean {
 /**
  * Wraps frontmatter code in an async function so that top-level `return`
  * statements are valid syntax for the bundler's parser. Static import
- * declarations are hoisted above the function since they must remain at
- * module scope for the dep scanner to discover them.
+ * declarations and re-exports are hoisted above the function since they must
+ * remain at module scope for the dep scanner to discover them. Other `export`
+ * statements aren't valid inside a function, so local export lists are removed
+ * and the `export` keyword is dropped from declarations.
  */
 export function wrapFrontmatter(code: string): string {
 	const imports: string[] = [];
-	const body = code.replace(IMPORT_STMT_RE, (match) => {
-		if (isImportExpression(match)) return match;
-		imports.push(match.trim());
-		return '';
-	});
+	const body = code
+		.replace(IMPORT_STMT_RE, (match) => {
+			if (isImportExpression(match)) return match;
+			imports.push(match.trim());
+			return '';
+		})
+		.replace(EXPORT_FROM_RE, (match) => {
+			imports.push(match.trim());
+			return '';
+		})
+		.replace(EXPORT_LIST_RE, '')
+		.replace(EXPORT_DECL_RE, '$1');
 	return (
 		imports.join('\n') +
 		(imports.length ? '\n' : '') +
