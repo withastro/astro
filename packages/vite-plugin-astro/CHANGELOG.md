@@ -1,5 +1,13 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.9
+
+### Patch Changes
+
+- [`0ae2a98`](https://github.com/withastro/astro/commit/0ae2a98f637ed4c2702ccf9ca9cb9b5cf105ca33) Thanks [@astro-author](https://github.com/astro-author)! - Fixes the error module that `astro dev` serves when an `.astro` component is imported in client-side code. When the file path contained a quote, the generated JavaScript was invalid.
+- Updated dependencies [[`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542), [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a)]:
+  - @astrojs/runtime@0.1.6
+
 ## 0.1.8
 
 ### Patch Changes

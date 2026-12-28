@@ -1,5 +1,22 @@
 # astro
 
+## 7.5.4
+
+### Patch Changes
+
+- [`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `<astro-island>` attributes such as `component-export` and `component-url` not being HTML-escaped when rendering hydrated framework components
+
+- [#19099](https://github.com/withastro/astro/pull/19099) [`828cedf`](https://github.com/withastro/astro/commit/828cedfc8053dff8adc671cd2b62734de5cfa228) Thanks [@hrishikesh-k](https://github.com/hrishikesh-k)! - Fixes dynamic redirects to external URLs, such as `'/ext/[slug]': 'https://example.org/[slug]'`. Route params are now filled into the external URL, so `/ext/hello` redirects to `https://example.org/hello`. Params in the URL's host are left as written, so a request can't change which site the redirect leads to. The generated `_redirects` file also no longer points these redirects back at their own path, which made them loop on Netlify and Cloudflare.
+
+- [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a) Thanks [@astro-author](https://github.com/astro-author)! - Fixes plain objects with an `astro:jsx` property (for example, data from `JSON.parse()`) being rendered as HTML elements instead of as text in templates, JSX, and MDX
+
+- [#19192](https://github.com/withastro/astro/pull/19192) [`69c4820`](https://github.com/withastro/astro/commit/69c4820a09452f55b714fa3c91019168b6e057d8) Thanks [@astro-factory-author](https://github.com/apps/astro-factory-author)! - Fixes streaming endpoints that export `GET` but not `HEAD` continuing to run after a `HEAD` request. Astro now cancels the response body it discards for `HEAD` requests and, with the Node adapter, aborts `request.signal` first.
+
+- [`505f182`](https://github.com/withastro/astro/commit/505f182b2cf2e5ca47ddd5c24f75fad05c61dd34) Thanks [@astro-author](https://github.com/astro-author)! - Fixes the request URL on Node when the request target is not a plain path, such as an absolute-form target (`GET http://example.com/page`). Only the path and query of the target are used, and the host always comes from the validated `Host` or `X-Forwarded-Host` header
+- Updated dependencies [[`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542), [`0ae2a98`](https://github.com/withastro/astro/commit/0ae2a98f637ed4c2702ccf9ca9cb9b5cf105ca33), [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a)]:
+  - @astrojs/runtime@0.1.6
+  - @astrojs/vite-plugin-astro@0.1.9
+
 ## 7.5.3
 
 ### Patch Changes
