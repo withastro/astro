@@ -360,12 +360,14 @@ export default function astro({
 					// If an Astro component is imported in code used on the client, we return an empty
 					// module so that Vite doesn’t bundle the server-side Astro code for the client.
 					if (this.environment.config.consumer === 'client') {
+						// Serialized so that quotes or backslashes in the module ID can't end the string early.
+						const message = JSON.stringify(
+							`Astro components cannot be used in the browser.\nTried to render "${filename}".`,
+						);
 						return {
 							code: `export default import.meta.env.DEV
 									? () => {
-											throw new Error(
-												'Astro components cannot be used in the browser.\\nTried to render "${filename}".'
-											);
+											throw new Error(${message});
 										}
 									: {};`,
 							moduleType: 'ts',

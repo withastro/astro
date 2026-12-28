@@ -38,7 +38,7 @@ export async function compileAstro({
 	if (!compileProps.viteConfig.isProduction) {
 		let i = 0;
 		while (i < transformResult.scripts.length) {
-			SUFFIX += `import "${compileProps.filename}?astro&type=script&index=${i}&lang.ts";`;
+			SUFFIX += `import ${JSON.stringify(`${compileProps.filename}?astro&type=script&index=${i}&lang.ts`)};`;
 			i++;
 		}
 	}
