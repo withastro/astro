@@ -8,13 +8,14 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 const IMPORT_STMT_RE = /^\s*import\b[\s\S]*?(?:from\s+['"][^'"]*['"]|['"][^'"]*['"]);?\s*$/gm;
 
 // Matches `export { a }`, `export { a } from 'b'` and `export * from 'b'`, capturing the
-// `type` modifier and the source specifier.
+// `type` modifier and the source specifier. The lookbehind finds a statement boundary: the
+// start of a line, or the end of a statement, block or comment on the same line.
 const EXPORT_LIST_RE =
-	/^\s*export\s*(type\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
+	/(?<=(?:^|[;}]|\*\/)\s*)export\s*(type\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
 
 // Matches the `export` modifier of a declaration such as `export const prerender = false`.
 const EXPORT_MODIFIER_RE =
-	/^(\s*)export\s+(?=(?:const|let|var|async|function|class|abstract|type|interface|enum|declare)\b)/gm;
+	/(?<=(?:^|[;}]|\*\/)\s*)export\s+(?=(?:const|let|var|async|function|class|abstract|type|interface|enum|declare)\b)/gm;
 
 function isImportExpression(code: string): boolean {
 	let index = code.indexOf('import') + 'import'.length;
@@ -62,7 +63,7 @@ export function wrapFrontmatter(code: string): string {
 			if (source && !typeOnly) imports.push(`import ${source};`);
 			return '';
 		})
-		.replace(EXPORT_MODIFIER_RE, '$1');
+		.replace(EXPORT_MODIFIER_RE, '');
 	return (
 		imports.join('\n') +
 		(imports.length ? '\n' : '') +

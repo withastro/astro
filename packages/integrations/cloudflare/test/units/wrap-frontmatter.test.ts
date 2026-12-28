@@ -179,6 +179,26 @@ describe('wrapFrontmatter', () => {
 		}
 	});
 
+	it('handles exports that follow other code on the same line', () => {
+		for (const [input, body] of [
+			[
+				'const mode = false; export const prerender = mode;',
+				'const mode = false; const prerender = mode;',
+			],
+			[
+				'function getMode() {} export const prerender = getMode();',
+				'function getMode() {} const prerender = getMode();',
+			],
+			[
+				'/** Render on demand. */ export const prerender = false;',
+				'/** Render on demand. */ const prerender = false;',
+			],
+			['const a = 1, b = 2; export { a }; export { b };', 'const a = 1, b = 2;  '],
+		]) {
+			assert.equal(wrapFrontmatter(input), `async function __astro__() {\n${body}\n}`);
+		}
+	});
+
 	it('removes local export lists', () => {
 		const input = 'const a = 1;\nexport { a as prerender };\nconst b = 2;';
 		const result = wrapFrontmatter(input);
