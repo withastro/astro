@@ -80,6 +80,13 @@ export const nodeRequestAbortControllerCleanupSymbol = Symbol.for(
 );
 
 /**
+ * The symbol used as a field on the request object to store a function that aborts the request's
+ * `signal`. Adapters that own the request's `AbortController` set it, so that Astro can tell an
+ * endpoint the request is over when the endpoint's response body is discarded instead of sent.
+ */
+export const abortRequestSymbol = Symbol.for('astro.abortRequest');
+
+/**
  * The symbol used as a field on the response object to keep track of streaming.
  *
  * It is set when the `<head>` element has been completely generated, rendered, and the response object has been passed onto the adapter.
