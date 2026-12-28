@@ -1905,6 +1905,25 @@ test.describe('View Transitions', () => {
 		await expectLoads(1);
 	});
 
+	test('links clicked through a nested shadow root trigger a view transition', async ({
+		page,
+		astro,
+	}) => {
+		const expectLoads = collectLoads(page);
+
+		await page.goto(astro.resolveUrl('/one'));
+		await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
+		await page.click('#click-two-through-shadow-label');
+		await expect(page.locator('#two'), 'should have content').toHaveText('Page 2');
+
+		await page.goto(astro.resolveUrl('/one'));
+		await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
+		await page.click('#click-two-shadow-link-through-shadow-label');
+		await expect(page.locator('#two'), 'should have content').toHaveText('Page 2');
+
+		await expectLoads(2);
+	});
+
 	test('transition:name should be escaped correctly', async ({ page, astro }) => {
 		// view-transition-name errors on browser w/o native support
 		if (!(await nativeViewTransition(page))) return;
