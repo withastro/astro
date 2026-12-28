@@ -1,5 +1,13 @@
 # @astrojs/runtime
 
+## 0.1.6
+
+### Patch Changes
+
+- [`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `<astro-island>` attributes such as `component-export` and `component-url` not being HTML-escaped when rendering hydrated framework components
+
+- [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a) Thanks [@astro-author](https://github.com/astro-author)! - Fixes plain objects with an `astro:jsx` property (for example, data from `JSON.parse()`) being rendered as HTML elements instead of as text in templates, JSX, and MDX
+
 ## 0.1.5
 
 ### Patch Changes
