@@ -350,6 +350,7 @@ describe('astro()', () => {
 		const body = (result.code as string)
 			.replace('export default', 'return')
 			.replace('import.meta.env.DEV', 'true');
+		// eslint-disable-next-line @typescript-eslint/no-implied-eval -- executes the generated stub code directly, not a dynamic string from user input
 		const stub = new Function(body)();
 		assert.equal(typeof stub, 'function');
 		assert.throws(stub, (error: Error) => {
