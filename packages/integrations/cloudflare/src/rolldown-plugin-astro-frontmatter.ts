@@ -10,7 +10,7 @@ const IMPORT_STMT_RE = /^\s*import\b[\s\S]*?(?:from\s+['"][^'"]*['"]|['"][^'"]*[
 // Matches `export { a }`, `export { a } from 'b'` and `export * from 'b'`, capturing the
 // `type` modifier and the source specifier.
 const EXPORT_LIST_RE =
-	/^\s*export\s*(type\b\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
+	/^\s*export\s*(type\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
 
 // Matches the `export` modifier of a declaration such as `export const prerender = false`.
 const EXPORT_MODIFIER_RE =
