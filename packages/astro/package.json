@@ -143,7 +143,6 @@
     "diff": "^9.0.0",
     "dset": "^3.1.4",
     "es-module-lexer": "^3.0.5",
-    "flattie": "^1.1.1",
     "fontace": "~0.4.1",
     "get-tsconfig": "5.0.0-beta.7",
     "github-slugger": "^2.0.0",
