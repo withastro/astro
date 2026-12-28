@@ -12,15 +12,21 @@ import {
  * Creates a mock ASSETS binding with a configurable fetch response.
  */
 function createMockEnv(
-	fetchResult: { status: number; body?: string } = { status: 200, body: 'asset' },
+	fetchResult: { status: number; body?: string; headers?: Record<string, string> } = {
+		status: 200,
+		body: 'asset',
+	},
 ) {
+	const calls: { url: string; init?: RequestInit }[] = [];
 	return {
+		calls,
 		ASSETS: {
-			fetch(url: string) {
+			fetch(url: string, init?: RequestInit) {
+				calls.push({ url, init });
 				return Promise.resolve(
 					new Response(fetchResult.body ?? null, {
 						status: fetchResult.status,
-						headers: { 'x-fetched-url': url },
+						headers: { ...fetchResult.headers, 'x-fetched-url': url },
 					}),
 				);
 			},
@@ -133,6 +139,19 @@ describe('matchStaticAsset', () => {
 		assert.equal(response.headers.get('x-fetched-url'), 'http://example.com/page');
 	});
 
+	it('does not follow redirects from ASSETS', async () => {
+		const manifest = { assets: new Set(['/docs']) };
+		const env = createMockEnv({ status: 307, headers: { Location: '/docs/' } });
+		const response = await matchStaticAsset(
+			manifest as any,
+			'http://example.com/docs',
+			env as any,
+		)!;
+		assert.equal(env.calls[0].init?.redirect, 'manual');
+		assert.equal(response.status, 307);
+		assert.equal(response.headers.get('Location'), '/docs/');
+	});
+
 	it('returns undefined when the pathname is not a known asset', () => {
 		const manifest = { assets: new Set(['/style.css']) };
 		const env = createMockEnv();
@@ -157,6 +176,15 @@ describe('fallbackToAssets', () => {
 		const env = createMockEnv({ status: 404 });
 		const result = await fallbackToAssets('http://example.com/unknown', env as any);
 		assert.equal(result, undefined);
+	});
+
+	it('returns redirects from ASSETS to the client instead of following them', async () => {
+		const env = createMockEnv({ status: 307, headers: { Location: '/guide/' } });
+		const result = await fallbackToAssets('http://example.com/guide', env as any);
+		assert.equal(env.calls[0].init?.redirect, 'manual');
+		assert.ok(result);
+		assert.equal(result!.status, 307);
+		assert.equal(result!.headers.get('Location'), '/guide/');
 	});
 
 	it('strips .html and index.html from the URL', async () => {

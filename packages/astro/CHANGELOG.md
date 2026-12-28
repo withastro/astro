@@ -1,5 +1,66 @@
 # astro
 
+## 7.5.3
+
+### Patch Changes
+
+- [#18903](https://github.com/withastro/astro/pull/18903) [`4b938b8`](https://github.com/withastro/astro/commit/4b938b8c61b334ad9f2b40d07fd3c01c56ee6ba9) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes static builds including images that are imported in prerendered pages (for example through `import.meta.glob()`) but whose `src` is never used
+
+- [#18968](https://github.com/withastro/astro/pull/18968) [`8f0e62a`](https://github.com/withastro/astro/commit/8f0e62ad14b278f72f97e066c6e25bb6cc1b1f7c) Thanks [@Embretr](https://github.com/Embretr)! - Fixes client chunks keeping the same hashed file name across builds while `assetQueryParams` (such as `?dpl=` from Vercel skew protection) changes the imports inside them. Chunks that import other chunks now get a new file name when the query changes, so a cached copy from a previous deployment can no longer be served under the same name. Chunks without imports keep their name.
+
+- [#19087](https://github.com/withastro/astro/pull/19087) [`e8b6fdf`](https://github.com/withastro/astro/commit/e8b6fdf26be755744631da4b3f21677b56699281) Thanks [@azizu06](https://github.com/azizu06)! - Fixes missing CSS in production builds when a component rendered with `client:only` is also imported by a content collection entry
+
+- [#19074](https://github.com/withastro/astro/pull/19074) [`b7cb281`](https://github.com/withastro/astro/commit/b7cb2816839d86f028f6a58e3c9ec85eff3c79d5) Thanks [@chuckreynolds](https://github.com/chuckreynolds)! - Fixes `<ClientRouter />` loading a `data:` URL script after a navigation to a page with an inline module script. A Content-Security-Policy without `data:` in `script-src` blocked it, and in Firefox `astro:page-load` then fired before the page's inline module scripts had run.
+
+- [#18980](https://github.com/withastro/astro/pull/18980) [`3593e0d`](https://github.com/withastro/astro/commit/3593e0df73ce830b00a1df6c4569f2412b5bc2f1) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes optimized font fallbacks being measured on a `unicode-range` slice without Latin characters (eg. CJK fonts like Noto Sans JP), which produced an oversized `size-adjust`
+
+- [#19084](https://github.com/withastro/astro/pull/19084) [`c5bf635`](https://github.com/withastro/astro/commit/c5bf635ca11555728d3b392b82585b3bf546b969) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `context.csp` methods having no effect when called from middleware before `next()`
+
+- [#19048](https://github.com/withastro/astro/pull/19048) [`5119c9b`](https://github.com/withastro/astro/commit/5119c9b1f8f95edcf5890a9fa2797df7f61f0e9e) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes TypeScript declaration files (`.d.ts`) in `src/pages` being treated as endpoints, which caused a build warning and output files in `dist/`
+
+- [#18932](https://github.com/withastro/astro/pull/18932) [`81b11d5`](https://github.com/withastro/astro/commit/81b11d58cfffb42645f22c66ce3c2dfc570d728d) Thanks [@standard-librarian](https://github.com/standard-librarian)! - Fixes content collections staying empty in `astro dev` when a config-triggered restart interrupts the initial content config load during startup.
+
+- [#18931](https://github.com/withastro/astro/pull/18931) [`2277e6d`](https://github.com/withastro/astro/commit/2277e6dc142e6e7a5fb5a7cffc5e9ced5ed3d76e) Thanks [@standard-librarian](https://github.com/standard-librarian)! - Appends adapter `assetQueryParams` (such as Vercel skew protection's `?dpl=` parameter) to Vite's client `modulePreload` dependency list (`__vite__mapDeps`) so lazy `import()` chunks are not downloaded twice.
+
+- [#19025](https://github.com/withastro/astro/pull/19025) [`4aa7686`](https://github.com/withastro/astro/commit/4aa7686a7a602355d82643406d7c09f962e733fc) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes an `ENAMETOOLONG` build error when optimizing images with very long filenames, such as remote images whose URLs end in a long path segment. Generated image filenames are now truncated when needed to fit within filesystem limits.
+
+- [#19118](https://github.com/withastro/astro/pull/19118) [`a82949f`](https://github.com/withastro/astro/commit/a82949f576b863c25fcc6d371fa5e49c345eaa45) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes the `glob()` loader's dev watcher ignoring changes to files matched by a bracket negation pattern such as `[!_]*.yaml`
+
+- [#19011](https://github.com/withastro/astro/pull/19011) [`b951c90`](https://github.com/withastro/astro/commit/b951c9054030f0e47578d353428ab947e088d22a) Thanks [@Prakhar007Pathak](https://github.com/Prakhar007Pathak)! - Preserves `originalFileName` when emitting image assets during build so `originalFileNames` is populated in custom `assetFileNames` callbacks
+
+- [#19052](https://github.com/withastro/astro/pull/19052) [`5ebddbd`](https://github.com/withastro/astro/commit/5ebddbd5f3941f9356fdcf51ae970910e5931898) Thanks [@danlapid](https://github.com/danlapid)! - Adds support for `getCacheKey()` export for prerendered static pages and endpoints when `experimental.incrementalBuild` is enabled.
+  
+  The `getCacheKey()` function can be synchronous or asynchronous. Return a string or a number to make the route cacheable, or `undefined` to skip caching for the current build.
+
+- [#19054](https://github.com/withastro/astro/pull/19054) [`69bc31a`](https://github.com/withastro/astro/commit/69bc31a931bbba03b0d45e2640a7801c01cab0b2) Thanks [@danlapid](https://github.com/danlapid)! - Skips compiling and bundling unchanged deferred content modules (such as MDX and `deferRender` Markdown entries) during static builds when `experimental.incrementalBuild` is enabled.
+
+- [#19049](https://github.com/withastro/astro/pull/19049) [`08ac017`](https://github.com/withastro/astro/commit/08ac017c9897997a1671fadb675f119a4c03e167) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a duplicate, unused copy of the route list in production server bundles, which reduces server entry size and cold-start time for projects with many routes
+
+- [`8fb6497`](https://github.com/withastro/astro/commit/8fb64975a23cb2123e4c55dc60fe46b19db025b5) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `getActionContext()` reporting an action name with a trailing slash (e.g. `blog.like/`) to middleware when the slash is ignored to run the action. `action.name` is now always the name of the action that runs.
+
+- [#19053](https://github.com/withastro/astro/pull/19053) [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad) Thanks [@danlapid](https://github.com/danlapid)! - Prepares Astro and MDX build plugins for persistent bundler scan caches and narrows `transform` hook filters so non-matching modules bypass unnecessary JS hooks in Rolldown.
+
+- [#19098](https://github.com/withastro/astro/pull/19098) [`6c6fb6c`](https://github.com/withastro/astro/commit/6c6fb6c4c5de7b3f951d3d4f4889db625bc39abd) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes CSS loaded twice when a hydrated or `client:only` island imports styles the page already has from the server render, alongside styles of its own. The client build now splits CSS into chunks by the pages that load it, so a page never gets the same rule from both builds. Your `manualChunks` or `advancedChunks` client options are still applied.
+
+- [#19090](https://github.com/withastro/astro/pull/19090) [`c77a58c`](https://github.com/withastro/astro/commit/c77a58cce103008a157b0ac66c9cd62a3d08b9de) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `security.csp` listing hashes in `style-src` that match no `<style>` element. A page's policy now contains the hashes of the inline styles it renders, instead of the hash of every unmerged inline stylesheet chunk in the build.
+
+- [#18970](https://github.com/withastro/astro/pull/18970) [`b453e42`](https://github.com/withastro/astro/commit/b453e42be0a4848f4c596be4a2c730f67fb25ca9) Thanks [@gasparoff](https://github.com/gasparoff)! - Fixes a false positive in the dev toolbar audit where the `a11y-no-noninteractive-tabindex` rule reported non-interactive elements with a negative `tabindex`, such as skip link targets with `tabindex="-1"`
+
+- [#18843](https://github.com/withastro/astro/pull/18843) [`ab4ce08`](https://github.com/withastro/astro/commit/ab4ce0857a2926c9f703b86831f73c04d70fb752) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes scoped styles not applying when the project is started from a path whose casing differs from the folder on disk (e.g. `D:\TMP\my-site` while the folder is `D:\tmp\my-site`). The project root now resolves to its on-disk path, including symlink targets.
+
+- [#18904](https://github.com/withastro/astro/pull/18904) [`adaa073`](https://github.com/withastro/astro/commit/adaa07365dbaa24c1d9e68cef409acd5b8ca997a) Thanks [@amstedy](https://github.com/amstedy)! - Fixes a bug where running `astro sync` or `astro build` while a dev server is running could overwrite the dev server's content module and asset import maps, causing `UnknownContentCollectionError` when rendering dev-only entries
+
+- [#19091](https://github.com/withastro/astro/pull/19091) [`5409e7e`](https://github.com/withastro/astro/commit/5409e7ee2b925ccd24b2ff63ddb39d0f010cef5c) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes pages built without their CSS when `astro build` runs from a project root reached through a symlink, a Windows junction, or a path typed with different casing
+
+- [#19041](https://github.com/withastro/astro/pull/19041) [`43ef4fe`](https://github.com/withastro/astro/commit/43ef4fef19f176126da1a37126a2d29598e903a3) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a dev server error (`Unable to resolve [...?astro&type=script...]`) that broke every request after saving a file when a custom `src/fetch.ts` was used together with an integration that triggers a server-side full reload, such as `@astrojs/solid-js`
+
+- [#19109](https://github.com/withastro/astro/pull/19109) [`28c3033`](https://github.com/withastro/astro/commit/28c30332bb4bf7b22bec9e9e98d49bf2b959c357) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `<ClientRouter />` restoring the wrong scroll position on Back after a page script calls `history.pushState()`, in browsers without the Navigation API (Safari before 26.2, Firefox before 147)
+- Updated dependencies [[`f231a6e`](https://github.com/withastro/astro/commit/f231a6e2051b2d6e4b9ad50d1b8caf9d7aaade4e), [`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad), [`a2fe33e`](https://github.com/withastro/astro/commit/a2fe33ea970a36739d191a2d16859bb914dbb0ab), [`09ef7d1`](https://github.com/withastro/astro/commit/09ef7d1e0b45b957a37932c02ca1a7b1708ab1d3)]:
+  - @astrojs/vite-plugin-astro@0.1.7
+  - @astrojs/internal-helpers@0.14.1
+  - @astrojs/runtime@0.1.5
+  - @astrojs/markdown-satteri@0.5.1
+
 ## 7.5.2
 
 ### Patch Changes

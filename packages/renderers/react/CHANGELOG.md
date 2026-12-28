@@ -1,5 +1,14 @@
 # @astrojs/react-renderer
 
+## 0.1.6
+
+### Patch Changes
+
+- [#19088](https://github.com/withastro/astro/pull/19088) [`8d59253`](https://github.com/withastro/astro/commit/8d59253eb71a69c8d14089de176f878c413b1c93) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes hydrated components that render `null` failing with "Unable to render" when multiple JSX frameworks are used together, even though the renderer's `include`/`exclude` filter matches the component. Errors thrown by such a component now surface directly instead of the generic message.
+- Updated dependencies [[`ee3cc0c`](https://github.com/withastro/astro/commit/ee3cc0cabf145e780daa100c0551210f574dddad), [`a2fe33e`](https://github.com/withastro/astro/commit/a2fe33ea970a36739d191a2d16859bb914dbb0ab)]:
+  - @astrojs/internal-helpers@0.14.1
+  - @astrojs/runtime@0.1.5
+
 ## 0.1.5
 
 ### Patch Changes

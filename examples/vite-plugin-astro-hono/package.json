@@ -12,9 +12,9 @@
     "start": "node start.mjs"
   },
   "dependencies": {
-    "@astrojs/react-renderer": "^0.1.5",
-    "@astrojs/runtime": "^0.1.4",
-    "@astrojs/vite-plugin-astro": "^0.1.6",
+    "@astrojs/react-renderer": "^0.1.6",
+    "@astrojs/runtime": "^0.1.5",
+    "@astrojs/vite-plugin-astro": "^0.1.8",
     "@hono/node-server": "^2.1.11",
     "@vitejs/plugin-react": "^6.3.1",
     "hono": "^5.0.1",
