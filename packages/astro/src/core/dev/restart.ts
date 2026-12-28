@@ -212,7 +212,7 @@ export async function createContainerWithAutomaticRestart({
 				key: 's',
 				description: 'sync content layer',
 				action: () => {
-					globalContentLayer.get()?.sync();
+					globalContentLayer.get()?.syncInBackground();
 				},
 			});
 			restart.container.viteServer.bindCLIShortcuts({

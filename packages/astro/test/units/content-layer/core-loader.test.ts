@@ -19,6 +19,25 @@ describe('Core Content Layer loader', () => {
 		});
 	});
 
+	it('cancels queued syncs on disposal but lets the active sync finish', async () => {
+		const contentLayer = new ContentLayer({
+			settings: createMinimalSettings(root),
+			logger,
+			store: new MutableDataStore(),
+			contentConfigObserver: createTestConfigObserver({}),
+		});
+
+		const active = contentLayer.sync();
+		const queued = contentLayer.sync();
+		contentLayer.syncInBackground();
+		assert.equal(contentLayer.loading, true);
+		contentLayer.dispose();
+
+		await assert.rejects(queued, { name: 'AbortError' });
+		await active;
+		assert.equal(contentLayer.loading, false);
+	});
+
 	it('returns collection from a simple loader', async () => {
 		const store = new MutableDataStore();
 		const settings = createMinimalSettings(root);
