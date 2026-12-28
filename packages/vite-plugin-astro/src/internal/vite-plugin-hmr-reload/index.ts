@@ -79,9 +79,22 @@ export default function hmrReload({ getDevCssModuleId }: HmrReloadPluginOptions 
 				let hasStyleModules = false;
 				let hasSkippedStyleModules = false;
 
+				// Whether a style module depends on the changed file without importing it,
+				// e.g. Tailwind's stylesheet watching the source files it scans for classes.
+				let hasWatchingStyleModules = false;
+
 				const invalidatedModules = new Set<EnvironmentModuleNode>();
 				for (const mod of modules) {
-					if (mod.id == null) continue;
+					if (mod.id == null) {
+						// Files registered with `addWatchFile()` get a file-only module (no id), imported
+						// by the module that watches them. Vite invalidates that style module, but the
+						// per-route dev CSS modules keep the CSS they collected, so they must be invalidated
+						// too, or SSR renders routes with stale inline <style> content.
+						for (const importer of mod.importers) {
+							if (getStyleModuleType(importer)) hasWatchingStyleModules = true;
+						}
+						continue;
+					}
 					const styleType = getStyleModuleType(mod);
 					const clientModule = server.environments.client.moduleGraph.getModuleById(mod.id);
 					if (styleType) {
@@ -123,6 +136,10 @@ export default function hmrReload({ getDevCssModuleId }: HmrReloadPluginOptions 
 						}
 					}
 				};
+
+				if (hasWatchingStyleModules) {
+					invalidateDevCssModules();
+				}
 
 				// If any invalidated modules have associated dev CSS modules, invalidate those too.
 				for (const invalidatedModule of invalidatedModules) {

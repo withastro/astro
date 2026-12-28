@@ -18,7 +18,11 @@ describe('astro:hmr-reload CSS invalidation', () => {
 	type HotUpdateHandler = (
 		this: { environment: unknown },
 		context: {
-			modules: Array<{ id: string | null; file?: string }>;
+			modules: Array<{
+				id: string | null;
+				file?: string;
+				importers?: Set<{ id: string; file?: string }>;
+			}>;
 			server: unknown;
 			timestamp: number;
 			file: string;
@@ -41,7 +45,11 @@ describe('astro:hmr-reload CSS invalidation', () => {
 	 * invalidation won't be tested here, but module graph invalidation will.
 	 */
 	function createMockContext(options: {
-		modules: Array<{ id: string | null; file?: string }>;
+		modules: Array<{
+			id: string | null;
+			file?: string;
+			importers?: Set<{ id: string; file?: string }>;
+		}>;
 		moduleGraphEntries?: Array<[string, { id: string }]>;
 		clientModuleIds?: string[];
 		clientModuleFileEntries?: Array<[string, Array<{ id: string; file?: string }>]>;
@@ -447,5 +455,42 @@ describe('astro:hmr-reload CSS invalidation', () => {
 
 		assert.deepEqual(result, []);
 		assert.equal(invalidatedModuleGraphIds.length, 0);
+	});
+
+	it('invalidates dev-css modules when a file watched by a stylesheet changes', () => {
+		// Tailwind registers the source files it scans with `addWatchFile()`, so editing a page
+		// yields a file-only module (no id) imported by the stylesheet, next to the page module.
+		const devCssId1 = '\0virtual:astro:dev-css:src/pages/index@_@astro';
+		const devCssId2 = '\0virtual:astro:dev-css:src/pages/other@_@astro';
+		const stylesheet = { id: '/src/styles/global.css', file: '/src/styles/global.css' };
+		const modules = [
+			{ id: '/src/pages/index.astro', file: '/src/pages/index.astro' },
+			{ id: null, file: '/src/pages/index.astro', importers: new Set([stylesheet]) },
+		];
+
+		const { environment, server, invalidatedModuleGraphIds } = createMockContext({
+			modules,
+			moduleGraphEntries: [
+				[devCssId1, { id: devCssId1 }],
+				[devCssId2, { id: devCssId2 }],
+			],
+			clientModuleIds: ['/src/styles/global.css'],
+		});
+
+		const hotUpdate = getHotUpdateHandler();
+
+		hotUpdate.call(
+			{ environment },
+			{ modules, server, timestamp: Date.now(), file: '/src/pages/index.astro' },
+		);
+
+		assert.ok(
+			invalidatedModuleGraphIds.includes(devCssId1),
+			'dev-css module for the edited page should be invalidated',
+		);
+		assert.ok(
+			invalidatedModuleGraphIds.includes(devCssId2),
+			'dev-css module for other pages using the stylesheet should be invalidated',
+		);
 	});
 });
