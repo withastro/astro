@@ -689,6 +689,52 @@ describe('node', () => {
 			});
 		});
 
+		describe('request target', () => {
+			// Only the path and query of the request target are appended to the host,
+			// whichever form the target has.
+			const targets = [
+				['/reset?a=1', 'https://example.com/reset?a=1'],
+				['//reset', 'https://example.com//reset'],
+				['https://example.com/reset?a=1', 'https://example.com/reset?a=1'],
+				['https://example.com', 'https://example.com/'],
+				['http://other.test/reset', 'https://example.com/reset'],
+				['munity:///reset', 'https://example.com/reset'],
+				['munity://x/../../reset', 'https://example.com/reset'],
+				['munity://other.test/reset?a=1', 'https://example.com/reset?a=1'],
+				['*', 'https://example.com/'],
+				['*.other.test/reset', 'https://example.com/'],
+			];
+
+			for (const [url, expected] of targets) {
+				it(`keeps the Host header host for "${url}"`, () => {
+					const req = { ...mockNodeRequest, url };
+					const options = { allowedDomains: [{ hostname: 'example.com' }] };
+					assert.equal(createRequest(req, options).url, expected);
+					assert.equal(createRequestFromNodeRequest(req, options).url, expected);
+				});
+			}
+
+			it('keeps the x-forwarded-host host for a target that is not in origin form', () => {
+				const result = createRequest(
+					{
+						...mockNodeRequest,
+						url: 'munity:///reset',
+						headers: { host: 'proxy.internal', 'x-forwarded-host': 'example.com' },
+					},
+					{ allowedDomains: [{ hostname: 'example.com' }] },
+				);
+				assert.equal(result.url, 'https://example.com/reset');
+			});
+
+			it('keeps the localhost fallback for a target that is not in origin form', () => {
+				const result = createRequestFromNodeRequest(
+					{ ...mockNodeRequest, url: 'munity:///reset', headers: { host: 'example.com' } },
+					{ allowedDomains: [], port: 4321 },
+				);
+				assert.equal(result.url, 'https://localhost:4321/reset');
+			});
+		});
+
 		describe('x-forwarded-proto', () => {
 			it('parses protocol from single-value x-forwarded-proto header', () => {
 				const result = createRequest(
