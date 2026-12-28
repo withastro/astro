@@ -14,6 +14,7 @@ import type { RouteData, SSRResult } from '../../types/public/internal.js';
 import { AstroCookies } from '../cookies/index.js';
 import { Slots } from '../render/index.js';
 import {
+	abortRequestSymbol,
 	ASTRO_GENERATOR,
 	fetchStateSymbol,
 	originPathnameSymbol,
@@ -295,6 +296,12 @@ export class FetchState implements AstroFetchState {
 	url: URL;
 	/** Client address for this request. */
 	clientAddress: string | undefined;
+	/**
+	 * Aborts the incoming request's `signal`, when the adapter that created the request provides a
+	 * way to (see {@link abortRequestSymbol}). Read once from the original request, because the
+	 * request objects rebuilt for rewrites and forwarded URLs share its signal but not its symbols.
+	 */
+	readonly abortRequest: (() => void) | undefined;
 	/** Whether this is a partial render (container API). */
 	partial: boolean | undefined;
 	/** Internal metadata about the current response route type. */
@@ -409,6 +416,8 @@ export class FetchState implements AstroFetchState {
 		}
 		this.timeStart = performance.now();
 		this.clientAddress = options?.clientAddress;
+		const abortRequest = Reflect.get(request, abortRequestSymbol);
+		this.abortRequest = typeof abortRequest === 'function' ? abortRequest : undefined;
 		this.locals = (options?.locals ?? {}) as App.Locals;
 		this.url = url;
 		this.cookies = new AstroCookies(request, this.logger);

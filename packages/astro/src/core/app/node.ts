@@ -3,7 +3,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Http2ServerResponse } from 'node:http2';
 import type { Socket } from 'node:net';
 import type { RemotePattern } from '../../types/public/config.js';
-import { clientAddressSymbol, nodeRequestAbortControllerCleanupSymbol } from '../constants.js';
+import {
+	abortRequestSymbol,
+	clientAddressSymbol,
+	nodeRequestAbortControllerCleanupSymbol,
+} from '../constants.js';
 import { deserializeManifest } from './manifest.js';
 import { createOutgoingHttpHeaders } from './createOutgoingHttpHeaders.js';
 import type { RenderOptions } from './base.js';
@@ -108,6 +112,7 @@ export function createRequestFromNodeRequest(
 	const request = new Request(url, options);
 
 	wireAbortController(req, controller);
+	Reflect.set(request, abortRequestSymbol, () => controller.abort());
 
 	// Resolve client address. Trust X-Forwarded-For only when the Host
 	// header is validated against allowedDomains (same rule as createRequest).
@@ -193,6 +198,7 @@ export function createRequest(
 	const request = new Request(url, options);
 
 	wireAbortController(req, controller);
+	Reflect.set(request, abortRequestSymbol, () => controller.abort());
 
 	// Get the IP of end client behind the proxy.
 	// Only trust X-Forwarded-For when the request's host was validated against allowedDomains,
