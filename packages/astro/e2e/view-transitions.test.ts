@@ -1905,6 +1905,21 @@ test.describe('View Transitions', () => {
 		await expectLoads(1);
 	});
 
+	test('links around custom element content can trigger a view transition', async ({
+		page,
+		astro,
+	}) => {
+		const expectLoads = collectLoads(page);
+
+		await page.goto(astro.resolveUrl('/one'));
+		await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
+		// The click starts in the shadow root of an element inside the link
+		await page.click('#click-two-shadow-content');
+		await expect(page.locator('#two'), 'should have content').toHaveText('Page 2');
+
+		await expectLoads(1);
+	});
+
 	test('transition:name should be escaped correctly', async ({ page, astro }) => {
 		// view-transition-name errors on browser w/o native support
 		if (!(await nativeViewTransition(page))) return;

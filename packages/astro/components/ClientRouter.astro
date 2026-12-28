@@ -65,9 +65,9 @@ const { fallback = 'animate' } = Astro.props;
 			lastClickedElementLeavingWindow = leavesWindow(ev) ? link : null;
 
 			if (ev.composed) {
-				link = ev.composedPath()[0];
-			}
-			if (link instanceof Element) {
+				// `closest()` cannot leave a shadow root, so search the whole event path
+				link = ev.composedPath().find((node) => node instanceof Element && node.matches('a, area'));
+			} else if (link instanceof Element) {
 				link = link.closest('a, area');
 			}
 			if (

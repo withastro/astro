@@ -23,6 +23,12 @@ import Layout from '../components/Layout.astro';
 			<a href="/two">go to 2</a>
 		</template>
 	</custom-a>
+	<a id="click-two-shadow-content" href="/two">
+		<custom-text>
+			<template shadowrootmode="open"><slot is:inline></slot></template>
+			go to 2
+		</custom-text>
+	</a>
 	<a id="click-declarative-shadow-dom" href="/declarative-shadow-dom">go to declarative shadow DOM example</a>
 	<a id="click-video-muted" href="/video-muted">go to muted video</a>
 
