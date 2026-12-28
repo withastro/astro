@@ -7,6 +7,15 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 // Used to hoist imports to module scope when wrapping frontmatter in a function.
 const IMPORT_STMT_RE = /^\s*import\b[\s\S]*?(?:from\s+['"][^'"]*['"]|['"][^'"]*['"]);?\s*$/gm;
 
+// Matches `export { a }`, `export { a } from 'b'` and `export * from 'b'`, capturing the
+// `type` modifier and the source specifier.
+const EXPORT_LIST_RE =
+	/^\s*export\s*(type\b\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
+
+// Matches the `export` modifier of a declaration such as `export const prerender = false`.
+const EXPORT_MODIFIER_RE =
+	/^(\s*)export\s+(?=(?:const|let|var|async|function|class|abstract|type|interface|enum|declare)\b)/gm;
+
 function isImportExpression(code: string): boolean {
 	let index = code.indexOf('import') + 'import'.length;
 	while (index < code.length) {
@@ -36,14 +45,24 @@ function isImportExpression(code: string): boolean {
  * statements are valid syntax for the bundler's parser. Static import
  * declarations are hoisted above the function since they must remain at
  * module scope for the dep scanner to discover them.
+ *
+ * `export` is also only valid at module scope. Exported declarations stay in the
+ * function without the modifier, and re-exports become side-effect imports of
+ * the same source, since the scan only needs the specifiers.
  */
 export function wrapFrontmatter(code: string): string {
 	const imports: string[] = [];
-	const body = code.replace(IMPORT_STMT_RE, (match) => {
-		if (isImportExpression(match)) return match;
-		imports.push(match.trim());
-		return '';
-	});
+	const body = code
+		.replace(IMPORT_STMT_RE, (match) => {
+			if (isImportExpression(match)) return match;
+			imports.push(match.trim());
+			return '';
+		})
+		.replace(EXPORT_LIST_RE, (_match, typeOnly?: string, source?: string) => {
+			if (source && !typeOnly) imports.push(`import ${source};`);
+			return '';
+		})
+		.replace(EXPORT_MODIFIER_RE, '$1');
 	return (
 		imports.join('\n') +
 		(imports.length ? '\n' : '') +
