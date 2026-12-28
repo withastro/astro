@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { AstroJSX } from '@astrojs/runtime/jsx-runtime';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { createMockResult } from '../mocks.ts';
 
@@ -10,7 +11,7 @@ function createVNode(type: string, props: Record<string, any> = {}) {
 	return {
 		type,
 		props,
-		['astro:jsx']: true,
+		[AstroJSX]: true,
 	};
 }
 

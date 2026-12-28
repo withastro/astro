@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { AstroJSX } from '@astrojs/runtime/jsx-runtime';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { chunkToString } from '@astrojs/runtime/_internal/server/render/common.js';
 import { getDefaultClientDirectives } from '@astrojs/runtime/_internal/core/client-directive/default.js';
@@ -67,7 +68,7 @@ function island(type: any, name: string) {
 			'client:component-export': 'default',
 			'client:component-hydration': '',
 		},
-		['astro:jsx']: true,
+		[AstroJSX]: true,
 	};
 }
 
@@ -101,8 +102,8 @@ describe('renderJSX hydration script order', () => {
 		const result = createMockResult([]);
 
 		const output = await renderJSX(result, [
-			{ type: InTemplate, props: {}, ['astro:jsx']: true },
-			{ type: Outside, props: {}, ['astro:jsx']: true },
+			{ type: InTemplate, props: {}, [AstroJSX]: true },
+			{ type: Outside, props: {}, [AstroJSX]: true },
 		]);
 		const html = String(chunkToString(result, output));
 
@@ -122,7 +123,7 @@ describe('renderJSX hydration script order', () => {
 		const output = await renderJSX(result, {
 			type: Layout,
 			props: { children: island(Fast, 'inner') },
-			['astro:jsx']: true,
+			[AstroJSX]: true,
 		});
 		const html = String(chunkToString(result, output));
 
