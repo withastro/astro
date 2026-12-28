@@ -9,7 +9,7 @@ import * as devalue from 'devalue';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { imageSrcToImportId } from '../../../dist/assets/utils/resolveImports.js';
 
-describe('MutableDataStore', () => {
+describe('MutableDataStore', { concurrency: true }, () => {
 	let tmpDir: string;
 
 	before(async () => {
