@@ -899,7 +899,7 @@ async function validateIntegrations(
 				if (!parsed) {
 					throw new Error(`${bold(integration)} does not appear to be a valid package name!`);
 				}
-				let { scope, name, tag } = parsed;
+				let { scope, name, tag, explicitTag } = parsed;
 				let pkgJson;
 				let pkgType: 'first-party' | 'third-party';
 
@@ -942,7 +942,7 @@ async function validateIntegrations(
 				const packageName = `${resolvedScope ? `${resolvedScope}/` : ''}${name}`;
 				let integrationName = packageName;
 				let dependencies: IntegrationInfo['dependencies'] = [
-					[pkgJson['name'], `^${pkgJson['version']}`, tag === 'latest'],
+					[pkgJson['name'], `^${pkgJson['version']}`, !explicitTag],
 				];
 
 				if (pkgJson['peerDependencies']) {
@@ -1114,11 +1114,12 @@ async function updateTSConfig(
 	}
 }
 
-function parseIntegrationName(spec: string) {
+export function parseIntegrationName(spec: string) {
 	const result = parseNpmName(spec);
 	if (!result) return;
 	let { scope, name } = result;
 	let tag = 'latest';
+	let explicitTag = false;
 	if (scope) {
 		name = name.replace(scope + '/', '');
 	}
@@ -1126,8 +1127,9 @@ function parseIntegrationName(spec: string) {
 		const tagged = name.split('@');
 		name = tagged[0];
 		tag = tagged[1];
+		explicitTag = true;
 	}
-	return { scope, name, tag };
+	return { scope, name, tag, explicitTag };
 }
 
 let hasHintedAboutYesFlag = false;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getPinnedDependencies } from '../../../dist/cli/add/index.js';
+import { getPinnedDependencies, parseIntegrationName } from '../../../dist/cli/add/index.js';
 
 describe('astro add pinned dependencies', () => {
 	const integrations = [
@@ -72,5 +72,12 @@ describe('astro add pinned dependencies', () => {
 			dependencies: { '@astrojs/cloudflare': '15.0.1' },
 		});
 		assert.deepEqual([...pinned], ['@astrojs/cloudflare']);
+	});
+
+	it('treats only a written tag as an explicit version request', () => {
+		assert.equal(parseIntegrationName('cloudflare')?.explicitTag, false);
+		assert.equal(parseIntegrationName('@astrojs/cloudflare')?.explicitTag, false);
+		assert.equal(parseIntegrationName('cloudflare@latest')?.explicitTag, true);
+		assert.equal(parseIntegrationName('@astrojs/cloudflare@latest')?.explicitTag, true);
 	});
 });
