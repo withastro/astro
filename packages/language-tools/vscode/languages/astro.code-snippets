@@ -80,7 +80,7 @@
       "\t});",
       "}) satisfies APIRoute;"
     ],
-    "description": "Create an Astro API route handler",
+    "description": "Create an Astro API route handler. This snippet assumes that \"APIRoute\" has already been imported in this file.",
 		"include": "**/pages/**/*.ts"
   },
   "Astro API Endpoint (JS)": {
