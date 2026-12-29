@@ -8,14 +8,19 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 const IMPORT_STMT_RE = /^\s*import\b[\s\S]*?(?:from\s+['"][^'"]*['"]|['"][^'"]*['"]);?\s*$/gm;
 
 // Matches `export { a }`, `export { a } from 'b'` and `export * from 'b'`, capturing the
-// `type` modifier and the source specifier. The lookbehind finds a statement boundary: the
-// start of a line, or the end of a statement, block or comment on the same line.
+// `type` modifier, the names in braces and the source specifier. The lookbehind finds a
+// statement boundary: the start of a line, or the end of a statement, block or comment on the
+// same line.
 const EXPORT_LIST_RE =
-	/(?<=(?:^|[;}]|\*\/)\s*)export\s*(type\s*)?(?:\{[^}]*\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
+	/(?<=(?:^|[;}]|\*\/)\s*)export\s*(type\s*)?(?:\{([^}]*)\}|\*(?:\s*as\s+[\w$]+)?)(?:\s*from\s*(['"][^'"]*['"]))?[ \t]*;?/gm;
 
 // Matches the `export` modifier of a declaration such as `export const prerender = false`.
 const EXPORT_MODIFIER_RE =
 	/(?<=(?:^|[;}]|\*\/)\s*)export\s+(?=(?:const|let|var|async|function|class|abstract|type|interface|enum|declare)\b)/gm;
+
+// Matches a type-only name in an export list, such as `type A`. In `type as b`, `type` is the name
+// of a value.
+const TYPE_ONLY_NAME_RE = /^\s*type\s+(?!as\b)[\w$]/;
 
 function isImportExpression(code: string): boolean {
 	let index = code.indexOf('import') + 'import'.length;
@@ -49,7 +54,8 @@ function isImportExpression(code: string): boolean {
  *
  * `export` is also only valid at module scope. Exported declarations stay in the
  * function without the modifier, and re-exports become side-effect imports of
- * the same source, since the scan only needs the specifiers.
+ * the same source, since the scan only needs the specifiers. Type-only re-exports
+ * are dropped because their source is never loaded at runtime.
  */
 export function wrapFrontmatter(code: string): string {
 	const imports: string[] = [];
@@ -59,7 +65,13 @@ export function wrapFrontmatter(code: string): string {
 			imports.push(match.trim());
 			return '';
 		})
-		.replace(EXPORT_LIST_RE, (_match, typeOnly?: string, source?: string) => {
+		.replace(EXPORT_LIST_RE, (_match, type?: string, names?: string, source?: string) => {
+			const typeOnly =
+				type ||
+				names
+					?.replace(/,\s*$/, '')
+					.split(',')
+					.every((name) => TYPE_ONLY_NAME_RE.test(name));
 			if (source && !typeOnly) imports.push(`import ${source};`);
 			return '';
 		})

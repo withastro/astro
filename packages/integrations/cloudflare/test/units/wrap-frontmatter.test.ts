@@ -205,6 +205,25 @@ describe('wrapFrontmatter', () => {
 		assert.equal(result, 'async function __astro__() {\nconst a = 1;\n\nconst b = 2;\n}');
 	});
 
+	it('only hoists re-exports that include a value', () => {
+		for (const names of [
+			'type Props',
+			'type Props, type Item as Post,',
+			'\n  type Props,\n  type Item,\n',
+		]) {
+			const result = wrapFrontmatter(`export { ${names} } from "./types";`);
+			assert.equal(result, 'async function __astro__() {\n\n}');
+		}
+		for (const names of [
+			'type Props, getStaticPaths',
+			'getStaticPaths, type Props',
+			'type as prerender',
+		]) {
+			const result = wrapFrontmatter(`export { ${names} } from "./page";`);
+			assert.equal(result, 'import "./page";\nasync function __astro__() {\n\n}');
+		}
+	});
+
 	it('hoists re-exports as side-effect imports', () => {
 		const input = [
 			'export { getStaticPaths } from "./paths";',
