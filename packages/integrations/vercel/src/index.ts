@@ -225,10 +225,14 @@ interface VercelISRConfig {
 
 	/**
 	 * Expiration time (in seconds) before the pages will be re-generated.
+	 * Control expiration time per page by setting `maxAge` via `Astro.cache.set()` or by returning `Cache-Control` response headers.
 	 *
-	 * Setting to `false` means that the page will stay cached as long as the current deployment is in production.
+	 * Pages are cached for 365 days by default (31_536_000 seconds).
 	 *
-	 * @default `false`
+	 * Set to `false` to keep pages cached as long as the current deployment is in production.
+	 * Note that when set to `false` you cannot control page expiration with `Astro.cache.set()` or `Cache-Control` headers.
+	 *
+	 * @default `31536000`
 	 */
 	expiration?: number | false;
 
