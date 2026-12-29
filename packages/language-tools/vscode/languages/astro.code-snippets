@@ -63,7 +63,8 @@
       "\t});",
       "}) satisfies APIRoute;"
     ],
-    "description": "Create an Astro API route handler with the import"
+    "description": "Create an Astro API route handler with the import",
+		"include": "**/pages/**/*.ts"
   },
   "Astro API Endpoint": {
     "prefix": ["endpoint", "api"],
@@ -79,7 +80,8 @@
       "\t});",
       "}) satisfies APIRoute;"
     ],
-    "description": "Create an Astro API route handler"
+    "description": "Create an Astro API route handler",
+		"include": "**/pages/**/*.ts"
   },
   "Astro API Endpoint (JS)": {
     "prefix": ["endpoint", "api"],
@@ -96,6 +98,7 @@
       "\t});",
       "};"
     ],
-    "description": "Create an Astro API route handler"
+    "description": "Create an Astro API route handler",
+		"include": "**/pages/**/*.ts"
   },
 }
