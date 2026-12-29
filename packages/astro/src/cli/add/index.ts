@@ -6,7 +6,7 @@ import { assertValidPackageName } from '@astrojs/internal-helpers/cli';
 import { diffWords } from 'diff';
 import { type ASTNode, builders, generateCode, loadFile, type ProxifiedModule } from 'magicast';
 import { getDefaultExportOptions } from 'magicast/helpers';
-import { detect, resolveCommand } from 'package-manager-detector';
+import { type Agent, detect, resolveCommand } from 'package-manager-detector';
 import colors from 'piccolore';
 import picomatch from 'picomatch';
 import { findMaxSatisfying, isValid, satisfies } from 'verkit';
@@ -735,6 +735,30 @@ export function getPinnedDependencies(
 	return pinned;
 }
 
+/**
+ * Resolves the command that adds `specifiers` with `addArgs`. When `specifiers` is empty because
+ * every dependency is pinned in `package.json`, resolves a plain install instead, which makes sure
+ * the pinned packages are present in `node_modules`. Returns `null` if the agent has no such command.
+ */
+export function resolveInstallCommand(
+	agent: Agent,
+	addArgs: string[],
+	specifiers: string[],
+): { command: string; args: string[]; specifiers: string[] } | null {
+	const command =
+		specifiers.length === 0
+			? resolveCommand(agent, 'install', [])
+			: resolveCommand(agent, 'add', addArgs);
+	if (!command) return null;
+	return {
+		...command,
+		specifiers:
+			command.command === 'deno'
+				? specifiers.map((specifier) => `npm:${specifier}`) // Deno requires npm prefix to install packages
+				: specifiers,
+	};
+}
+
 async function convertIntegrationsToInstallSpecifiers(
 	integrations: IntegrationInfo[],
 	pinned: Set<string>,
@@ -818,12 +842,6 @@ async function tryToInstallIntegrations({
 				)
 			: { flags: [] };
 
-	const installCommand = resolveCommand(packageManager?.agent ?? 'npm', 'add', [
-		...inheritedFlags,
-		...buildApproval.flags,
-	]);
-	if (!installCommand) return 'none';
-
 	const packageJsonPath = path.join(resolveRoot(cwd), 'package.json');
 	const pinned = existsSync(packageJsonPath)
 		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
@@ -832,14 +850,13 @@ async function tryToInstallIntegrations({
 		logger.info('add', `Keeping the exact version of ${bold(name)} pinned in package.json.`);
 	}
 
-	const installSpecifiers = await convertIntegrationsToInstallSpecifiers(integrations, pinned).then(
-		(specifiers) =>
-			installCommand.command === 'deno'
-				? specifiers.map((specifier) => `npm:${specifier}`) // Deno requires npm prefix to install packages
-				: specifiers,
+	const installCommand = resolveInstallCommand(
+		packageManager?.agent ?? 'npm',
+		[...inheritedFlags, ...buildApproval.flags],
+		await convertIntegrationsToInstallSpecifiers(integrations, pinned),
 	);
-	// Every dependency is already pinned, so there is nothing to install.
-	if (installSpecifiers.length === 0) return 'updated';
+	if (!installCommand) return 'none';
+	const installSpecifiers = installCommand.specifiers;
 
 	const coloredOutput = `${bold(installCommand.command)} ${installCommand.args.join(' ')} ${cyan(installSpecifiers.join(' '))}`;
 	logger.info(

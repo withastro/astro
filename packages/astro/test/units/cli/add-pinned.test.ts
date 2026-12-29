@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getPinnedDependencies, parseIntegrationName } from '../../../dist/cli/add/index.js';
+import {
+	getPinnedDependencies,
+	parseIntegrationName,
+	resolveInstallCommand,
+} from '../../../dist/cli/add/index.js';
 
 describe('astro add pinned dependencies', () => {
 	const integrations = [
@@ -94,5 +98,29 @@ describe('astro add pinned dependencies', () => {
 			{ dependencies: { '@astrojs/svelte': '5.7.3', svelte: '4.2.19' } },
 		);
 		assert.deepEqual([...pinned], ['@astrojs/svelte', 'svelte']);
+	});
+});
+
+describe('astro add install command', () => {
+	it('adds the remaining specifiers', () => {
+		assert.deepEqual(resolveInstallCommand('pnpm', ['-D'], ['cf@^1.4.0']), {
+			command: 'pnpm',
+			args: ['add', '-D'],
+			specifiers: ['cf@^1.4.0'],
+		});
+	});
+
+	it('runs a plain install when every dependency is pinned', () => {
+		assert.deepEqual(resolveInstallCommand('pnpm', ['-D'], []), {
+			command: 'pnpm',
+			args: ['i'],
+			specifiers: [],
+		});
+	});
+
+	it('prefixes deno specifiers with npm:', () => {
+		assert.deepEqual(resolveInstallCommand('deno', [], ['cf@^1.4.0'])?.specifiers, [
+			'npm:cf@^1.4.0',
+		]);
 	});
 });
