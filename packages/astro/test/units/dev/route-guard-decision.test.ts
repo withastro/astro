@@ -214,3 +214,13 @@ describe('evaluateRouteGuard — accept header variations', () => {
 	});
 });
 // #endregion
+
+describe('evaluateRouteGuard — trailing slash', () => {
+	it('passes through URLs with a trailing slash even if stat reports a file', () => {
+		const result = evaluateRouteGuard('/guide.pdf/', 'text/html', {
+			...NO_FILES,
+			existsAtRootAsFile: true,
+		});
+		assert.deepEqual(result, { action: 'next' });
+	});
+});
