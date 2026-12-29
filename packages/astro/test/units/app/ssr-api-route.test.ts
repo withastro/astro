@@ -344,6 +344,28 @@ describe('SSR API routes: HEAD requests to streaming endpoints', () => {
 		assert.equal(enqueueError, undefined);
 	});
 
+	it('keeps Cloudflare `request.cf` on a HEAD request without an abort function', async () => {
+		let handlerRequest: Request | undefined;
+		const app = createTestApp([
+			createEndpoint(
+				{
+					GET: ({ request }: APIContext) => {
+						handlerRequest = request;
+						return new Response('ok');
+					},
+				},
+				{ route: '/events' },
+			),
+		]);
+		const cf = { country: 'US' };
+		const request = new Request('http://example.com/events', { method: 'HEAD' });
+		Object.defineProperty(request, 'cf', { value: cf });
+		const response = await app.render(request);
+		assert.equal(response.status, 200);
+		assert.equal(handlerRequest?.signal.aborted, true);
+		assert.equal((handlerRequest as Request & { cf?: unknown }).cf, cf);
+	});
+
 	it('does not abort or cancel anything for GET requests', async () => {
 		const events: string[] = [];
 		const app = createTestApp([

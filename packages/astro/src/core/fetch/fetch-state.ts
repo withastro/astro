@@ -441,6 +441,14 @@ export class FetchState implements AstroFetchState {
 				keepalive: request.keepalive,
 				signal: AbortSignal.any([request.signal, controller.signal]),
 			});
+			// The `Request` constructor drops non-standard properties such as Cloudflare's
+			// `request.cf`, which users read from `Astro.request.cf`.
+			if ('cf' in request) {
+				Object.defineProperty(this.request, 'cf', {
+					value: Reflect.get(request, 'cf'),
+					enumerable: true,
+				});
+			}
 			this.abortRequest = () => controller.abort();
 		} else {
 			this.abortRequest = undefined;
