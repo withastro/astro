@@ -47,8 +47,11 @@ interface IntegrationInfo {
 	id: string;
 	packageName: string;
 	integrationName: string;
-	/** Packages to install, with the range each must satisfy and whether that range is a peer dependency's. */
-	dependencies: [name: string, version: string, peer?: boolean][];
+	/**
+	 * Packages to install with their ranges. `hint` marks a range built from the latest published
+	 * version, which an exact pin in `package.json` may fall outside of; other ranges are requirements.
+	 */
+	dependencies: [name: string, version: string, hint?: boolean][];
 	type: 'integration' | 'adapter';
 }
 
@@ -703,7 +706,7 @@ async function updatePackageJsonScripts({
 /**
  * Returns the dependencies that `package.json` already pins to an exact version, which
  * `astro add` keeps instead of reinstalling them with a caret range.
- * A pinned peer dependency is only kept when it satisfies the integration's peer range.
+ * A pin is kept when it satisfies the dependency's range, or when that range is only a hint.
  */
 export function getPinnedDependencies(
 	integrations: Pick<IntegrationInfo, 'dependencies'>[],
@@ -712,10 +715,10 @@ export function getPinnedDependencies(
 	const declared = { ...packageJson.devDependencies, ...packageJson.dependencies };
 	const pinned = new Set<string>();
 	for (const { dependencies } of integrations) {
-		for (const [name, range, peer] of dependencies) {
+		for (const [name, range, hint] of dependencies) {
 			const version = declared[name];
 			if (typeof version !== 'string' || !isValid(version)) continue;
-			if (peer && !satisfies(version, range)) continue;
+			if (!hint && !satisfies(version, range)) continue;
 			pinned.add(name);
 		}
 	}
@@ -816,7 +819,7 @@ async function tryToInstallIntegrations({
 		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
 		: new Set<string>();
 	for (const name of pinned) {
-		logger.debug('add', `Keeping the exact version of ${name} pinned in package.json`);
+		logger.info('add', `Keeping the exact version of ${bold(name)} pinned in package.json.`);
 	}
 
 	const installSpecifiers = await convertIntegrationsToInstallSpecifiers(integrations, pinned).then(
@@ -939,7 +942,7 @@ async function validateIntegrations(
 				const packageName = `${resolvedScope ? `${resolvedScope}/` : ''}${name}`;
 				let integrationName = packageName;
 				let dependencies: IntegrationInfo['dependencies'] = [
-					[pkgJson['name'], `^${pkgJson['version']}`],
+					[pkgJson['name'], `^${pkgJson['version']}`, tag === 'latest'],
 				];
 
 				if (pkgJson['peerDependencies']) {
@@ -948,7 +951,7 @@ async function validateIntegrations(
 						const optional = meta[peer]?.optional || false;
 						const isAstro = peer === 'astro';
 						if (!optional && !isAstro) {
-							dependencies.push([peer, pkgJson['peerDependencies'][peer], true]);
+							dependencies.push([peer, pkgJson['peerDependencies'][peer]]);
 						}
 					}
 				}
@@ -958,7 +961,7 @@ async function validateIntegrations(
 					if (cfPackageJson instanceof Error) {
 						throw new Error(`Unable to fetch ${bold('cf')}. Does the package exist?`);
 					}
-					dependencies.push([cfPackageJson['name'], `^${cfPackageJson['version']}`]);
+					dependencies.push([cfPackageJson['name'], `^${cfPackageJson['version']}`, true]);
 				}
 
 				let integrationType: IntegrationInfo['type'];

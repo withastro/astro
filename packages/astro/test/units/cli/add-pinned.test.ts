@@ -6,15 +6,21 @@ describe('astro add pinned dependencies', () => {
 	const integrations = [
 		{
 			dependencies: [
-				['@astrojs/react', '^5.0.0'],
-				['react', '^18.0.0 || ^19.0.0', true],
-				['react-dom', '^18.0.0 || ^19.0.0', true],
+				['@astrojs/react', '^5.0.0', true],
+				['react', '^18.0.0 || ^19.0.0'],
+				['react-dom', '^18.0.0 || ^19.0.0'],
 			] as [string, string, boolean?][],
 		},
 		{
 			dependencies: [
-				['@astrojs/cloudflare', '^15.0.1'],
-				['cf', '^1.4.0'],
+				['@astrojs/cloudflare', '^15.0.1', true],
+				['cf', '^1.4.0', true],
+			] as [string, string, boolean?][],
+		},
+		{
+			dependencies: [
+				['@tailwindcss/vite', '^4.0.0'],
+				['tailwindcss', '^4.0.0'],
 			] as [string, string, boolean?][],
 		},
 	];
@@ -45,5 +51,26 @@ describe('astro add pinned dependencies', () => {
 			dependencies: { react: '19.1.0', 'react-dom': '17.0.2' },
 		});
 		assert.deepEqual([...pinned], ['react']);
+	});
+
+	it('reinstalls a pinned dependency that does not satisfy a required range', () => {
+		const pinned = getPinnedDependencies(integrations, {
+			devDependencies: { tailwindcss: '3.4.17' },
+		});
+		assert.deepEqual([...pinned], []);
+	});
+
+	it('reinstalls a pinned integration outside an explicitly requested version', () => {
+		const pinned = getPinnedDependencies([{ dependencies: [['@astrojs/cloudflare', '^16.0.0']] }], {
+			dependencies: { '@astrojs/cloudflare': '15.0.1' },
+		});
+		assert.deepEqual([...pinned], []);
+	});
+
+	it('keeps a pinned integration that satisfies an explicitly requested version', () => {
+		const pinned = getPinnedDependencies([{ dependencies: [['@astrojs/cloudflare', '^15.0.0']] }], {
+			dependencies: { '@astrojs/cloudflare': '15.0.1' },
+		});
+		assert.deepEqual([...pinned], ['@astrojs/cloudflare']);
 	});
 });
