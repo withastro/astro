@@ -17,7 +17,8 @@ export interface PnpmBuildApproval {
 
 /**
  * Returns how to approve the build scripts of dependencies installed by the given integrations
- * when running `pnpm add`. `getVersion` is only called when such dependencies exist.
+ * when running `pnpm add`, or `pnpm install` when `install` is set. `getVersion` is only called
+ * when such dependencies exist.
  *
  * pnpm v11+ enables `strictDepBuilds` by default, which makes `pnpm add` exit with
  * `ERR_PNPM_IGNORED_BUILDS` when a new dependency has an unapproved build script.
@@ -27,6 +28,7 @@ export interface PnpmBuildApproval {
  *   into it, so the packages are merged into the existing map via `pnpm config set` instead.
  * - Older or unknown versions: nothing. They don't fail on unapproved builds and may not support
  *   the flag (pnpm v9 rejects it as an unknown option).
+ * - `pnpm install`: `--allow-build` is a `pnpm add` option, so v11+ merges via `pnpm config set`.
  *
  * @see https://pnpm.io/settings/build#strictdepbuilds
  * @see https://pnpm.io/settings/build#allowbuilds
@@ -37,6 +39,7 @@ export async function getPnpmBuildApproval(
 	integrationPackageNames: string[],
 	getVersion: () => Promise<string | undefined>,
 	runPnpm: RunPnpm,
+	install = false,
 ): Promise<PnpmBuildApproval> {
 	const packages = [
 		...new Set(integrationPackageNames.flatMap((name) => BUILD_DEPENDENCIES[name] ?? [])),
@@ -44,7 +47,7 @@ export async function getPnpmBuildApproval(
 	if (packages.length === 0) return { flags: [] };
 	const [major, minor] = ((await getVersion()) ?? '').split('.').map((n) => Number.parseInt(n, 10));
 	if (!(major >= 11)) return { flags: [] };
-	if (major > 11 || minor >= 23) {
+	if (!install && (major > 11 || minor >= 23)) {
 		return { flags: packages.map((name) => `--allow-build=${name}`) };
 	}
 	return { flags: [], approve: () => mergeAllowBuildsConfig(packages, runPnpm) };

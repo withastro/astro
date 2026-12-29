@@ -704,11 +704,12 @@ async function updatePackageJsonScripts({
 }
 
 /**
- * Returns the dependencies that `package.json` already pins to an exact version, which
- * `astro add` keeps instead of reinstalling them with a caret range.
+ * Returns the dependencies that `astro add` keeps as declared in `package.json` instead of
+ * reinstalling them with a caret range.
  * A pin is kept when it satisfies the dependency's range, or when that range is only a hint.
  * When the integration itself (its first dependency) stays pinned below its hinted range, the
- * other ranges come from a release that will not be installed, so its pins are all kept.
+ * other ranges come from a release that will not be installed, so every dependency of that
+ * integration already declared in `package.json` is kept, whether pinned or not.
  */
 export function getPinnedDependencies(
 	integrations: Pick<IntegrationInfo, 'dependencies'>[],
@@ -727,9 +728,10 @@ export function getPinnedDependencies(
 			!satisfies(integrationVersion, integrationRange);
 		for (const [name, range, hint] of dependencies) {
 			const version = declared[name];
-			if (!isPin(version)) continue;
-			if (!hint && !keepsOlderIntegration && !satisfies(version, range)) continue;
-			pinned.add(name);
+			if (typeof version !== 'string') continue;
+			if (keepsOlderIntegration || (isPin(version) && (hint || satisfies(version, range)))) {
+				pinned.add(name);
+			}
 		}
 	}
 	return pinned;
@@ -833,27 +835,29 @@ async function tryToInstallIntegrations({
 		.filter(Boolean)
 		.flat() as string[];
 
+	const packageJsonPath = path.join(resolveRoot(cwd), 'package.json');
+	const pinned = existsSync(packageJsonPath)
+		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
+		: new Set<string>();
+	for (const name of pinned) {
+		logger.info('add', `Keeping ${bold(name)} as declared in package.json.`);
+	}
+	const specifiers = await convertIntegrationsToInstallSpecifiers(integrations, pinned);
+
 	const buildApproval: PnpmBuildApproval =
 		packageManager.name === 'pnpm'
 			? await getPnpmBuildApproval(
 					integrations.map((integration) => integration.packageName),
 					() => getPnpmVersion(cwd),
 					runPnpmIn(cwd),
+					specifiers.length === 0,
 				)
 			: { flags: [] };
-
-	const packageJsonPath = path.join(resolveRoot(cwd), 'package.json');
-	const pinned = existsSync(packageJsonPath)
-		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
-		: new Set<string>();
-	for (const name of pinned) {
-		logger.info('add', `Keeping the exact version of ${bold(name)} pinned in package.json.`);
-	}
 
 	const installCommand = resolveInstallCommand(
 		packageManager?.agent ?? 'npm',
 		[...inheritedFlags, ...buildApproval.flags],
-		await convertIntegrationsToInstallSpecifiers(integrations, pinned),
+		specifiers,
 	);
 	if (!installCommand) return 'none';
 	const installSpecifiers = installCommand.specifiers;

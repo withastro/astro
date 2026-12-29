@@ -99,6 +99,22 @@ describe('astro add pinned dependencies', () => {
 		);
 		assert.deepEqual([...pinned], ['@astrojs/svelte', 'svelte']);
 	});
+
+	it('keeps range-declared peers of an integration kept below its latest release', () => {
+		const pinned = getPinnedDependencies(
+			[
+				{
+					dependencies: [
+						['@astrojs/react', '^5.0.0', true],
+						['react', '^19.0.0'],
+						['react-dom', '^19.0.0'],
+					],
+				},
+			],
+			{ dependencies: { '@astrojs/react': '3.6.2', react: '^18.2.0' } },
+		);
+		assert.deepEqual([...pinned], ['@astrojs/react', 'react']);
+	});
 });
 
 describe('astro add install command', () => {
