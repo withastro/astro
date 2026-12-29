@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { getPinnedDependencies } from '../../../dist/cli/add/index.js';
+
+describe('astro add pinned dependencies', () => {
+	const integrations = [
+		{
+			dependencies: [
+				['@astrojs/react', '^5.0.0'],
+				['react', '^18.0.0 || ^19.0.0', true],
+				['react-dom', '^18.0.0 || ^19.0.0', true],
+			] as [string, string, boolean?][],
+		},
+		{
+			dependencies: [
+				['@astrojs/cloudflare', '^15.0.1'],
+				['cf', '^1.4.0'],
+			] as [string, string, boolean?][],
+		},
+	];
+
+	it('keeps an exactly pinned integration', () => {
+		const pinned = getPinnedDependencies(integrations, {
+			dependencies: { '@astrojs/cloudflare': '15.0.1' },
+		});
+		assert.deepEqual([...pinned], ['@astrojs/cloudflare']);
+	});
+
+	it('keeps exact pins in devDependencies', () => {
+		const pinned = getPinnedDependencies(integrations, {
+			devDependencies: { cf: '1.2.0' },
+		});
+		assert.deepEqual([...pinned], ['cf']);
+	});
+
+	it('reinstalls dependencies declared with a range', () => {
+		const pinned = getPinnedDependencies(integrations, {
+			dependencies: { '@astrojs/cloudflare': '^15.0.0', '@astrojs/react': 'latest' },
+		});
+		assert.deepEqual([...pinned], []);
+	});
+
+	it('keeps a pinned peer dependency only when it satisfies the peer range', () => {
+		const pinned = getPinnedDependencies(integrations, {
+			dependencies: { react: '19.1.0', 'react-dom': '17.0.2' },
+		});
+		assert.deepEqual([...pinned], ['react']);
+	});
+});

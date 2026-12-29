@@ -9,7 +9,7 @@ import { getDefaultExportOptions } from 'magicast/helpers';
 import { detect, resolveCommand } from 'package-manager-detector';
 import colors from 'piccolore';
 import picomatch from 'picomatch';
-import { findMaxSatisfying } from 'verkit';
+import { findMaxSatisfying, isValid, satisfies } from 'verkit';
 import {
 	loadTSConfig,
 	resolveConfig,
@@ -47,7 +47,8 @@ interface IntegrationInfo {
 	id: string;
 	packageName: string;
 	integrationName: string;
-	dependencies: [name: string, version: string][];
+	/** Packages to install, with the range each must satisfy and whether that range is a peer dependency's. */
+	dependencies: [name: string, version: string, peer?: boolean][];
 	type: 'integration' | 'adapter';
 }
 
@@ -699,12 +700,36 @@ async function updatePackageJsonScripts({
 	}
 }
 
+/**
+ * Returns the dependencies that `package.json` already pins to an exact version, which
+ * `astro add` keeps instead of reinstalling them with a caret range.
+ * A pinned peer dependency is only kept when it satisfies the integration's peer range.
+ */
+export function getPinnedDependencies(
+	integrations: Pick<IntegrationInfo, 'dependencies'>[],
+	packageJson: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> },
+): Set<string> {
+	const declared = { ...packageJson.devDependencies, ...packageJson.dependencies };
+	const pinned = new Set<string>();
+	for (const { dependencies } of integrations) {
+		for (const [name, range, peer] of dependencies) {
+			const version = declared[name];
+			if (typeof version !== 'string' || !isValid(version)) continue;
+			if (peer && !satisfies(version, range)) continue;
+			pinned.add(name);
+		}
+	}
+	return pinned;
+}
+
 async function convertIntegrationsToInstallSpecifiers(
 	integrations: IntegrationInfo[],
+	pinned: Set<string>,
 ): Promise<string[]> {
 	const ranges: Record<string, string> = {};
 	for (let { dependencies } of integrations) {
 		for (const [name, range] of dependencies) {
+			if (pinned.has(name)) continue;
 			ranges[name] = range;
 		}
 	}
@@ -786,12 +811,22 @@ async function tryToInstallIntegrations({
 	]);
 	if (!installCommand) return 'none';
 
-	const installSpecifiers = await convertIntegrationsToInstallSpecifiers(integrations).then(
+	const packageJsonPath = path.join(resolveRoot(cwd), 'package.json');
+	const pinned = existsSync(packageJsonPath)
+		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
+		: new Set<string>();
+	for (const name of pinned) {
+		logger.debug('add', `Keeping the exact version of ${name} pinned in package.json`);
+	}
+
+	const installSpecifiers = await convertIntegrationsToInstallSpecifiers(integrations, pinned).then(
 		(specifiers) =>
 			installCommand.command === 'deno'
 				? specifiers.map((specifier) => `npm:${specifier}`) // Deno requires npm prefix to install packages
 				: specifiers,
 	);
+	// Every dependency is already pinned, so there is nothing to install.
+	if (installSpecifiers.length === 0) return 'updated';
 
 	const coloredOutput = `${bold(installCommand.command)} ${installCommand.args.join(' ')} ${cyan(installSpecifiers.join(' '))}`;
 	logger.info(
@@ -913,7 +948,7 @@ async function validateIntegrations(
 						const optional = meta[peer]?.optional || false;
 						const isAstro = peer === 'astro';
 						if (!optional && !isAstro) {
-							dependencies.push([peer, pkgJson['peerDependencies'][peer]]);
+							dependencies.push([peer, pkgJson['peerDependencies'][peer], true]);
 						}
 					}
 				}
