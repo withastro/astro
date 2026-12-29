@@ -39,8 +39,21 @@ describe('toAttributeString', () => {
 		assert.equal(toAttributeString('hello world'), 'hello world');
 	});
 
+	it('escapes < to &lt;', () => {
+		assert.equal(toAttributeString('a<b'), 'a&lt;b');
+		assert.equal(
+			toAttributeString('</noscript><script>x</script>'),
+			'&lt;/noscript>&lt;script>x&lt;/script>',
+		);
+	});
+
+	it('escapes &, " and < in the same string', () => {
+		assert.equal(toAttributeString('Tom & "Jo" <3'), 'Tom &amp; &quot;Jo&quot; &lt;3');
+	});
+
 	it('does not escape when shouldEscape is false', () => {
 		assert.equal(toAttributeString('a&b', false), 'a&b');
+		assert.equal(toAttributeString('a<b', false), 'a<b');
 	});
 
 	it('coerces non-string values to string', () => {
@@ -326,6 +339,34 @@ describe('renderHTMLElement rejects invalid attribute keys', () => {
 		assert.ok(output.includes('id="a"'));
 		assert.ok(output.includes('data-foo="b"'));
 		assert.ok(output.includes('on:click="c"'));
+	});
+});
+
+describe('Attribute values inside raw text elements', () => {
+	const value = 'Sunset</noscript></iframe><script>bad()</script>';
+
+	it('keeps the closing tag of <noscript> and <iframe> inside the attribute value', async () => {
+		const page = createComponent(
+			() => renderTemplate`<html><body>
+			<noscript><img id="photo"${addAttribute(value, 'alt')}${internalSpreadAttributes({ title: value }, true, 'img')}${addAttribute([value], 'class:list')}></noscript>
+			<iframe><a id="link"${addAttribute(value, 'title')}>Download</a></iframe>
+		</body></html>`,
+		);
+
+		const app = createTestApp([createPage(page, { route: '/raw-text' })]);
+		const response = await app.render(new Request('http://example.com/raw-text'));
+		const html = await response.text();
+
+		assert.ok(!html.includes('</noscript><script>'), `got: ${html}`);
+		assert.ok(!html.includes('</iframe><script>'), `got: ${html}`);
+		assert.ok(html.includes('alt="Sunset&lt;/noscript>&lt;/iframe>&lt;script>bad()&lt;/script>"'));
+		assert.equal(html.match(/<\/noscript>/g)?.length, 1);
+		assert.equal(html.match(/<\/iframe>/g)?.length, 1);
+	});
+
+	it('preserves the attribute value as read by an HTML parser', () => {
+		const $ = cheerio.load(`<img${addAttribute(value, 'alt')}>`);
+		assert.equal($('img').attr('alt'), value);
 	});
 });
 
