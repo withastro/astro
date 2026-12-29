@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@astrojs/react-renderer": "^0.1.6",
-    "@astrojs/runtime": "^0.1.6",
+    "@astrojs/runtime": "^0.1.7",
     "@astrojs/vite-plugin-astro": "^0.1.9",
     "@hono/node-server": "^2.1.11",
     "@vitejs/plugin-react": "^6.3.1",

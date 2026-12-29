@@ -14,7 +14,7 @@
     "test": "vitest"
   },
   "dependencies": {
-    "astro": "^7.5.4",
+    "astro": "^7.5.5",
     "vitest": "^5.1.2"
   }
 }

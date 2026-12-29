@@ -1,5 +1,15 @@
 # astro
 
+## 7.5.5
+
+### Patch Changes
+
+- [#19209](https://github.com/withastro/astro/pull/19209) [`0a348df`](https://github.com/withastro/astro/commit/0a348df2af48df6de548a29cf4dbb759cee2f3d5) Thanks [@mvvmm](https://github.com/mvvmm)! - Fixes `experimental.incrementalBuild` failing instead of falling back to a full content bundle when a pruned content entry error is wrapped in `Error.cause`, including across `experimental.parallelPrerender` worker threads.
+
+- [`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2) Thanks [@astro-author](https://github.com/astro-author)! - Fixes dynamic attribute values containing a closing tag such as `</noscript>` ending the surrounding `<noscript>` or `<iframe>` element early. Astro now escapes `<` in attribute values, in addition to `&` and `"`
+- Updated dependencies [[`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2)]:
+  - @astrojs/runtime@0.1.7
+
 ## 7.5.4
 
 ### Patch Changes

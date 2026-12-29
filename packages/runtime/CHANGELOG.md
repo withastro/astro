@@ -1,5 +1,11 @@
 # @astrojs/runtime
 
+## 0.1.7
+
+### Patch Changes
+
+- [`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2) Thanks [@astro-author](https://github.com/astro-author)! - Fixes dynamic attribute values containing a closing tag such as `</noscript>` ending the surrounding `<noscript>` or `<iframe>` element early. Astro now escapes `<` in attribute values, in addition to `&` and `"`
+
 ## 0.1.6
 
 ### Patch Changes
