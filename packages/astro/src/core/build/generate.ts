@@ -39,7 +39,7 @@ import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { makePageDataKey } from './plugins/util.js';
 import { IncrementalBuildCache } from './incremental.js';
-import { isPrunedContentEntryError, saveContentPruneCache } from './incremental-content-prune.js';
+import { findPrunedContentEntryError, saveContentPruneCache } from './incremental-content-prune.js';
 import { foldBundleOutputs } from './plugins/plugin-incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
@@ -629,7 +629,7 @@ export async function renderPath({
 		response = rendered.response;
 		metadata = rendered.metadata;
 	} catch (err) {
-		if (isPrunedContentEntryError(err)) {
+		if (findPrunedContentEntryError(err)) {
 			throw err;
 		}
 		logger.error('build', `Caught error rendering ${pathname}: ${err}`);

@@ -46,15 +46,23 @@ export interface ContentPrunePlan {
 	previousCache: ContentPruneCache;
 }
 
-export function isPrunedContentEntryError(
-	err: unknown,
-): err is Error & { code: typeof PRUNED_CONTENT_ERROR_CODE; entryPath: string } {
-	return (
-		typeof err === 'object' &&
-		err !== null &&
-		(err as Record<string, unknown>).code === PRUNED_CONTENT_ERROR_CODE &&
-		typeof (err as Record<string, unknown>).entryPath === 'string'
-	);
+export type PrunedContentEntryError = Error & {
+	code: typeof PRUNED_CONTENT_ERROR_CODE;
+	entryPath: string;
+};
+
+export function findPrunedContentEntryError(err: unknown): PrunedContentEntryError | null {
+	const seen = new Set<unknown>();
+	let current: unknown = err;
+	while (typeof current === 'object' && current !== null && !seen.has(current)) {
+		seen.add(current);
+		const record = current as Record<string, unknown>;
+		if (record.code === PRUNED_CONTENT_ERROR_CODE && typeof record.entryPath === 'string') {
+			return current as PrunedContentEntryError;
+		}
+		current = record.cause;
+	}
+	return null;
 }
 
 const getCacheFile = (settings: AstroSettings) => new URL(CACHE_FILE, settings.config.cacheDir);

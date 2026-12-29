@@ -253,3 +253,59 @@ describe('experimental.incrementalBuild content module pruning', () => {
 		assert.equal(uniqueTransformedMdx().length, 12);
 	});
 });
+
+describe('experimental.incrementalBuild content module pruning with wrapped render errors and parallelPrerender', () => {
+	const root = new URL('./fixtures/incremental-build-content-prune/', import.meta.url);
+	const cacheDir = new URL('node_modules/.astro/', root);
+	const slugPageFile = new URL('src/pages/docs/[slug].astro', root);
+	let originalSlugPage: string;
+	let fixture: Fixture;
+
+	before(async () => {
+		originalSlugPage = fs.readFileSync(slugPageFile, 'utf-8');
+		fs.writeFileSync(
+			slugPageFile,
+			originalSlugPage.replace(
+				'const { Content } = await render(entry);',
+				`let rendered;
+try {
+	rendered = await render(entry);
+} catch (cause) {
+	throw new Error(\`failed to render \${entry.id}\`, { cause });
+}
+const { Content } = rendered;`,
+			),
+		);
+		fs.rmSync(new URL('dist/', root), { recursive: true, force: true });
+		fs.rmSync(cacheDir, { recursive: true, force: true });
+		fs.rmSync(new URL('.astro/', root), { recursive: true, force: true });
+
+		fixture = await loadFixture({
+			root,
+			build: {
+				inlineStylesheets: 'never',
+			},
+			experimental: {
+				incrementalBuild: true,
+				parallelPrerender: { workers: 2 },
+			},
+		});
+
+		await fixture.build();
+	});
+
+	after(() => {
+		fs.writeFileSync(slugPageFile, originalSlugPage);
+	});
+
+	it('falls back cleanly when a pruned entry error is wrapped in Error.cause', async () => {
+		const cachedZeta = new URL('dist/docs/zeta/index.html', cacheDir);
+		assert.equal(fs.existsSync(cachedZeta), true);
+		fs.rmSync(cachedZeta, { force: true });
+
+		await fixture.build();
+
+		assert.match(await fixture.readFile('/docs/zeta/index.html'), /Zeta Body v1/);
+		assert.equal(fs.existsSync(cachedZeta), true);
+	});
+});

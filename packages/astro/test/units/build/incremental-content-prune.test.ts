@@ -9,6 +9,7 @@ import {
 	computeContentPruneKeepSet,
 	type ContentPruneCache,
 	type ContentPrunePlan,
+	findPrunedContentEntryError,
 	generatePrunedContentModulesCode,
 	parseContentModulesMap,
 	PRUNED_CONTENT_ERROR_CODE,
@@ -282,6 +283,39 @@ describe('incremental-content-prune', () => {
 			});
 			// a (anchor) + b + c = 3 / 6 = 50% -> fallback.
 			assert.equal(res, null);
+		});
+	});
+
+	describe('findPrunedContentEntryError', () => {
+		function makePrunedError(entryPath: string) {
+			return Object.assign(new Error(`Pruned content entry: ${entryPath}`), {
+				code: PRUNED_CONTENT_ERROR_CODE,
+				entryPath,
+			});
+		}
+
+		it('matches a direct pruned content entry error', () => {
+			const err = makePrunedError('src/content/docs/a.mdx');
+			assert.equal(findPrunedContentEntryError(err), err);
+		});
+
+		it('unwraps a pruned content entry error nested in Error.cause', () => {
+			const pruned = makePrunedError('src/content/docs/a.mdx');
+			const wrapped = new Error('failed to render prose entry', { cause: pruned });
+			const doublyWrapped = new Error('page render failed', { cause: wrapped });
+			assert.equal(findPrunedContentEntryError(wrapped), pruned);
+			assert.equal(findPrunedContentEntryError(doublyWrapped), pruned);
+		});
+
+		it('returns null for unrelated errors, primitives, and cyclic cause chains', () => {
+			assert.equal(findPrunedContentEntryError(null), null);
+			assert.equal(findPrunedContentEntryError('boom'), null);
+			assert.equal(findPrunedContentEntryError(new Error('ordinary')), null);
+
+			const a: Error & { cause?: unknown } = new Error('a');
+			const b: Error & { cause?: unknown } = new Error('b', { cause: a });
+			a.cause = b;
+			assert.equal(findPrunedContentEntryError(a), null);
 		});
 	});
 });

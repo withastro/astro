@@ -36,7 +36,7 @@ import { createViteBuildConfig } from './vite-build-config.js';
 import { removeViteManifestDirectories } from './vite-plugin-ssr-assets.js';
 import {
 	type ContentPrunePlan,
-	isPrunedContentEntryError,
+	findPrunedContentEntryError,
 	prepareContentPrunePlan,
 } from './incremental-content-prune.js';
 
@@ -161,7 +161,8 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 	try {
 		result = await runBuild(prunePlan);
 	} catch (err) {
-		if (!isPrunedContentEntryError(err) || !prunePlan) {
+		const prunedError = findPrunedContentEntryError(err);
+		if (!prunedError || !prunePlan) {
 			throw err;
 		}
 		for (const pageData of Object.values(allPages)) {
@@ -172,7 +173,7 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 		opts.pageNames.length = 0;
 		opts.logger.info(
 			'build',
-			`Falling back to full content bundle (pruned entry ${err.entryPath} needed)...`,
+			`Falling back to full content bundle (pruned entry ${prunedError.entryPath} needed)...`,
 		);
 		result = await runBuild(null);
 	}
