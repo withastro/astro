@@ -707,6 +707,8 @@ async function updatePackageJsonScripts({
  * Returns the dependencies that `package.json` already pins to an exact version, which
  * `astro add` keeps instead of reinstalling them with a caret range.
  * A pin is kept when it satisfies the dependency's range, or when that range is only a hint.
+ * When the integration itself (its first dependency) stays pinned below its hinted range, the
+ * other ranges come from a release that will not be installed, so its pins are all kept.
  */
 export function getPinnedDependencies(
 	integrations: Pick<IntegrationInfo, 'dependencies'>[],
@@ -714,11 +716,19 @@ export function getPinnedDependencies(
 ): Set<string> {
 	const declared = { ...packageJson.devDependencies, ...packageJson.dependencies };
 	const pinned = new Set<string>();
+	const isPin = (version: string | undefined): version is string =>
+		typeof version === 'string' && isValid(version);
 	for (const { dependencies } of integrations) {
+		const [integration, integrationRange, integrationHint] = dependencies[0];
+		const integrationVersion = declared[integration];
+		const keepsOlderIntegration =
+			integrationHint === true &&
+			isPin(integrationVersion) &&
+			!satisfies(integrationVersion, integrationRange);
 		for (const [name, range, hint] of dependencies) {
 			const version = declared[name];
-			if (typeof version !== 'string' || !isValid(version)) continue;
-			if (!hint && !satisfies(version, range)) continue;
+			if (!isPin(version)) continue;
+			if (!hint && !keepsOlderIntegration && !satisfies(version, range)) continue;
 			pinned.add(name);
 		}
 	}

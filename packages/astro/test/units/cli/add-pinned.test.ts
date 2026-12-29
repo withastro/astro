@@ -80,4 +80,19 @@ describe('astro add pinned dependencies', () => {
 		assert.equal(parseIntegrationName('cloudflare@latest')?.explicitTag, true);
 		assert.equal(parseIntegrationName('@astrojs/cloudflare@latest')?.explicitTag, true);
 	});
+
+	it('keeps peer pins of an integration kept below its latest release', () => {
+		const pinned = getPinnedDependencies(
+			[
+				{
+					dependencies: [
+						['@astrojs/svelte', '^8.0.0', true],
+						['svelte', '^5.0.0'],
+					],
+				},
+			],
+			{ dependencies: { '@astrojs/svelte': '5.7.3', svelte: '4.2.19' } },
+		);
+		assert.deepEqual([...pinned], ['@astrojs/svelte', 'svelte']);
+	});
 });
