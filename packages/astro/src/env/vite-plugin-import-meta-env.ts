@@ -1,5 +1,5 @@
 import MagicString from 'magic-string';
-import { transformWithOxc, type Plugin, type ResolvedConfig } from 'vite';
+import { parseSync, transformWithOxc, type Plugin, type ResolvedConfig } from 'vite';
 import type { EnvLoader } from './env-loader.js';
 import { CSS_LANGS_RE } from '../core/viteUtils.js';
 import { isAstroClientEnvironment } from '../environments.js';
@@ -10,6 +10,28 @@ interface EnvPluginOptions {
 
 // Match `import.meta.env` directly without trailing property access
 const importMetaEnvOnlyRe = /\bimport\.meta\.env\b(?!\.)/;
+
+/**
+ * Blanks out comments so that mentions of `import.meta.env` or env var names inside them
+ * aren't treated as references. Returns the code unchanged if it can't be parsed.
+ */
+function stripComments(code: string, id: string): string {
+	let comments;
+	try {
+		const result = parseSync(id, code, { lang: 'js' });
+		if (result.errors.length > 0) return code;
+		comments = result.comments;
+	} catch {
+		return code;
+	}
+	let stripped = '';
+	let lastEnd = 0;
+	for (const comment of comments) {
+		stripped += code.slice(lastEnd, comment.start) + ' ';
+		lastEnd = comment.end;
+	}
+	return stripped + code.slice(lastEnd);
+}
 
 function getReferencedPrivateKeys(source: string, privateEnv: Record<string, any>): Set<string> {
 	const references = new Set<string>();
@@ -146,8 +168,10 @@ export function importMetaEnv({ envLoader }: EnvPluginOptions): Plugin {
 				// If reference the `import.meta.env` object directly, we want to inject private env vars
 				// into Vite's injected `import.meta.env` object. To do this, we use `Object.assign` and keeping
 				// the `import.meta.env` identifier so Vite sees it.
-				if (importMetaEnvOnlyRe.test(source)) {
-					const references = getReferencedPrivateKeys(source, privateEnv);
+				// Ignore comments, so mentioning `import.meta.env` in one doesn't inline private env vars
+				const code = importMetaEnvOnlyRe.test(source) ? stripComments(source, id) : undefined;
+				if (code !== undefined && importMetaEnvOnlyRe.test(code)) {
+					const references = getReferencedPrivateKeys(code, privateEnv);
 					let replacement = `(Object.assign(import.meta.env,{`;
 					for (const key of references.values()) {
 						replacement += `${key}:${privateEnv[key]},`;
