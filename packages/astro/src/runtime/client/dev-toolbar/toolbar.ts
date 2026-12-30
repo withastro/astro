@@ -482,11 +482,11 @@ export class AstroDevToolbar extends HTMLElement {
 
 		if (mainBarButton) {
 			mainBarButton.classList.toggle('active', app.active); 			
-			mainBarButton.setAttribute('aria-pressed', String(app.active));
+		mainBarButton.setAttribute('aria-pressed', String(app.active));
 		}
 
-		if (moreBarButton) {
-			moreBarButton.classList.toggle('active', app.active); 
+	if (moreBarButton) {
+		moreBarButton.classList.toggle('active', app.active); 
 			moreBarButton.setAttribute('aria-pressed', String(app.active));
 		}
 
