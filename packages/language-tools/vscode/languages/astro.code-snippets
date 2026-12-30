@@ -99,6 +99,6 @@
       "};"
     ],
     "description": "Create an Astro API route handler",
-		"include": "**/pages/**/*.ts"
+		"include": "**/pages/**/*.js"
   },
 }
