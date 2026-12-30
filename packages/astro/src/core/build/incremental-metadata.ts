@@ -1,20 +1,12 @@
-export const ASTRO_INCREMENTAL_META_KEY = 'astroIncremental';
+import type { IncrementalBuildModuleMeta } from '../../types/public/common.js';
 
-interface AstroIncrementalMetadata {
-	kind: 'content-data';
-}
-
-export function createContentDataIncrementalMetadata() {
-	return {
-		[ASTRO_INCREMENTAL_META_KEY]: {
-			kind: 'content-data',
-		},
-	};
+export function createContentDataIncrementalMetadata(): IncrementalBuildModuleMeta {
+	return { astroIncremental: { kind: 'content-data' } };
 }
 
 export function isContentDataIncrementalModule(
 	info: { meta?: Record<string, any> } | null | undefined,
 ): boolean {
-	const metadata = info?.meta?.[ASTRO_INCREMENTAL_META_KEY] as AstroIncrementalMetadata | undefined;
-	return metadata?.kind === 'content-data';
+	const meta = info?.meta as Partial<IncrementalBuildModuleMeta> | undefined;
+	return meta?.astroIncremental?.kind === 'content-data';
 }
