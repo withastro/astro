@@ -1,5 +1,5 @@
 ---
-'astro': minor
+'astro': patch
 ---
 
 Adds a documented way for Vite plugins to mark a module as data when `experimental.incrementalBuild` is enabled
