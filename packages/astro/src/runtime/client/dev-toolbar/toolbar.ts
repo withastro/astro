@@ -416,7 +416,7 @@ export class AstroDevToolbar extends HTMLElement {
 	}
 
 	getAppTemplate(app: DevToolbarApp) {
-		return `<button class="item" data-app-id="${app.id}">
+		return `<button class="item" data-app-id="${app.id}" aria-pressed="false">
 				<div class="icon">${app.icon ? getAppIcon(app.icon) : '?'}<div class="notification"></div></div>
 				<span class="item-tooltip">${app.name}</span>
 			</button>`;
@@ -481,11 +481,13 @@ export class AstroDevToolbar extends HTMLElement {
 		);
 
 		if (mainBarButton) {
-			mainBarButton.classList.toggle('active', app.active);
+			mainBarButton.classList.toggle('active', app.active); 			
+			mainBarButton.setAttribute('aria-pressed', String(app.active));
 		}
 
 		if (moreBarButton) {
-			moreBarButton.classList.toggle('active', app.active);
+			moreBarButton.classList.toggle('active', app.active); 
+			moreBarButton.setAttribute('aria-pressed', String(app.active));
 		}
 
 		if (app.active) {
