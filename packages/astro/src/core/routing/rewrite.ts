@@ -176,7 +176,7 @@ export function copyRequest(
 	if (canHaveBody && oldRequest.bodyUsed) {
 		throw new AstroError(AstroErrorData.RewriteWithBodyUsed);
 	}
-	return createRequest({
+	const request = createRequest({
 		url: newUrl,
 		method: oldRequest.method,
 		body: canHaveBody ? oldRequest.body : undefined,
@@ -199,6 +199,12 @@ export function copyRequest(
 			duplex: 'half',
 		},
 	});
+	// The `Request` constructor drops non-standard properties such as Cloudflare's
+	// `request.cf`, which users read from `Astro.request.cf`.
+	if (!isPrerendered && 'cf' in oldRequest) {
+		Object.defineProperty(request, 'cf', { value: oldRequest.cf, enumerable: true });
+	}
+	return request;
 }
 
 export function setOriginPathname(
