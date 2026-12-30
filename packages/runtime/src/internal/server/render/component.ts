@@ -70,10 +70,23 @@ function isHTMLComponent(Component: unknown) {
 	return Component && (Component as any)['astro:html'] === true;
 }
 
-const ASTRO_SLOT_EXP = /<\/?astro-slot\b[^>]*>/g;
-const ASTRO_STATIC_SLOT_EXP = /<\/?astro-static-slot\b[^>]*>/g;
+// Attributes a renderer can put on a slot wrapper: `name="..."`, or a bare name such as Vue's
+// `data-v-*-s` slot scope id. Quotes are only matched in `="..."` pairs, so text that looks like
+// a wrapper inside an attribute value of the slotted HTML can never be removed together with
+// just one of the surrounding quotes, which would let the rest of the value be parsed as markup.
+const SLOT_WRAPPER_ATTRS = String.raw`(?:\s+[^\s"'<>/=]+(?:="[^"<>]*")?)*\s*`;
+const ASTRO_SLOT_EXP = new RegExp(String.raw`<astro-slot${SLOT_WRAPPER_ATTRS}>|</astro-slot>`, 'g');
+const ASTRO_STATIC_SLOT_EXP = new RegExp(
+	String.raw`<astro-static-slot${SLOT_WRAPPER_ATTRS}>|</astro-static-slot>`,
+	'g',
+);
 
-function removeStaticAstroSlot(html: string, supportsAstroStaticSlot = true) {
+/**
+ * Removes the `<astro-static-slot>` wrappers (or `<astro-slot>` for renderers without
+ * static slot support) that a framework renderer puts around slotted Astro HTML.
+ * Only complete opening and closing wrapper tags are removed.
+ */
+export function removeStaticAstroSlot(html: string, supportsAstroStaticSlot = true) {
 	const exp = supportsAstroStaticSlot ? ASTRO_STATIC_SLOT_EXP : ASTRO_SLOT_EXP;
 	return html.replace(exp, '');
 }
