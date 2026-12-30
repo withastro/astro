@@ -49,7 +49,20 @@ export interface ContentPrunePlan {
 export type PrunedContentEntryError = Error & {
 	code: typeof PRUNED_CONTENT_ERROR_CODE;
 	entryPath: string;
+	/** Every pruned entry the build's stale paths need, when known before rendering. */
+	neededEntries?: ReadonlySet<string>;
 };
+
+export function createPrunedContentEntriesError(
+	neededEntries: ReadonlySet<string>,
+): PrunedContentEntryError {
+	const [entryPath] = neededEntries;
+	return Object.assign(new Error(`Pruned content entry: ${entryPath}`), {
+		code: PRUNED_CONTENT_ERROR_CODE,
+		entryPath,
+		neededEntries,
+	} as const);
+}
 
 export function findPrunedContentEntryError(err: unknown): PrunedContentEntryError | null {
 	const seen = new Set<unknown>();
@@ -225,6 +238,23 @@ export async function prepareContentPrunePlan(
 				previousCache,
 			}
 		: null;
+}
+
+/**
+ * Add entries to a plan's bundle. Returns `null` when that leaves too little pruned for
+ * the plan to be worth more than a full build.
+ */
+export function expandContentPrunePlan(
+	plan: ContentPrunePlan,
+	neededEntries: ReadonlySet<string>,
+): ContentPrunePlan | null {
+	const keepEntries = new Set([...plan.keepEntries, ...neededEntries]);
+	if (keepEntries.size / plan.currentEntries.size >= FULL_BUILD_FALLBACK_RATIO) return null;
+	return {
+		...plan,
+		keepEntries,
+		prunedEntries: new Set([...plan.prunedEntries].filter((k) => !keepEntries.has(k))),
+	};
 }
 
 export async function saveContentPruneCache(opts: {

@@ -36,6 +36,7 @@ import { createViteBuildConfig } from './vite-build-config.js';
 import { removeViteManifestDirectories } from './vite-plugin-ssr-assets.js';
 import {
 	type ContentPrunePlan,
+	expandContentPrunePlan,
 	findPrunedContentEntryError,
 	prepareContentPrunePlan,
 } from './incremental-content-prune.js';
@@ -158,24 +159,33 @@ export async function viteBuild(opts: StaticBuildOptionsInput) {
 	}
 
 	let result: Awaited<ReturnType<typeof runBuild>>;
-	try {
-		result = await runBuild(prunePlan);
-	} catch (err) {
-		const prunedError = findPrunedContentEntryError(err);
-		if (!prunedError || !prunePlan) {
-			throw err;
+	let plan = prunePlan;
+	while (true) {
+		try {
+			result = await runBuild(plan);
+			break;
+		} catch (err) {
+			const prunedError = findPrunedContentEntryError(err);
+			if (!prunedError || !plan) {
+				throw err;
+			}
+			for (const pageData of Object.values(allPages)) {
+				pageData.route.distURL = [];
+				pageData.styles = [];
+				pageData.moduleSpecifier = '';
+			}
+			opts.pageNames.length = 0;
+			// Expand the original plan only, so a build bundles content at most three times.
+			const { neededEntries } = prunedError;
+			plan =
+				plan === prunePlan && neededEntries ? expandContentPrunePlan(plan, neededEntries) : null;
+			opts.logger.info(
+				'build',
+				plan
+					? `Rebuilding with ${neededEntries!.size} more content module(s) that changed pages need...`
+					: `Falling back to full content bundle (pruned entry ${prunedError.entryPath} needed)...`,
+			);
 		}
-		for (const pageData of Object.values(allPages)) {
-			pageData.route.distURL = [];
-			pageData.styles = [];
-			pageData.moduleSpecifier = '';
-		}
-		opts.pageNames.length = 0;
-		opts.logger.info(
-			'build',
-			`Falling back to full content bundle (pruned entry ${prunedError.entryPath} needed)...`,
-		);
-		result = await runBuild(null);
 	}
 
 	opts.logger.info(
