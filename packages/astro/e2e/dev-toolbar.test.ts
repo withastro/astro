@@ -59,7 +59,8 @@ test.describe('Dev Toolbar', () => {
 		await expect(appButton).toHaveAttribute('aria-pressed', 'true');
 
 		const astroAppCanvas = toolbar.locator(
-			'astro-dev-toolbar-app-canvas[data-app-id="astro:home"]',);
+			'astro-dev-toolbar-app-canvas[data-app-id="astro:home"]',
+		);
 		const astroWindow = astroAppCanvas.locator('astro-dev-toolbar-window');
 		await expect(astroWindow).toHaveCount(1);
 		await expect(astroWindow).toBeVisible();
