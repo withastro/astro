@@ -266,7 +266,7 @@ describe('SSR API routes: HEAD requests to streaming endpoints', () => {
 		assert.equal(response.status, 200);
 		assert.equal(response.headers.get('content-type'), 'text/event-stream');
 		assert.equal(response.body, null);
-		assert.deepEqual(events, ['start', 'cancel']);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
 	});
 
 	it('cancels the discarded body when HEAD is handled by ALL', async () => {
@@ -277,7 +277,7 @@ describe('SSR API routes: HEAD requests to streaming endpoints', () => {
 		const response = await app.render(new Request('http://example.com/events', { method: 'HEAD' }));
 		assert.equal(response.status, 200);
 		assert.equal(response.body, null);
-		assert.deepEqual(events, ['start', 'cancel']);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
 	});
 
 	it('aborts the request signal before cancelling the discarded body', async () => {
@@ -307,6 +307,63 @@ describe('SSR API routes: HEAD requests to streaming endpoints', () => {
 		assert.equal(response.status, 200);
 		assert.equal(request.signal.aborted, true);
 		assert.deepEqual(events, ['start', 'abort', 'cancel']);
+	});
+
+	it('aborts the handler signal of a request without an abort function', async () => {
+		let handlerSignal: AbortSignal | undefined;
+		let enqueueError: unknown;
+		const app = createTestApp([
+			createEndpoint(
+				{
+					// Cleans up only on `request.signal`, like the endpoint in #19199.
+					GET: ({ request }: APIContext) => {
+						handlerSignal = request.signal;
+						const body = new ReadableStream({
+							start(controller) {
+								const timer = setInterval(() => {
+									try {
+										controller.enqueue(new TextEncoder().encode('data: x\n\n'));
+									} catch (error) {
+										enqueueError = error;
+										clearInterval(timer);
+									}
+								}, 5);
+								request.signal.addEventListener('abort', () => clearInterval(timer));
+							},
+						});
+						return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+					},
+				},
+				{ route: '/events' },
+			),
+		]);
+		const response = await app.render(new Request('http://example.com/events', { method: 'HEAD' }));
+		assert.equal(response.status, 200);
+		assert.equal(handlerSignal?.aborted, true);
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		assert.equal(enqueueError, undefined);
+	});
+
+	it('keeps Cloudflare `request.cf` on a HEAD request without an abort function', async () => {
+		let handlerRequest: Request | undefined;
+		const app = createTestApp([
+			createEndpoint(
+				{
+					GET: ({ request }: APIContext) => {
+						handlerRequest = request;
+						return new Response('ok');
+					},
+				},
+				{ route: '/events' },
+			),
+		]);
+		const cf = { country: 'US' };
+		const request = new Request('http://example.com/events', { method: 'HEAD' });
+		Object.defineProperty(request, 'cf', { value: cf });
+		const response = await app.render(request);
+		assert.equal(response.status, 200);
+		assert.equal(handlerRequest?.signal.aborted, true);
+		assert.equal((handlerRequest as Request & { cf?: unknown }).cf, cf);
 	});
 
 	it('does not abort or cancel anything for GET requests', async () => {
