@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import type { IncrementalManifest } from '../../../dist/core/build/incremental.js';
 import {
 	computeContentPruneKeepSet,
+	expandContentPrunePlan,
 	type ContentPruneCache,
 	type ContentPrunePlan,
 	findPrunedContentEntryError,
@@ -317,5 +318,30 @@ describe('incremental-content-prune', () => {
 			a.cause = b;
 			assert.equal(findPrunedContentEntryError(a), null);
 		});
+	});
+});
+
+describe('expandContentPrunePlan', () => {
+	const plan = (total: number, kept: number): ContentPrunePlan => {
+		const keys = Array.from({ length: total }, (_, i) => `docs/${i}.mdx`);
+		return {
+			contentModulesId: 'content-modules.mjs',
+			currentEntries: new Map(keys.map((k) => [k, k])),
+			keepEntries: new Set(keys.slice(0, kept)),
+			prunedEntries: new Set(keys.slice(kept)),
+			previousCache: makeCache(),
+		};
+	};
+
+	it('moves the needed entries from pruned to kept', () => {
+		const expanded = expandContentPrunePlan(plan(10, 1), new Set(['docs/5.mdx']));
+		assert.deepEqual([...expanded!.keepEntries], ['docs/0.mdx', 'docs/5.mdx']);
+		assert.equal(expanded!.prunedEntries.size, 8);
+		assert.ok(!expanded!.prunedEntries.has('docs/5.mdx'));
+	});
+
+	it('returns null when half of the entries would be bundled', () => {
+		const needed = new Set(['docs/1.mdx', 'docs/2.mdx', 'docs/3.mdx', 'docs/4.mdx']);
+		assert.equal(expandContentPrunePlan(plan(10, 1), needed), null);
 	});
 });

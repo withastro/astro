@@ -39,7 +39,11 @@ import { loadBuildImageService } from './image-service.js';
 import { createParallelPrerenderer, type ParallelPrerenderer } from './parallel-prerenderer.js';
 import { makePageDataKey } from './plugins/util.js';
 import { IncrementalBuildCache } from './incremental.js';
-import { findPrunedContentEntryError, saveContentPruneCache } from './incremental-content-prune.js';
+import {
+	createPrunedContentEntriesError,
+	findPrunedContentEntryError,
+	saveContentPruneCache,
+} from './incremental-content-prune.js';
 import { foldBundleOutputs } from './plugins/plugin-incremental.js';
 import { computeConfigHash } from './config-hash/index.js';
 import { computeLockfileHash } from './lockfile/index.js';
@@ -240,6 +244,20 @@ async function generatePagesInBuildScope(
 			paths.push(pathWithRoute);
 		}
 		const generationPhases = [filteredPaths, fallbackPaths];
+
+		// A stale path can render entries whose own source is unchanged, which the bundle left
+		// out. Finding all of them before rendering lets the build retry with just those added.
+		const prunedEntries = internals.contentPrunePlan?.prunedEntries;
+		if (cache && prunedEntries) {
+			const neededEntries = new Set<string>();
+			for (const { pathname, route, cacheKey } of generationPhases.flat()) {
+				if (canSkipPath(cache, internals, route, pathname, cacheKey)) continue;
+				for (const key of cache.previousContentEntryKeys(route.component, pathname) ?? []) {
+					if (prunedEntries.has(key)) neededEntries.add(key);
+				}
+			}
+			if (neededEntries.size > 0) throw createPrunedContentEntriesError(neededEntries);
+		}
 
 		// Generate each path
 		const generationConcurrency = parallelPrerenderer
@@ -727,6 +745,25 @@ export async function renderPath({
 	return { body, outFile, outFolder, metadata };
 }
 
+function canSkipPath(
+	cache: IncrementalBuildCache,
+	internals: BuildInternals,
+	route: RouteData,
+	pathname: string,
+	cacheKey: string | undefined,
+): boolean {
+	return (
+		cacheKey !== undefined &&
+		cache.canSkip(
+			route.component,
+			pathname,
+			internals.pageDependencyHashes?.get(route.component) ?? '',
+			cacheKey,
+			internals.serverIslandPageComponents?.has(route.component) ?? false,
+		)
+	);
+}
+
 /**
  * Generate a single path using the prerenderer interface.
  * Orchestrates rendering via `renderPath()` and writes the result to the filesystem.
@@ -763,13 +800,9 @@ async function generatePathWithPrerenderer(
 
 	// Look up the dependency hash for this route
 	const dependencyHash = internals.pageDependencyHashes?.get(route.component) ?? '';
-	const hasServerIsland = internals.serverIslandPageComponents?.has(route.component) ?? false;
 
 	// Incremental build: check if we can skip this path
-	if (
-		cacheKey !== undefined &&
-		cache?.canSkip(route.component, pathname, dependencyHash, cacheKey, hasServerIsland)
-	) {
+	if (cache && cacheKey !== undefined && canSkipPath(cache, internals, route, pathname, cacheKey)) {
 		const existsInDist = nodeFs.existsSync(outFile);
 		const restored =
 			!existsInDist && (await cache.restoreOutputFile(options.settings, relativeOutFile, outFile));

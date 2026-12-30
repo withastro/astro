@@ -309,3 +309,103 @@ const { Content } = rendered;`,
 		assert.equal(fs.existsSync(cachedZeta), true);
 	});
 });
+
+describe('experimental.incrementalBuild retry with the entries stale pages need', () => {
+	const root = new URL('./fixtures/incremental-build-content-prune/', import.meta.url);
+	const rootPath = fileURLToPath(root).replace(/\\/g, '/');
+	const cacheDir = new URL('node_modules/.astro/', root);
+	const docsDir = new URL('src/content/docs/', root);
+	const gammaFile = new URL('gamma.mdx', docsDir);
+	// Enough entries that the ones a retry adds stay under the full-build ratio.
+	const extraFiles = Array.from({ length: 12 }, (_, i) => new URL(`extra-${i}.mdx`, docsDir));
+	const originals = new Map<URL, string>();
+	let bundles: string[][] = [];
+	let fixture: Fixture;
+
+	async function build(): Promise<string[][]> {
+		bundles = [];
+		await fixture.build();
+		return bundles.map((bundle) => [...new Set(bundle)].sort());
+	}
+
+	before(async () => {
+		for (const file of [gammaFile]) {
+			originals.set(file, fs.readFileSync(file, 'utf-8'));
+		}
+		for (const [i, file] of extraFiles.entries()) {
+			fs.writeFileSync(file, `---\ntitle: Extra ${i}\n---\n\nExtra body ${i}\n`);
+		}
+		for (const dir of [new URL('dist/', root), cacheDir, new URL('.astro/', root)]) {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
+		fixture = await loadFixture({
+			root,
+			experimental: { incrementalBuild: true },
+			vite: {
+				plugins: [
+					{
+						name: 'test:mdx-bundle-spy',
+						applyToEnvironment: (environment) => environment.name === 'prerender',
+						buildStart() {
+							bundles.push([]);
+						},
+						transform: {
+							filter: { id: /\.mdx$/ },
+							handler(_code, id) {
+								const file = id.split('?')[0].replace(/\\/g, '/');
+								bundles.at(-1)!.push(file.replace(`${rootPath}src/content/`, ''));
+							},
+						},
+					},
+				],
+			},
+		});
+		await fixture.build();
+	});
+
+	after(() => {
+		for (const [file, content] of originals) fs.writeFileSync(file, content);
+		for (const file of extraFiles) fs.rmSync(file, { force: true });
+	});
+
+	it('adds only the entries of pages whose cacheKey changed', async () => {
+		fs.writeFileSync(
+			gammaFile,
+			originals.get(gammaFile)!.replace('title: Gamma', 'title: Gamma v2'),
+		);
+
+		const [first, retry, ...rest] = await build();
+
+		assert.deepEqual(rest, []);
+		assert.ok(first.includes('docs/gamma.mdx'));
+		assert.ok(!first.includes('docs/beta.mdx'));
+		assert.deepEqual(retry, [...first, 'docs/beta.mdx'].sort());
+		assert.match(await fixture.readFile('/docs/beta/index.html'), /Gamma ref: Gamma v2/);
+		assert.match(await fixture.readFile('/docs/beta/index.html'), /Beta Body v1/);
+		assert.match(await fixture.readFile('/docs/zeta/index.html'), /Zeta Body v1/);
+	});
+
+	it('leaves a cache the next build can reuse', async () => {
+		const [first, ...rest] = await build();
+
+		assert.deepEqual(rest, []);
+		assert.ok(!first.includes('docs/beta.mdx'));
+		assert.ok(!first.includes('docs/gamma.mdx'));
+		assert.match(await fixture.readFile('/docs/beta/index.html'), /Gamma ref: Gamma v2/);
+	});
+
+	it('bundles everything when the retry still misses an entry', async () => {
+		fs.writeFileSync(
+			gammaFile,
+			originals.get(gammaFile)!.replace('title: Gamma', 'title: Gamma v3'),
+		);
+		fs.rmSync(new URL('dist/docs/zeta/index.html', cacheDir));
+
+		const built = await build();
+
+		assert.equal(built.length, 3);
+		assert.equal(built[2].length, 25);
+		assert.match(await fixture.readFile('/docs/beta/index.html'), /Gamma ref: Gamma v3/);
+		assert.match(await fixture.readFile('/docs/zeta/index.html'), /Zeta Body v1/);
+	});
+});
