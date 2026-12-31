@@ -210,7 +210,13 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 					// Keyed by module identity rather than content hash because plugins that
 					// scan the environment's module graph (e.g. Tailwind) can produce slightly
 					// different content for the same CSS source in each environment.
-					const cssModuleIds = Object.keys(chunk.modules || {}).filter(isCSSRequest);
+					// Only CSS that ends up in the asset counts: Vite drops the styles of a component
+					// (`cssScopeTo`) that this environment doesn't render, so the same module set can
+					// produce different rules in each environment.
+					// https://github.com/withastro/astro/issues/19171
+					const cssModuleIds = Object.keys(chunk.modules || {}).filter(
+						(id) => isCSSRequest(id) && isCssScopeToRendered(id, bundle, this),
+					);
 					const importedCss = (chunk.viteMetadata as ViteMetadata | undefined)?.importedCss;
 					if (cssModuleIds.length > 0 && importedCss?.size === 1) {
 						const moduleKey = cssModuleIds.sort().join('\n');
@@ -577,6 +583,28 @@ function withCodeSplittingGroup(
 		manualChunks: undefined,
 		advancedChunks: undefined,
 	} as Partial<Rolldown.OutputOptions>;
+}
+
+/**
+ * Whether Vite keeps the CSS module `id` in this bundle's stylesheets. Mirrors Vite's own check:
+ * CSS scoped to a component export (`cssScopeTo`) is dropped when no chunk renders that export.
+ */
+function isCssScopeToRendered(
+	id: string,
+	bundle: Rolldown.OutputBundle,
+	ctx: { getModuleInfo: Rolldown.GetModuleInfo },
+): boolean {
+	const cssScopeTo = ctx.getModuleInfo(id)?.meta?.vite?.cssScopeTo as
+		| [string, string | undefined]
+		| undefined;
+	if (!cssScopeTo) return true;
+	const [importerId, exportName] = cssScopeTo;
+	for (const chunk of Object.values(bundle)) {
+		if (chunk.type !== 'chunk') continue;
+		const importer = chunk.modules[importerId];
+		if (importer) return exportName === undefined || importer.renderedExports.includes(exportName);
+	}
+	return false;
 }
 
 /**
