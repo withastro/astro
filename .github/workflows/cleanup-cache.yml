@@ -3,9 +3,15 @@ name: Cleanup cache
 on:
   schedule:
     - cron: "0 11 * * *"
-  pull_request:
+  # pull_request_target so the token can delete caches for pull requests from forks too;
+  # with pull_request their token is read-only. No pull request code is checked out or run.
+  pull_request_target:
     types:
       - closed
+
+permissions:
+  actions: write
+  contents: read
 
 jobs:
   cleanup:
@@ -22,7 +28,7 @@ jobs:
 
       # https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows#force-deleting-cache-entries
       - name: Cleanup on PR close
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request_target'
         run: |
           gh extension install actions/gh-actions-cache
 
