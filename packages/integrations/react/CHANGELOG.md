@@ -2,6 +2,14 @@
 
 
 
+## 7.1.13
+
+### Patch Changes
+
+- [`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes UI framework components without a `client:*` directive altering text that looks like an `<astro-static-slot>` or `<astro-slot>` tag, for example in `<script>` content or in HTML passed with `set:html`. Astro now removes only the slot wrappers that the renderer added around slot content
+- Updated dependencies [[`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f)]:
+  - @astrojs/react-renderer@0.1.8
+
 ## 7.1.12
 
 ### Patch Changes
