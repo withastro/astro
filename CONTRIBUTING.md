@@ -47,10 +47,10 @@ To get started, create a codespace for this repository by clicking this 👇
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro)
 
-Your new codespace will open in a web-based version of Visual Studio Code. All development dependencies will be preinstalled, and the tests will run automatically ensuring you've got a green base from which to start working.
+Your new codespace will open in a web-based version of Visual Studio Code. All development dependencies will be preinstalled, and the tests will run automatically, ensuring you've got a green base from which to start working.
 
 > [!Note]
-> Dev containers is now an open spec which is supported by [GitHub Codespaces](https://github.com/codespaces) and [other supporting tools](https://containers.dev/supporting).
+> Dev containers are an open spec supported by [GitHub Codespaces](https://github.com/codespaces) and [other supporting tools](https://containers.dev/supporting).
 
 ### Development
 
@@ -168,7 +168,7 @@ If you wish to run a single test case, you have to postfix `it` and `describe` f
 })
 ```
 
-Then, you have to pass the `--test-only` option to the Node.js:
+Then, you have to pass the `--test-only` option to Node.js:
 
 ```shell
 node --test --test-only test/astro-basic.test.js
@@ -176,12 +176,12 @@ node --test --test-only test/astro-basic.test.js
 
 > [!WARNING]
 >
-> 1. If you have nested `describe`, all of them must postfix with `.only`
+> 1. If you have nested `describe` blocks, all of them must be suffixed with `.only`
 > 2. `--test-only` and `--test` must be placed **before** declaring the path to the file. Failing to do so will test all files
 
 #### Debugging tests in CI
 
-There might be occasions where some tests fail in certain CI runs due to some timeout issue. If this happens, it will be very difficult to understand which file cause the timeout. That's caused by some quirks of the Node.js test runner combined with our architecture.
+There might be occasions where some tests fail in certain CI runs due to a timeout issue. If this happens, it will be very difficult to understand which file caused the timeout. That's caused by some quirks of the Node.js test runner combined with our architecture.
 
 To understand which file causes the issue, you can modify the `test` script inside the `package.json` by adding the `--parallel` option:
 
@@ -192,7 +192,7 @@ To understand which file causes the issue, you can modify the `test` script insi
 }
 ```
 
-Save the change and **push it** to your PR. This change will make the test CI slower, but it will allow you to see which files cause the timeout. Once you fixed the issue **revert the change and push it**.
+Save the change and **push it** to your PR. This change will make the test CI slower, but it will allow you to see which files cause the timeout. Once you've fixed the issue, **revert the change and push it**.
 
 #### E2E tests
 
@@ -219,7 +219,7 @@ When creating new tests, it's best to reference other existing test files and re
 - When re-using a fixture multiple times with different configurations, you should also configure unique `outDir`, `build.client`, and `build.server` values so the build output runtime isn't cached and shared by ESM between test runs.
 
 > [!IMPORTANT]
-> If tests start to fail for no apparent reason, the first thing to look at the `outDir` configuration. As build caches artifacts between runs, different tests might end up sharing some of the emitted modules.
+> If tests start to fail for no apparent reason, the first thing to look at is the `outDir` configuration. As build caches artifacts between runs, different tests might end up sharing some of the emitted modules.
 > To avoid this possible overlap, **make sure to add a custom `outDir` to your test case**.
 >
 > ```js
@@ -321,7 +321,7 @@ The Astro project has five levels of priority to issues, where `p5` is the highe
 - `p1`: very minor bug, that impacts a small amount of users. Sometimes it's an edge case and it's easy to fix. Very useful if you want to assign the fix to a first-time contributor.
 
 > [!IMPORTANT]
-> The priority of a bug isn't set on stone. It can change based on different factors.
+> The priority of a bug isn't set in stone. It can change based on different factors.
 
 Assigning labels isn't always easy and many times the distinction between the different levels of priority is blurry, hence try to follow these guidelines:
 
@@ -334,7 +334,7 @@ Assigning labels isn't always easy and many times the distinction between the di
 
 You can trigger a preview release **from a PR** anytime by using the label `pr preview`. Add this label, and a workflow will trigger, which at the end will add a comment with the instructions of how to install the preview release. A preview release will be created for each package that has a pending changeset.
 
-If you're in need to trigger multiple preview releases from the same PR, remove the label and add it again.
+If you need to trigger multiple preview releases from the same PR, remove the label and add it again.
 
 ## TypeScript project references
 
