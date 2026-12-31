@@ -720,6 +720,10 @@ export default function createIntegration({
 					}
 				}
 
+				if (_originalClientDir && _originalClientDir.href !== _config.outDir.href) {
+					logger.info(`Static assets written to ${fileURLToPath(_originalClientDir)}`);
+				}
+
 				// For fully static sites with preserveBuildClientDir, we keep the server directory
 				// to maintain consistent structure for deployment
 
