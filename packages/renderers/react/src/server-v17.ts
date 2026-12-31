@@ -1,6 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
+import { childrenPropToHtml } from './children-prop.js';
 import StaticHtml from './static-html.js';
 
 const slotName = (str: string) => str.trim().replace(/[-_]([a-z])/g, (_, w) => w.toUpperCase());
@@ -53,7 +54,7 @@ async function renderToStaticMarkup(
 		...props,
 		...slots,
 	};
-	const newChildren = children ?? props.children;
+	const newChildren = children ?? childrenPropToHtml(props.children);
 	if (newChildren != null) {
 		newProps.children = React.createElement(StaticHtml, {
 			// Adjust how this is hydrated only when the version of Astro supports `astroStaticSlot`

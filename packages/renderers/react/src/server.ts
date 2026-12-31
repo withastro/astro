@@ -1,6 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
+import { childrenPropToHtml } from './children-prop.js';
 import { incrementComponentIndex, incrementId } from './context.js';
 import StaticHtml from './static-html.js';
 import type { RendererContext, RendererOptions } from './types.js';
@@ -135,7 +136,7 @@ async function renderToStaticMarkup(
 		...props,
 		...slots,
 	};
-	const newChildren = children ?? props.children;
+	const newChildren = children ?? childrenPropToHtml(props.children);
 	if (children && opts.experimentalReactChildren) {
 		attrs['data-react-children'] = true;
 		const convert = await import('./vnode-children.js').then((mod) => mod.default);

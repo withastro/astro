@@ -135,6 +135,15 @@ describe('React Components', () => {
 			assert.equal($('#four p').attr('title'), "Don't panic & carry on");
 		});
 
+		it('Renders a string children prop as text', async () => {
+			const html = await fixture.readFile('/children-prop/index.html');
+			const $ = cheerioLoad(html);
+			for (const id of ['prop', 'spread', 'island', 'slot']) {
+				assert.equal($(`#${id} img`).length, 0, id);
+				assert.equal($(`#${id}`).text(), '<img src=x onerror=alert(1)>', id);
+			}
+		});
+
 		it('Does not render astro-slot for empty slots', async () => {
 			const html = await fixture.readFile('/slots/index.html');
 			const $ = cheerioLoad(html);
