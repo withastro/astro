@@ -20,7 +20,7 @@ import {
 	PROPAGATED_ASSET_FLAG,
 	STYLES_PLACEHOLDER,
 } from './consts.js';
-import { hasContentFlag } from './utils.js';
+import { hasContentFlag, resolvePathFromRoot } from './utils.js';
 import { joinPaths, prependForwardSlash, slash } from '@astrojs/internal-helpers/path';
 import { ASTRO_VITE_ENVIRONMENT_NAMES } from '../core/constants.js';
 import { isAstroServerEnvironment } from '../environments.js';
@@ -50,7 +50,7 @@ export function astroContentAssetPropagationPlugin({
 					const importerParam = params.get('importer');
 
 					const importerPath = importerParam
-						? fileURLToPath(new URL(importerParam, settings.config.root))
+						? fileURLToPath(resolvePathFromRoot(importerParam, settings.config.root))
 						: importer;
 
 					const resolved = await this.resolve(base, importerPath, { skipSelf: true, ...opts });

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { file } from '../../../dist/content/loaders/file.js';
 import { defineCollection } from '../../../dist/content/config.js';
@@ -446,5 +446,78 @@ describe('File Loader', () => {
 			['ada'],
 		);
 		assert.ok(errors.some((e) => e.includes('Failed to reload src/data/authors.json')));
+	});
+});
+
+describe('File Loader absolute path', () => {
+	async function loadIds(fileName: string, root: URL) {
+		const store = new MutableDataStore();
+		const settings = createMinimalSettings(root);
+		const errors: string[] = [];
+		const logger = new AstroLogger({
+			destination: {
+				write: (event: any) => {
+					if (event.level === 'error') errors.push(event.message);
+					return true;
+				},
+			},
+			level: 'error',
+		});
+		const contentLayer = new ContentLayer({
+			settings,
+			logger,
+			store,
+			contentConfigObserver: createTestConfigObserver({
+				authors: defineCollection({ loader: file(fileName) }),
+			}),
+		});
+		await contentLayer.sync();
+		return {
+			ids: store
+				.values('authors')
+				.map((e) => e.id)
+				.sort(),
+			errors,
+		};
+	}
+
+	function createDataFile() {
+		const dataDir = createTempDir('astro-file-abs-');
+		const dataUrl = new URL('./authors.json', dataDir);
+		writeFileSync(dataUrl, '[{ "id": "ada" }, { "id": "grace" }]');
+		return fileURLToPath(dataUrl);
+	}
+
+	it('accepts an absolute filesystem path with native separators', async () => {
+		const result = await loadIds(createDataFile(), createTempDir('astro-file-root-'));
+		assert.deepEqual(result.errors, []);
+		assert.deepEqual(result.ids, ['ada', 'grace']);
+	});
+
+	it('accepts an absolute filesystem path with forward slashes', async () => {
+		const result = await loadIds(
+			createDataFile().replace(/\\/g, '/'),
+			createTempDir('astro-file-root-'),
+		);
+		assert.deepEqual(result.errors, []);
+		assert.deepEqual(result.ids, ['ada', 'grace']);
+	});
+
+	it('still accepts a file: URL string', async () => {
+		const result = await loadIds(
+			pathToFileURL(createDataFile()).href,
+			createTempDir('astro-file-root-'),
+		);
+		assert.deepEqual(result.errors, []);
+		assert.deepEqual(result.ids, ['ada', 'grace']);
+	});
+
+	it('still resolves a relative path against the project root', async () => {
+		const root = createTempDir('astro-file-relative-');
+		mkdirSync(new URL('./src/data/', root), { recursive: true });
+		writeFileSync(new URL('./src/data/authors.json', root), '[{ "id": "ada" }]');
+		const result = await loadIds('src/data/authors.json', root);
+		assert.deepEqual(result.errors, []);
+		assert.deepEqual(result.ids, ['ada']);
 	});
 });
