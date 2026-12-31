@@ -53,7 +53,11 @@ export const htmlTag: Schema<Config, never> = {
 		for (const [key, value] of Object.entries(safeAttributes)) {
 			if (booleanAttributes.has(key)) {
 				// If the attribute exists, ensure its value is a boolean
-				safeAttributes[key] = value === '' || value === true || value === 'true';
+				safeAttributes[key] =
+					value === '' ||
+					value === true ||
+					value === 'true' ||
+					(typeof value === 'string' && value.toLowerCase() === key);
 			}
 		}
 
