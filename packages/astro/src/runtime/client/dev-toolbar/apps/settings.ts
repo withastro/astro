@@ -187,6 +187,7 @@ export default {
 				switch (setting.input) {
 					case 'checkbox': {
 						const astroToggle = document.createElement('astro-dev-toolbar-toggle');
+						astroToggle.input.setAttribute('aria-label', setting.name);
 						astroToggle.input.addEventListener('change', setting.changeEvent);
 						astroToggle.input.checked = settings.config[setting.settingKey] as boolean;
 						label.append(astroToggle);
@@ -205,6 +206,7 @@ export default {
 							)}`.replace('-', ' ');
 							astroSelect.append(option);
 						});
+						astroSelect.element.setAttribute('aria-label', setting.name);
 						astroSelect.element.addEventListener('change', setting.changeEvent);
 						label.append(astroSelect);
 						break;

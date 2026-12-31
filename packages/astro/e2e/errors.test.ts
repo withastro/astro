@@ -21,6 +21,33 @@ test.afterAll(async ({ astro }) => {
 });
 
 test.describe('Error display', () => {
+	test('copy stack trace control is a named button that works with the keyboard', async ({
+		page,
+		astro,
+	}) => {
+		// Stub the clipboard so the test doesn't depend on system clipboard permissions
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, 'clipboard', {
+				value: {
+					writeText: async (text: string) => {
+						(window as any).copiedText = text;
+					},
+				},
+			});
+		});
+		await page.goto(astro.resolveUrl('/react-window'));
+		const overlay = page.locator('vite-error-overlay');
+		const button = overlay.getByRole('button', { name: 'Copy stack trace' });
+		await button.focus();
+		await expect(button).toBeFocused();
+
+		await page.keyboard.press('Enter');
+
+		const copiedText = await page.evaluate(() => (window as any).copiedText);
+		expect(copiedText).toBeTruthy();
+		await expect(overlay.locator('#stack-content')).toHaveText(copiedText);
+	});
+
 	test('explains why window is unavailable when rendering a React component', async ({
 		page,
 		astro,
