@@ -246,6 +246,25 @@ describe('propsToFilename', () => {
 		assert.equal(result, '/c_23_hash1234.png');
 	});
 
+	const malformedNames = [
+		['https://example.com/100%.png', '/100__hash1234.png'],
+		['https://example.com/a%20b%zz.png', '/a b_zz_hash1234.png'],
+		['https://example.com/%C3.png', '/_C3_hash1234.png'],
+		['https://example.com/caf%C3%A9%C3.png', '/café_C3_hash1234.png'],
+	];
+
+	for (const [src, expected] of malformedNames) {
+		it(`handles the malformed percent-encoding in \`${src}\``, () => {
+			assert.equal(propsToFilename(src, { src }, 'hash1234'), expected);
+		});
+	}
+
+	it('handles a literal `%` in the path of an imported image', () => {
+		const src = { src: '/src/assets/100%.png', width: 1, height: 1, format: 'png' as const };
+		const result = propsToFilename(src.src, { src }, 'hash1234');
+		assert.equal(result, '/src/assets/100__hash1234.png');
+	});
+
 	it('preserves safe filename characters', () => {
 		const result = propsToFilename(
 			'https://example.com/normal-name.png',

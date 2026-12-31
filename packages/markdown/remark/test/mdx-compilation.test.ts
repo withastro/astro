@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { compile as _compile, type CompileOptions, nodeTypes } from '@mdx-js/mdx';
 import type * as estree from 'estree';
 import { visit as estreeVisit } from 'estree-util-visit';
@@ -13,6 +14,7 @@ import {
 	type RehypePlugin,
 	type RemarkPlugin,
 	type RemarkPlugins,
+	unified as unifiedProcessor,
 } from '../dist/index.js';
 import { filterStringPlugins } from '../dist/mdx/utils.js';
 
@@ -258,6 +260,59 @@ describe('MDX heading IDs', () => {
 		// MDX JSX output uses id="0" as a JSX attribute
 		assert.ok(code.includes('id="0"'), 'Custom plugin should set id="0" on first heading');
 		assert.ok(code.includes('id="1"'), 'Custom plugin should set id="1" on second heading');
+	});
+});
+
+describe('MDX images with malformed percent-encoding', () => {
+	it('imports local images and leaves remote ones as they are', async () => {
+		const renderer = await unifiedProcessor().createMdxRenderer!(
+			{ syntaxHighlight: false, shikiConfig: {} },
+			{ optimize: false, srcDir: new URL('.', import.meta.url) },
+		);
+
+		const { code } = await renderer.process(
+			'![a](./100%.png) ![b](./100%20%.png) ![c](./%C3.png) ![d][ref] ![e](https://other.org/badge-100%-green.svg)\n\n[ref]: ./a%zz.png\n',
+			fileURLToPath(new URL('file.mdx', import.meta.url)),
+			{},
+		);
+
+		assert.match(code, /import __0_\w+ from "\.\/100%\.png";/);
+		assert.match(code, /import __1_\w+ from "\.\/100 %\.png";/);
+		assert.match(code, /import __2_\w+ from "\.\/%C3\.png";/);
+		assert.match(code, /import __3_\w+ from "\.\/a%zz\.png";/);
+		assert.match(code, /src: "https:\/\/other\.org\/badge-100%25-green\.svg"/);
+	});
+});
+
+describe('MDX images with URLs that are not valid UTF-8 escapes', () => {
+	const encodedPaths = [
+		['./100%-%C3.png', './100%-%C3.png'],
+		['./café-%C3.png', './café-%C3.png'],
+		['./caf%C3%A9%C3.png', './café%C3.png'],
+	];
+
+	async function compileMdx(content: string) {
+		const renderer = await unifiedProcessor().createMdxRenderer!(
+			{ syntaxHighlight: false, shikiConfig: {} },
+			{ optimize: false, srcDir: new URL('.', import.meta.url) },
+		);
+		return renderer.process(content, fileURLToPath(new URL('file.mdx', import.meta.url)), {});
+	}
+
+	for (const [url, path] of encodedPaths) {
+		it(`imports the local image \`${url}\``, async () => {
+			const { code } = await compileMdx(`![a](${url})\n`);
+
+			assert.ok(code.includes(`from "${path}";`));
+		});
+	}
+
+	it('does not import an unparseable http(s) URL', async () => {
+		const { code } = await compileMdx('![bad](https://exam%ple.com/a.png)\n');
+
+		assert.doesNotMatch(code, /import __\d+_/);
+		assert.doesNotMatch(code, /astro:assets/);
+		assert.match(code, /src: "https:\/\/exam%ple\.com\/a\.png"/);
 	});
 });
 
