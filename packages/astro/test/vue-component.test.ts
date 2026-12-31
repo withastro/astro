@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
-import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
+import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 describe('Vue component build', () => {
 	let fixture: Fixture;
@@ -43,33 +43,31 @@ describe('Vue component build', () => {
 	});
 });
 
-if (!isWindows) {
-	describe('Vue component dev', () => {
-		let devServer: DevServer;
-		let fixture: Fixture;
+describe('Vue component dev', () => {
+	let devServer: DevServer;
+	let fixture: Fixture;
 
-		before(async () => {
-			fixture = await loadFixture({
-				root: './fixtures/vue-component/',
-				outDir: './dist/vue-component-2/',
-			});
-			devServer = await fixture.startDevServer();
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/vue-component/',
+			outDir: './dist/vue-component-2/',
 		});
-
-		after(async () => {
-			await devServer.stop();
-		});
-
-		it('scripts proxy correctly', async () => {
-			const html = await fixture.fetch('/').then((res) => res.text());
-			const $ = cheerio.load(html);
-
-			for (const script of $('script').toArray()) {
-				const { src } = script.attribs;
-				if (!src) continue;
-				const response = await fixture.fetch(src);
-				assert.equal(response.status, 200, `404: ${src}`);
-			}
-		});
+		devServer = await fixture.startDevServer();
 	});
-}
+
+	after(async () => {
+		await devServer.stop();
+	});
+
+	it('scripts proxy correctly', async () => {
+		const html = await fixture.fetch('/').then((res) => res.text());
+		const $ = cheerio.load(html);
+
+		for (const script of $('script').toArray()) {
+			const { src } = script.attribs;
+			if (!src) continue;
+			const response = await fixture.fetch(src);
+			assert.equal(response.status, 200, `404: ${src}`);
+		}
+	});
+});

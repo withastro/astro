@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
-import { type Fixture, isWindows, loadFixture } from './test-utils.ts';
+import { type Fixture, loadFixture } from './test-utils.ts';
 
 describe('Static build - frameworks', () => {
-	if (isWindows) {
-		return;
-	}
-
 	let fixture: Fixture;
 
 	before(async () => {

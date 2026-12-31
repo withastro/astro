@@ -5,7 +5,7 @@ import * as cheerio from 'cheerio';
 import type { AstroLoggerMessage } from '../dist/core/logger/core.js';
 import { AstroLogger } from '../dist/core/logger/core.js';
 import testAdapter from './test-adapter.ts';
-import { type DevServer, type Fixture, isWindows, loadFixture } from './test-utils.ts';
+import { type DevServer, type Fixture, loadFixture } from './test-utils.ts';
 
 describe('Solid component build', () => {
 	let fixture: Fixture;
@@ -188,7 +188,7 @@ it('streams the Solid hydration script before deferred islands emit hydration ev
 	assert.ok(script !== undefined && event !== undefined && script < event);
 });
 
-describe('Solid component dev', { skip: isWindows }, () => {
+describe('Solid component dev', () => {
 	let devServer: DevServer;
 	let fixture: Fixture;
 
