@@ -74,7 +74,7 @@
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "publint": "^0.3.25",
-    "rolldown": "~1.5.0",
+    "rolldown": "~1.6.0",
     "tinyglobby": "^0.2.17",
     "turbo": "^2.11.14",
     "typescript": "~6.0.3",
