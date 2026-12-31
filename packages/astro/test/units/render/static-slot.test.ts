@@ -18,7 +18,7 @@ import { createBasicPipeline, renderThroughMiddleware } from '../test-utils.ts';
 
 describe('removeStaticAstroSlot', () => {
 	// Renders each slot the way the built-in renderers do: the slot HTML inside a wrapper element.
-	function render(
+	function renderStaticSlot(
 		slots: Record<string, string>,
 		template: (children: Record<string, string>) => string,
 	) {
@@ -37,7 +37,7 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('removes default and named static slot wrappers', () => {
-		const { html, staticSlots } = render(
+		const { html, staticSlots } = renderStaticSlot(
 			{ default: '<p>a</p>', b: '<p>b</p>' },
 			(c) =>
 				`<div><astro-static-slot>${c.default}</astro-static-slot><astro-static-slot name="b">${c.b}</astro-static-slot></div>`,
@@ -46,7 +46,7 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('removes the wrappers of a slot rendered more than once', () => {
-		const { html, staticSlots } = render(
+		const { html, staticSlots } = renderStaticSlot(
 			{ default: '<p>a</p>' },
 			(c) =>
 				`<astro-static-slot>${c.default}</astro-static-slot><astro-static-slot>${c.default}</astro-static-slot>`,
@@ -55,7 +55,7 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('removes wrappers that carry a bare attribute such as a Vue slot scope id', () => {
-		const { html, staticSlots } = render(
+		const { html, staticSlots } = renderStaticSlot(
 			{ default: '<p>a</p>', b: '<p>b</p>' },
 			(c) =>
 				`<astro-static-slot data-v-7ba5bd90-s>${c.default}</astro-static-slot><astro-static-slot name="b" data-v-7ba5bd90-s>${c.b}</astro-static-slot>`,
@@ -64,10 +64,13 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('removes astro-slot wrappers when the renderer does not support static slots', () => {
-		const legacy = render({ x: '<p>a</p>' }, (c) => `<astro-slot name="x">${c.x}</astro-slot>`);
+		const legacy = renderStaticSlot(
+			{ x: '<p>a</p>' },
+			(c) => `<astro-slot name="x">${c.x}</astro-slot>`,
+		);
 		assert.equal(removeStaticAstroSlot(legacy.html, legacy.staticSlots, false), '<p>a</p>');
 
-		const other = render(
+		const other = renderStaticSlot(
 			{ default: '<p>a</p>' },
 			(c) => `<astro-static-slot>${c.default}</astro-static-slot>`,
 		);
@@ -78,12 +81,15 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('removes the marker when the renderer inserts slot HTML without a wrapper', () => {
-		const { html, staticSlots } = render({ default: '<p>a</p>' }, (c) => `<div>${c.default}</div>`);
+		const { html, staticSlots } = renderStaticSlot(
+			{ default: '<p>a</p>' },
+			(c) => `<div>${c.default}</div>`,
+		);
 		assert.equal(removeStaticAstroSlot(html, staticSlots), '<div><p>a</p></div>');
 	});
 
 	it('keeps a wrapper whose content is not the marked slot HTML', () => {
-		const { html, staticSlots } = render(
+		const { html, staticSlots } = renderStaticSlot(
 			{ default: '<p>a</p>' },
 			(c) => `<astro-static-slot>${c.default}<p>b</p></astro-static-slot>`,
 		);
@@ -94,7 +100,7 @@ describe('removeStaticAstroSlot', () => {
 	});
 
 	it('keeps wrappers whose marker carries a different token', () => {
-		const { html } = render(
+		const { html } = renderStaticSlot(
 			{ default: '<p>a</p>' },
 			(c) => `<astro-static-slot>${c.default}</astro-static-slot>`,
 		);
@@ -106,10 +112,10 @@ describe('removeStaticAstroSlot', () => {
 		const content =
 			'<script type="application/ld+json">{"name":"</scr</astro-static-slot>ipt><img src=x onerror=alert(1)>"}</script>' +
 			'<a href="java</astro-static-slot>script:alert(1)">x</a><a title="<astro-static-slot>">y</a><astro-static-slot></astro-static-slot>';
-		const outside = render({}, () => content);
+		const outside = renderStaticSlot({}, () => content);
 		assert.equal(removeStaticAstroSlot(outside.html, outside.staticSlots), content);
 
-		const inside = render(
+		const inside = renderStaticSlot(
 			{ default: content },
 			(c) => `<astro-static-slot>${c.default}</astro-static-slot>`,
 		);
@@ -119,7 +125,7 @@ describe('removeStaticAstroSlot', () => {
 	it('leaves the quotes of attribute values that contain wrapper-like text intact', () => {
 		const content =
 			'<a title="<astro-static-slot" href="/a">one</a><img alt=" autofocus onfocus=alert(1) x=" src="/real.png">';
-		const { html, staticSlots } = render(
+		const { html, staticSlots } = renderStaticSlot(
 			{ default: content },
 			(c) => `<astro-static-slot>${c.default}</astro-static-slot>`,
 		);
