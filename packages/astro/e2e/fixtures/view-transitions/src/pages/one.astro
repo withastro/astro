@@ -23,6 +23,8 @@ import Layout from '../components/Layout.astro';
 			<a href="/two">go to 2</a>
 		</template>
 	</custom-a>
+	<a id="click-two-through-shadow-label" href="/two"><x-label>go to 2 through a shadow root label</x-label></a>
+	<x-link id="click-two-shadow-link-through-shadow-label" href="/two"><x-label>go to 2 through a shadow root label in a shadow root link</x-label></x-link>
 	<a id="click-declarative-shadow-dom" href="/declarative-shadow-dom">go to declarative shadow DOM example</a>
 	<a id="click-video-muted" href="/video-muted">go to muted video</a>
 
@@ -31,3 +33,20 @@ import Layout from '../components/Layout.astro';
 	<!-- This ensures we're correctly grabbing just scripts for execution -->
 	<div name="scripts"></div>
 </Layout>
+<script>
+	class XLabel extends HTMLElement {
+		constructor() {
+			super();
+			this.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>';
+		}
+	}
+	class XLink extends HTMLElement {
+		constructor() {
+			super();
+			this.attachShadow({ mode: 'open' }).innerHTML =
+				`<a href="${this.getAttribute('href')}"><slot></slot></a>`;
+		}
+	}
+	if (!customElements.get('x-label')) customElements.define('x-label', XLabel);
+	if (!customElements.get('x-link')) customElements.define('x-link', XLink);
+</script>

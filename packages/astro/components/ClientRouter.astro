@@ -65,9 +65,10 @@ const { fallback = 'animate' } = Astro.props;
 			lastClickedElementLeavingWindow = leavesWindow(ev) ? link : null;
 
 			if (ev.composed) {
-				link = ev.composedPath()[0];
-			}
-			if (link instanceof Element) {
+				// `closest()` can't cross shadow boundaries, so search the whole composed path
+				// to find links around elements that render their content in a shadow root.
+				link = ev.composedPath().find((el) => el instanceof Element && el.matches('a, area'));
+			} else if (link instanceof Element) {
 				link = link.closest('a, area');
 			}
 			if (
