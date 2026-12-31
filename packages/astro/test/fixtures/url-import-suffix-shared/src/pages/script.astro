@@ -1,0 +1,20 @@
+---
+import '../styles/panel.css';
+---
+
+<html lang="en">
+	<head>
+		<title>Links the styles from a script</title>
+	</head>
+	<body>
+		<div class="panel">Panel</div>
+		<script>
+			import '../styles/panel.css';
+			document.body.dataset.ready = 'true';
+		</script>
+		<script>
+			import panelHref from '../styles/panel.css?url';
+			document.body.dataset.panelHref = panelHref;
+		</script>
+	</body>
+</html>
