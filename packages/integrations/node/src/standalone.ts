@@ -1,9 +1,9 @@
+import type { AstroIntegrationLogger, PreviewServer } from 'astro';
+import type { BaseApp } from 'astro/app';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import type { Socket } from 'node:net';
-import type { PreviewServer } from 'astro';
-import type { BaseApp } from 'astro/app';
 import { logListeningOn } from './log-listening-on.js';
 import { createAppHandler } from './serve-app.js';
 import { createStaticHandler } from './serve-static.js';
@@ -40,9 +40,92 @@ export default function standalone(
 	server.server.on('close', () => {
 		app.logger.close();
 	});
+
+	// A server-level error before 'listening' fires (e.g. EADDRINUSE) is a
+	// fatal startup failure, so reject `done` and let the caller decide what to do.
+	// After that it's a transient accept-time error (e.g. EMFILE) the server can
+	// keep running through, so only log it.
+	let listening = false;
+	const done = new Promise<void>((resolve, reject) => {
+		server.server.once('listening', () => (listening = true));
+		server.server.on('error', (err: any) => {
+			if (!listening) {
+				reject(err);
+				return;
+			}
+			app.adapterLogger.error(`Server error: ${err.message}`);
+		});
+		server.server.once('close', resolve);
+	});
+
+	addShutdownHandlers(options, server, app.adapterLogger);
+
 	return {
 		server,
-		done: server.closed(),
+		done,
+	};
+}
+
+function addShutdownHandlers(
+	options: Options,
+	server: ReturnType<typeof createServer>,
+	logger: AstroIntegrationLogger,
+) {
+	const onSigint = () => shutdown('SIGINT');
+	const onSigterm = () => shutdown('SIGTERM');
+	process.on('SIGINT', onSigint);
+	process.on('SIGTERM', onSigterm);
+	// Don't leave listeners behind once the server is gone.
+	server.server.once('close', () => {
+		process.off('SIGINT', onSigint);
+		process.off('SIGTERM', onSigterm);
+	});
+
+	const finish = async () => {
+		await server.closed();
+		logger.info('Shutdown complete.');
+		if (options.shutdown.exit) {
+			process.exit(0);
+		}
+	};
+
+	let shuttingDown = false;
+	const shutdown = async (signal: string) => {
+		if (shuttingDown) {
+			// A repeated signal (e.g. a second Ctrl+C) skips waiting for in-flight requests.
+			logger.warn(`Received ${signal} again, forcing close.`);
+			server.destroy();
+			return;
+		}
+
+		shuttingDown = true;
+
+		const timeoutMs = options.shutdown.timeout;
+		if (timeoutMs === 0) {
+			logger.info(`Received ${signal}, shutting down immediately.`);
+			server.destroy();
+			await finish();
+			return;
+		}
+
+		logger.info(`Received ${signal}, shutting down gracefully.`);
+		server.server.close();
+
+		if (timeoutMs === Number.POSITIVE_INFINITY) {
+			await finish();
+			return;
+		}
+
+		// Force-destroy remaining connections if drain takes too long.
+		// Once Node.js 27 is our minimum, replace this with the `timeout` option of
+		// `server.close({ timeout })` (see https://github.com/nodejs/node/pull/67851)
+		const timeout = setTimeout(() => {
+			logger.warn(`Graceful shutdown timed out after ${timeoutMs}ms, forcing close.`);
+			server.destroy();
+		}, timeoutMs);
+
+		await finish();
+		clearTimeout(timeout);
 	};
 }
 
@@ -88,11 +171,20 @@ export function createServer(listener: http.RequestListener, host: string, port:
 		socket.once('close', () => connections.delete(socket));
 	});
 
-	// Resolves once the server is closed
-	const closed = new Promise<void>((resolve, reject) => {
-		httpServer.addListener('close', resolve);
-		httpServer.addListener('error', reject);
+	// Node.js bug: server.close() leaves connections that were busy at that moment open
+	// until keepAliveTimeout. Close them once their response finishes instead.
+	// Remove once our minimum Node.js version includes the fix: https://github.com/nodejs/node/pull/66000
+	httpServer.on('request', (_req, res) => {
+		res.once('finish', () => {
+			if (!httpServer.listening) {
+				httpServer.closeIdleConnections();
+			}
+		});
 	});
+
+	// Resolves once the server is closed
+	// 'close' is emitted once server.close() was called and all connections have ended
+	const closed = new Promise<void>((resolve) => httpServer.once('close', resolve));
 
 	const previewable = {
 		host,
@@ -111,5 +203,11 @@ export function createServer(listener: http.RequestListener, host: string, port:
 	return {
 		server: httpServer,
 		...previewable,
+		// Immediately destroys every open connection. Used when shutting down without
+		// waiting for in-flight requests (or once the drain timeout has elapsed).
+		destroy() {
+			httpServer.close();
+			for (const socket of connections) socket.destroy();
+		},
 	};
 }
