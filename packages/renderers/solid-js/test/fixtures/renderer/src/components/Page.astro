@@ -7,5 +7,6 @@ import Counter from './Counter.jsx';
 	<body>
 		<Counter client:load start={3} />
 		<Greeting name="lib" />
+		{Array.from({ length: 10 }, (_, index) => <Counter client:load start={index} />)}
 	</body>
 </html>
