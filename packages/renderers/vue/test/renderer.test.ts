@@ -13,6 +13,9 @@ type RenderModule = {
 	render(): Promise<string>;
 	renderPlain(): Promise<string>;
 	renderSlotted(): Promise<string>;
+	renderer: { check(Component: unknown): Promise<boolean> };
+	Counter: unknown;
+	Greeting: unknown;
 };
 
 const config: InlineConfig = {
@@ -49,6 +52,21 @@ describe('@astrojs/vue-renderer: dev', () => {
 			html,
 			/<astro-island[^>]*renderer-url="\/node_modules\/\.vite\/deps\/@astrojs_vue-renderer_client__js\.js\?v=[^"]+"/,
 		);
+	});
+
+	it('claims compiled Vue components in check()', async () => {
+		assert.equal(await mod.renderer.check(mod.Counter), true);
+		assert.equal(await mod.renderer.check(mod.Greeting), true);
+	});
+
+	it('does not claim plain data in check()', async () => {
+		for (const component of [
+			{ template: '<p />' },
+			{ __ssrInlineRender: true, template: '<p />' },
+			{ ssrRender: true, template: '<p />' },
+		]) {
+			assert.equal(await mod.renderer.check(component), false);
+		}
 	});
 
 	it('sets up the app with the appEntrypoint', async () => {

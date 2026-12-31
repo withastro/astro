@@ -8,13 +8,10 @@ import type { RendererContext } from './types.js';
 
 async function check(Component: any) {
 	if (typeof Component !== 'object' || Component === null) return false;
-	// ssrRender / __ssrInlineRender are present on template-compiled SFCs.
-	// setup is present on render-function components via defineComponent().
-	return (
-		!!Component['ssrRender'] ||
-		!!Component['__ssrInlineRender'] ||
-		typeof Component.setup === 'function'
-	);
+	// Template-compiled SFCs have an `ssrRender` function, or a `setup` function when they use
+	// `<script setup>`. Render-function components made with `defineComponent()` have `setup` too.
+	// Only functions are checked, so plain data such as parsed JSON is never taken for a component.
+	return typeof Component.ssrRender === 'function' || typeof Component.setup === 'function';
 }
 
 async function renderToStaticMarkup(

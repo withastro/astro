@@ -14,3 +14,7 @@ export function renderPlain() {
 export function renderSlotted() {
 	return renderToString(Slotted);
 }
+
+export { default as renderer } from '@astrojs/vue-renderer/server.js';
+export { default as Counter } from './components/Counter.vue';
+export { default as Greeting } from './components/Greeting.vue';

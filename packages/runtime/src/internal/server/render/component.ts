@@ -62,6 +62,34 @@ function guessRenderers(componentUrl?: string): string[] {
 	}
 }
 
+/**
+ * Returns whether a value that no renderer's `check()` claimed can still be handed to the only
+ * installed renderer, so that rendering surfaces the component's own error.
+ *
+ * Values that cannot be framework components are refused: primitives, arrays, built-in
+ * functions (such as `Object`, which a lookup like `components[key]` returns for
+ * `key === 'constructor'`), and plain objects that hold no functions or symbols, such as parsed
+ * JSON.
+ */
+function canFallBackToRenderer(Component: unknown): boolean {
+	if (typeof Component === 'function') {
+		try {
+			return !/\{\s*\[native code\]\s*\}$/.test(Function.prototype.toString.call(Component));
+		} catch {
+			return false;
+		}
+	}
+	if (typeof Component !== 'object' || Component === null || Array.isArray(Component)) {
+		return false;
+	}
+	const proto = Object.getPrototypeOf(Component);
+	if (proto !== Object.prototype && proto !== null) return true;
+	if (Object.getOwnPropertySymbols(Component).length > 0) return true;
+	return Object.values(Component).some(
+		(value) => typeof value === 'function' || typeof value === 'symbol',
+	);
+}
+
 function isFragmentComponent(Component: unknown) {
 	return Component === Fragment;
 }
@@ -251,9 +279,9 @@ async function renderFrameworkComponent(
 				});
 			}
 		} else if (typeof Component !== 'string') {
-			const matchingRenderers = validRenderers.filter((r) =>
-				probableRendererNames.includes(r.name),
-			);
+			const matchingRenderers = canFallBackToRenderer(Component)
+				? validRenderers.filter((r) => probableRendererNames.includes(r.name))
+				: [];
 			const plural = validRenderers.length > 1;
 			if (matchingRenderers.length === 0) {
 				throw new AstroError({
