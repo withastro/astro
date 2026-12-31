@@ -2,12 +2,64 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { afterEach, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { addToGitignore } from '../../../dist/cli/add/index.js';
+import { addToGitignore, getDiffContent } from '../../../dist/cli/add/index.js';
 import { CommandExecutionError } from '../../../dist/cli/errors.js';
 import { TinyexecCommandExecutor } from '../../../dist/cli/infra/tinyexec-command-executor.js';
 import { SpyLogger, createFixture } from '../test-utils.ts';
 
 describe('CLI add', () => {
+	describe('getDiffContent()', () => {
+		const mark = (text: string) => `[${text}]`;
+
+		it('highlights only the added lines', () => {
+			const input = `// @ts-check
+import { defineConfig } from 'astro/config';
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [react()]
+});
+`;
+			const output = `// @ts-check
+import { defineConfig } from 'astro/config';
+
+import mdx from '@astrojs/mdx';
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [react(), mdx()]
+});
+`;
+			assert.equal(
+				getDiffContent(input, output, mark),
+				`// @ts-check
+import { defineConfig } from 'astro/config';
+
+[import mdx from '@astrojs/mdx';]
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [react()[, mdx()]]
+});
+`,
+			);
+		});
+
+		it('highlights an addition in place when the same text appears earlier', () => {
+			assert.equal(getDiffContent('a\nb\n', 'a\nb\na\n', mark), 'a\nb\n[a]\n');
+		});
+
+		it('returns null when nothing but whitespace was added', () => {
+			assert.equal(getDiffContent('a  b\n', 'a b\n', mark), null);
+			assert.equal(getDiffContent('a\n', 'a\n\n', mark), null);
+			assert.equal(getDiffContent('a\n', 'a\n', mark), null);
+		});
+
+		it('returns null when text was only removed', () => {
+			assert.equal(getDiffContent('a\nb\n', 'a\n', mark), null);
+		});
+	});
+
 	describe('addToGitignore()', () => {
 		const logger = new SpyLogger();
 		const commandExecutor = new TinyexecCommandExecutor();

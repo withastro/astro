@@ -574,6 +574,9 @@ importers:
       '@clack/prompts':
         specifier: ^1.9.0
         version: 1.9.0
+      '@lukeed/diff':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@oslojs/encoding':
         specifier: ^1.1.0
         version: 1.1.0
@@ -595,9 +598,6 @@ importers:
       devalue:
         specifier: ^6.0.4
         version: 6.0.4
-      diff:
-        specifier: ^9.0.0
-        version: 9.0.0
       dset:
         specifier: ^3.1.4
         version: 3.1.4
@@ -10410,6 +10410,9 @@ packages:
     resolution: {integrity: sha512-4/0CvEdhi6+KjMxMaVbFM2n2Z44escBRoEYpR+gZg64DdetzGnYm8mcNLcoySaDJZNaBd6wz5DNdgRmcI4hXcg==}
     cpu: [x64]
     os: [win32]
+
+  '@lukeed/diff@1.0.0':
+    resolution: {integrity: sha512-NlKEycxph98rhpXtlrdlAwJK70e3NJ/wsyNUbCUwYnTYWRY9k+aot664XfJnSiHouRNlZoffqj9Gq82rfwkp5A==}
 
   '@lukeed/ms@2.0.2':
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
@@ -20315,6 +20318,8 @@ snapshots:
 
   '@libsql/win32-x64-msvc@0.5.29':
     optional: true
+
+  '@lukeed/diff@1.0.0': {}
 
   '@lukeed/ms@2.0.2': {}
 
