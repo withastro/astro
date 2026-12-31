@@ -215,6 +215,54 @@ describe('Rewrites via App - GET and HEAD body handling in middleware sequences'
 	});
 });
 
+describe('Rewrites via App - Cloudflare `request.cf`', () => {
+	const cf = { country: 'US' };
+	let sequencedRequest: Request | undefined;
+	const first = async (context: APIContext, next: MiddlewareNext) =>
+		context.url.pathname === '/middleware' ? next('/country') : next();
+	const second = async (context: APIContext, next: MiddlewareNext) => {
+		sequencedRequest = context.request;
+		return next();
+	};
+	const countryPage = createComponent((result: any, props: any, slots: any) => {
+		const Astro = result.createAstro(props, slots);
+		return render`<h1>${Astro.request.cf?.country}</h1>`;
+	});
+	const app = createTestApp(
+		[
+			createPage(rewriteTo('/country'), { route: '/reroute' }),
+			createPage(
+				createComponent(() => render``),
+				{ route: '/middleware' },
+			),
+			createPage(countryPage, { route: '/country' }),
+		],
+		{ middleware: () => ({ onRequest: sequence(first, second) }) },
+	);
+
+	function createCloudflareRequest(url: string) {
+		const request = new Request(url);
+		Object.defineProperty(request, 'cf', { value: cf });
+		return request;
+	}
+
+	it('keeps it on a page reached through Astro.rewrite()', async () => {
+		const res = await app.render(createCloudflareRequest('http://example.com/reroute'));
+		assert.equal(res.status, 200);
+		const $ = cheerio.load(await res.text());
+		assert.equal($('h1').text(), 'US');
+	});
+
+	it('keeps it for the next middleware and the page after a next() rewrite', async () => {
+		const res = await app.render(createCloudflareRequest('http://example.com/middleware'));
+		assert.equal(res.status, 200);
+		const $ = cheerio.load(await res.text());
+		assert.equal($('h1').text(), 'US');
+		assert.equal(new URL(sequencedRequest!.url).pathname, '/country');
+		assert.equal(Reflect.get(sequencedRequest!, 'cf'), cf);
+	});
+});
+
 describe('Rewrites via App - URL and Request payloads', () => {
 	const app = createTestApp([
 		createPage(
