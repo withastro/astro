@@ -19,6 +19,31 @@ describe('astro add with pnpm', () => {
 		}
 	});
 
+	it('approves workerd builds via the allowBuilds config for pnpm install with pnpm v11.23+', async () => {
+		const calls: string[][] = [];
+		const approval = await getPnpmBuildApproval(
+			['@astrojs/cloudflare'],
+			async () => '11.23.0',
+			async (args) => {
+				calls.push(args);
+				return args.includes('get') ? '{}' : '';
+			},
+			true,
+		);
+		assert.deepEqual(approval.flags, []);
+		await approval.approve!();
+		assert.deepEqual(calls.at(-1), [
+			'--workspace-root',
+			'config',
+			'set',
+			'--location',
+			'project',
+			'allowBuilds',
+			'{"workerd":true}',
+			'--json',
+		]);
+	});
+
 	it('does not approve builds for pnpm versions before v11 or unknown versions', async () => {
 		for (const version of ['10.34.6', '9.15.9', undefined]) {
 			const approval = await getPnpmBuildApproval(

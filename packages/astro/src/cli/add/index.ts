@@ -6,10 +6,10 @@ import { assertValidPackageName } from '@astrojs/internal-helpers/cli';
 import { diffWords } from 'diff';
 import { type ASTNode, builders, generateCode, loadFile, type ProxifiedModule } from 'magicast';
 import { getDefaultExportOptions } from 'magicast/helpers';
-import { detect, resolveCommand } from 'package-manager-detector';
+import { type Agent, detect, resolveCommand } from 'package-manager-detector';
 import colors from 'piccolore';
 import picomatch from 'picomatch';
-import { findMaxSatisfying } from 'verkit';
+import { findMaxSatisfying, isValid, satisfies } from 'verkit';
 import {
 	loadTSConfig,
 	resolveConfig,
@@ -47,7 +47,11 @@ interface IntegrationInfo {
 	id: string;
 	packageName: string;
 	integrationName: string;
-	dependencies: [name: string, version: string][];
+	/**
+	 * Packages to install with their ranges. `hint` marks a range built from the latest published
+	 * version, which an exact pin in `package.json` may fall outside of; other ranges are requirements.
+	 */
+	dependencies: [name: string, version: string, hint?: boolean][];
 	type: 'integration' | 'adapter';
 }
 
@@ -699,12 +703,72 @@ async function updatePackageJsonScripts({
 	}
 }
 
+/**
+ * Returns the dependencies that `astro add` keeps as declared in `package.json` instead of
+ * reinstalling them with a caret range.
+ * A pin is kept when it satisfies the dependency's range, or when that range is only a hint.
+ * When the integration itself (its first dependency) stays pinned below its hinted range, the
+ * other ranges come from a release that will not be installed, so every dependency of that
+ * integration already declared in `package.json` is kept, whether pinned or not.
+ */
+export function getPinnedDependencies(
+	integrations: Pick<IntegrationInfo, 'dependencies'>[],
+	packageJson: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> },
+): Set<string> {
+	const declared = { ...packageJson.devDependencies, ...packageJson.dependencies };
+	const pinned = new Set<string>();
+	const isPin = (version: string | undefined): version is string =>
+		typeof version === 'string' && isValid(version);
+	for (const { dependencies } of integrations) {
+		const [integration, integrationRange, integrationHint] = dependencies[0];
+		const integrationVersion = declared[integration];
+		const keepsOlderIntegration =
+			integrationHint === true &&
+			isPin(integrationVersion) &&
+			!satisfies(integrationVersion, integrationRange);
+		for (const [name, range, hint] of dependencies) {
+			const version = declared[name];
+			if (typeof version !== 'string') continue;
+			if (keepsOlderIntegration || (isPin(version) && (hint || satisfies(version, range)))) {
+				pinned.add(name);
+			}
+		}
+	}
+	return pinned;
+}
+
+/**
+ * Resolves the command that adds `specifiers` with `addArgs`. When `specifiers` is empty because
+ * every dependency is pinned in `package.json`, resolves a plain install instead, which makes sure
+ * the pinned packages are present in `node_modules`. Returns `null` if the agent has no such command.
+ */
+export function resolveInstallCommand(
+	agent: Agent,
+	addArgs: string[],
+	specifiers: string[],
+): { command: string; args: string[]; specifiers: string[] } | null {
+	const command =
+		specifiers.length === 0
+			? resolveCommand(agent, 'install', [])
+			: resolveCommand(agent, 'add', addArgs);
+	if (!command) return null;
+	return {
+		...command,
+		specifiers:
+			command.command === 'deno'
+				? specifiers.map((specifier) => `npm:${specifier}`) // Deno requires npm prefix to install packages
+				: specifiers,
+	};
+}
+
 async function convertIntegrationsToInstallSpecifiers(
 	integrations: IntegrationInfo[],
+	pinned: Set<string>,
 ): Promise<string[]> {
 	const ranges: Record<string, string> = {};
 	for (let { dependencies } of integrations) {
 		for (const [name, range] of dependencies) {
+			if (pinned.has(name)) continue;
 			ranges[name] = range;
 		}
 	}
@@ -771,27 +835,32 @@ async function tryToInstallIntegrations({
 		.filter(Boolean)
 		.flat() as string[];
 
+	const packageJsonPath = path.join(resolveRoot(cwd), 'package.json');
+	const pinned = existsSync(packageJsonPath)
+		? getPinnedDependencies(integrations, JSON.parse(await fs.readFile(packageJsonPath, 'utf-8')))
+		: new Set<string>();
+	for (const name of pinned) {
+		logger.info('add', `Keeping ${bold(name)} as declared in package.json.`);
+	}
+	const specifiers = await convertIntegrationsToInstallSpecifiers(integrations, pinned);
+
 	const buildApproval: PnpmBuildApproval =
 		packageManager.name === 'pnpm'
 			? await getPnpmBuildApproval(
 					integrations.map((integration) => integration.packageName),
 					() => getPnpmVersion(cwd),
 					runPnpmIn(cwd),
+					specifiers.length === 0,
 				)
 			: { flags: [] };
 
-	const installCommand = resolveCommand(packageManager?.agent ?? 'npm', 'add', [
-		...inheritedFlags,
-		...buildApproval.flags,
-	]);
-	if (!installCommand) return 'none';
-
-	const installSpecifiers = await convertIntegrationsToInstallSpecifiers(integrations).then(
-		(specifiers) =>
-			installCommand.command === 'deno'
-				? specifiers.map((specifier) => `npm:${specifier}`) // Deno requires npm prefix to install packages
-				: specifiers,
+	const installCommand = resolveInstallCommand(
+		packageManager?.agent ?? 'npm',
+		[...inheritedFlags, ...buildApproval.flags],
+		specifiers,
 	);
+	if (!installCommand) return 'none';
+	const installSpecifiers = installCommand.specifiers;
 
 	const coloredOutput = `${bold(installCommand.command)} ${installCommand.args.join(' ')} ${cyan(installSpecifiers.join(' '))}`;
 	logger.info(
@@ -861,7 +930,7 @@ async function validateIntegrations(
 				if (!parsed) {
 					throw new Error(`${bold(integration)} does not appear to be a valid package name!`);
 				}
-				let { scope, name, tag } = parsed;
+				let { scope, name, tag, explicitTag } = parsed;
 				let pkgJson;
 				let pkgType: 'first-party' | 'third-party';
 
@@ -904,7 +973,7 @@ async function validateIntegrations(
 				const packageName = `${resolvedScope ? `${resolvedScope}/` : ''}${name}`;
 				let integrationName = packageName;
 				let dependencies: IntegrationInfo['dependencies'] = [
-					[pkgJson['name'], `^${pkgJson['version']}`],
+					[pkgJson['name'], `^${pkgJson['version']}`, !explicitTag],
 				];
 
 				if (pkgJson['peerDependencies']) {
@@ -923,7 +992,7 @@ async function validateIntegrations(
 					if (cfPackageJson instanceof Error) {
 						throw new Error(`Unable to fetch ${bold('cf')}. Does the package exist?`);
 					}
-					dependencies.push([cfPackageJson['name'], `^${cfPackageJson['version']}`]);
+					dependencies.push([cfPackageJson['name'], `^${cfPackageJson['version']}`, true]);
 				}
 
 				let integrationType: IntegrationInfo['type'];
@@ -1076,11 +1145,12 @@ async function updateTSConfig(
 	}
 }
 
-function parseIntegrationName(spec: string) {
+export function parseIntegrationName(spec: string) {
 	const result = parseNpmName(spec);
 	if (!result) return;
 	let { scope, name } = result;
 	let tag = 'latest';
+	let explicitTag = false;
 	if (scope) {
 		name = name.replace(scope + '/', '');
 	}
@@ -1088,8 +1158,9 @@ function parseIntegrationName(spec: string) {
 		const tagged = name.split('@');
 		name = tagged[0];
 		tag = tagged[1];
+		explicitTag = true;
 	}
-	return { scope, name, tag };
+	return { scope, name, tag, explicitTag };
 }
 
 let hasHintedAboutYesFlag = false;
