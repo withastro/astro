@@ -14,6 +14,27 @@ The Astro language server, implement the [language server protocol](https://micr
 └── types           # Types injected into Astro files by the language server under certain conditions
 ```
 
+## Settings
+
+The server asks the client for settings with the LSP `workspace/configuration` request when it needs them. It keeps each answer until the client sends `workspace/didChangeConfiguration`. Thus a change applies to the next request, with no restart.
+
+### `astro.language-server.exclude-style-languages`
+
+- Type: `string[]`
+- Default: `[]`
+
+Style languages that the built-in CSS service does not serve. Use it when another language server, for example [Some Sass](https://github.com/wkillerud/some-sass), serves these style blocks. Then the editor does not show each result two times.
+
+The values are the languages that the server gives to style blocks:
+
+- `scss` for `<style lang="scss">` blocks.
+- `less` for `<style lang="less">` blocks.
+- `css` for `style` attributes and for all other style blocks, for example `lang="sass"`, `lang="postcss"` or no `lang`.
+
+For an excluded language, the built-in CSS service gives no completion, hover, navigation, rename, links, colors, folding or symbols in those blocks. Emmet, formatting with Prettier and other features that do not come from the CSS service continue to work.
+
+A client answers the `workspace/configuration` request for the section `astro.language-server.exclude-style-languages` with the list, for example `["scss"]`. In VS Code, this is the `astro.language-server.exclude-style-languages` setting.
+
 ## Troubleshooting
 
 ### Formatting does not work
