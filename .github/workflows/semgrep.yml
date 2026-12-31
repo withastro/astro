@@ -1,0 +1,19 @@
+name: Semgrep OSS scan
+
+permissions: {}
+
+on:
+  pull_request: {}
+  schedule:
+    - cron: "0 0 * * 6"
+jobs:
+  semgrep:
+    name: semgrep-oss
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Checkout only
+    container:
+      image: semgrep/semgrep@sha256:fd7955367751400a1c38cda93a251b855bdf76fd11f6e14c3463b3b76f5ba2cc # v1.157.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: semgrep scan --config=auto

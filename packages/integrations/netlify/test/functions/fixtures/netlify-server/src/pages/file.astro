@@ -1,0 +1,9 @@
+---
+import { promises as fs } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const file = await fs.readFile(join(__dirname, '../../../files/data.txt'), 'utf-8');
+---
+<p id="file">{file}</p>

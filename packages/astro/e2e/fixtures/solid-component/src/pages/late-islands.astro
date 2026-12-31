@@ -1,0 +1,21 @@
+---
+import Counter from '../components/Counter.jsx';
+import NamedSlot from '../components/NamedSlot.jsx';
+---
+
+<html>
+	<head>
+		<!-- Head Stuff -->
+	</head>
+	<body>
+		<Counter id="first" client:load />
+
+		<NamedSlot id="client-only-slot" client:only="solid">
+			<span slot="named-slot">Named slot content</span>
+		</NamedSlot>
+
+		<div style="height: 200vh"></div>
+
+		<Counter id="late" client:visible />
+	</body>
+</html>

@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DocIsland from '../../components/DocIsland.jsx';
+
+export function getStaticPaths() {
+	return [{ params: { slug: 'alpha' }, cacheKey: 'alpha-v1' }];
+}
+---
+<Layout>
+	<p class="late-red">doc</p>
+	<DocIsland client:load />
+</Layout>
+<script>
+	import { a } from '../../lib/a';
+	import { b } from '../../lib/b';
+	console.log(a(), b());
+</script>

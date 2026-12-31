@@ -1,0 +1,19 @@
+{
+  "name": "@e2e/view-transitions",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@astrojs/node": "workspace:*",
+    "@astrojs/react": "workspace:*",
+    "@astrojs/solid-js": "workspace:*",
+    "@astrojs/svelte": "workspace:*",
+    "@astrojs/vue": "workspace:*",
+    "@solidjs/web": "^2.0.5",
+    "astro": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "solid-js": "^2.0.5",
+    "svelte": "^5.60.2",
+    "vue": "^3.5.47"
+  }
+}

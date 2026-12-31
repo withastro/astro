@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_EXTENDS$", "!dist/**", "!node_modules/**", "!.vscode-test/**"],
+      "outputs": ["$TURBO_EXTENDS$", "node_modules/astro-ts-plugin-bundle/index.js"]
+    }
+  }
+}

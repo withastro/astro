@@ -1,0 +1,12 @@
+---
+import { getEntry, render } from 'astro:content';
+
+interface Props {
+	id: string;
+}
+const { id } = Astro.props;
+const entry = await getEntry('partials', id);
+const rendered = entry ? await render(entry) : undefined;
+const Content = rendered?.Content;
+---
+{Content && <aside class="partial-wrap"><Content /></aside>}
