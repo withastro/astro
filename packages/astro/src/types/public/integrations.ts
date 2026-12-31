@@ -241,11 +241,14 @@ export interface PrerenderRenderMetadata {
 	referencedImages?: string[];
 }
 
-/** Image data recorded while computing static paths, e.g. by `getImage()` in `getStaticPaths()`. */
+/** Metadata recorded while computing static paths, e.g. by `getImage()` or `render()` in `getStaticPaths()`. */
 export type StaticPathsMetadata = Pick<
 	PrerenderRenderMetadata,
 	'staticImages' | 'referencedImages'
->;
+> & {
+	/** Root-relative `filePath`s of content entries rendered inside `getStaticPaths()`. */
+	contentEntryKeys?: string[];
+};
 
 /** The paths a prerenderer's `getStaticPaths()` returns, with the images they resolved. */
 export interface StaticPathsResult {

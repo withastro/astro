@@ -28,12 +28,15 @@ export interface SerializedWorkerError {
 	message: string;
 	name?: string;
 	stack?: string;
+	code?: string;
+	entryPath?: string;
 	type?: string;
 	title?: string;
 	hint?: string;
 	frame?: string;
 	loc?: unknown;
 	id?: string;
+	cause?: SerializedWorkerError;
 }
 
 interface RenderWorkerRequest {
@@ -142,7 +145,12 @@ function resolveParallelPrerenderWorkers(
 }
 
 function deserializeError(serialized: SerializedWorkerError): Error {
-	return Object.assign(new Error(serialized.message), serialized);
+	const { cause, ...rest } = serialized;
+	const error = new Error(
+		serialized.message,
+		cause !== undefined ? { cause: deserializeError(cause) } : undefined,
+	);
+	return Object.assign(error, rest);
 }
 
 class PrerenderWorkerPool {
@@ -153,7 +161,10 @@ class PrerenderWorkerPool {
 	#routes = new WeakMap<RouteData, SerializedRoute>();
 	#staticPathsByRequest = new Map<string, string>();
 	#closing = false;
-	#buildMetadata: Required<StaticPathsMetadata> = { staticImages: [], referencedImages: [] };
+	#buildMetadata: {
+		staticImages: NonNullable<StaticPathsMetadata['staticImages']>;
+		referencedImages: NonNullable<StaticPathsMetadata['referencedImages']>;
+	} = { staticImages: [], referencedImages: [] };
 	readonly #workerConcurrency: number;
 	readonly #workerData: ParallelPrerenderWorkerData;
 	readonly #options: StaticBuildOptions;

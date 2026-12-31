@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { init, parse } from 'es-module-lexer/minimal';
 import {
 	annotateContentExport,
@@ -7,7 +9,9 @@ import {
 	injectUnderscoreFragmentImport,
 	isSpecifierImported,
 	transformContentExport,
+	vitePluginMdxPostprocess,
 } from '../../dist/vite-plugin-mdx-postprocess.js';
+import { vitePluginMdx } from '../../dist/vite-plugin-mdx.js';
 
 await init();
 
@@ -233,6 +237,99 @@ describe('vite-plugin-mdx-postprocess', () => {
 			const [imports] = parseCode(code);
 			const regex = /[\s,{]_Fragment[\s,}]/;
 			assert.equal(isSpecifierImported(code, imports, regex, 'astro/jsx-runtime'), false);
+		});
+	});
+
+	describe('persistent bundler cache compatibility', () => {
+		const rootDir = path.resolve('/project');
+		const rootUrl = pathToFileURL(rootDir.endsWith(path.sep) ? rootDir : rootDir + path.sep);
+		const srcDirUrl = new URL('src/', rootUrl);
+		const posixRoot = rootDir.replaceAll('\\', '/').replace(/\/$/, '');
+		const pageId = `${posixRoot}/src/content/docs/page.mdx`;
+		const counterPath = `${posixRoot}/src/components/Counter.tsx`;
+		const collectionFilesPath = `${posixRoot}/.astro/collection-files.json`;
+
+		it('postprocess transform does not call this.getModuleInfo', () => {
+			const plugin = vitePluginMdxPostprocess({
+				root: rootUrl,
+				base: '/',
+				trailingSlash: 'ignore',
+			} as any) as any;
+			const result = plugin.transform.handler.call(
+				{
+					environment: { name: 'prerender', config: { command: 'build' } },
+					getModuleInfo() {
+						throw new Error('getModuleInfo should not be called during MDX postprocess');
+					},
+				},
+				`export const frontmatter = {};\nexport default function MDXContent() { return null; }`,
+				pageId,
+			);
+			assert.ok(result.code.includes('Content.moduleId = "/src/content/docs/page.mdx"'));
+		});
+
+		it('vitePluginMdx relativizes island component paths and watches collection-files.json', async () => {
+			const watched: string[] = [];
+			const plugin = vitePluginMdx({
+				mdxOptions: {} as any,
+				srcDir: srcDirUrl,
+				root: rootUrl,
+				processor: {
+					name: 'mock',
+					createMdxRenderer: async () => ({
+						process: async () => ({
+							code: `export default function MDXContent() { return { "client:component-path": ${JSON.stringify(counterPath)} }; }`,
+							map: null,
+							astroMetadata: {
+								hydratedComponents: [
+									{
+										exportName: '*',
+										localName: '',
+										specifier: 'Counter',
+										resolvedPath: counterPath,
+									},
+								],
+								clientOnlyComponents: [],
+								serverComponents: [],
+								scripts: [],
+								containsHead: false,
+								propagation: 'none',
+								pageOptions: {},
+							},
+						}),
+					}),
+				} as any,
+			}) as any;
+
+			plugin.configResolved({
+				build: { sourcemap: false },
+				plugins: [
+					{
+						name: 'astro:collection-files',
+						api: {
+							filePath: collectionFilesPath,
+							getCollection: () => undefined,
+						},
+					},
+				],
+			});
+
+			const result = await plugin.transform.handler.call(
+				{
+					environment: { config: { command: 'build' } },
+					addWatchFile(file: string) {
+						watched.push(file);
+					},
+				},
+				'---\ntitle: Test\n---\nHello',
+				pageId,
+			);
+
+			assert.deepEqual(watched, [collectionFilesPath]);
+			assert.ok(result.code.includes('"/src/components/Counter.tsx"'));
+			assert.ok(!result.code.includes(JSON.stringify(counterPath)));
+			// Metadata keeps the absolute path for build-time module graph lookups.
+			assert.equal(result.meta.astro.hydratedComponents[0].resolvedPath, counterPath);
 		});
 	});
 });

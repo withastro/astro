@@ -216,4 +216,88 @@ describe('generateHydrateScript', () => {
 		assert.ok(html.includes('data-renderer="safe"'));
 		assert.ok(!html.includes(payload));
 	});
+
+	it('escapes the component export before rendering island attributes', async () => {
+		const payload = 'x"><img src=x onerror=alert(1)>';
+		const island = await generateHydrateScript(
+			{
+				renderer: {
+					clientEntrypoint: 'renderer.js',
+				} as any,
+				result: {
+					resolve: async (path: string) => path,
+				} as any,
+				astroId: 'abc123',
+				props: {},
+				attrs: undefined,
+			},
+			{
+				hydrate: 'load',
+				componentUrl: 'component.jsx',
+				componentExport: { value: payload },
+				displayName: 'Island',
+			} as any,
+		);
+		const html = renderElement('astro-island', island, false);
+
+		assert.ok(html.includes('component-export="x&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"'));
+		assert.ok(!html.includes('<img'));
+	});
+
+	it('escapes resolved URLs before rendering island attributes', async () => {
+		const payload = '"><img src=x onerror=alert(1)>';
+		const island = await generateHydrateScript(
+			{
+				renderer: {
+					clientEntrypoint: 'renderer.js',
+				} as any,
+				result: {
+					resolve: async (path: string) => `${path}${payload}`,
+				} as any,
+				astroId: 'abc123',
+				props: {},
+				attrs: undefined,
+			},
+			{
+				hydrate: 'load',
+				componentUrl: 'component.jsx',
+				componentExport: { value: 'default' },
+				displayName: 'Island',
+			} as any,
+		);
+		const html = renderElement('astro-island', island, false);
+
+		const escaped = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;';
+		assert.ok(html.includes(`component-url="component.jsx${escaped}"`));
+		assert.ok(html.includes(`renderer-url="renderer.js${escaped}"`));
+		assert.ok(html.includes(`before-hydration-url="astro:scripts/before-hydration.js${escaped}"`));
+		assert.ok(!html.includes('<img'));
+	});
+
+	it('renders ordinary component exports and URLs unchanged', async () => {
+		const island = await generateHydrateScript(
+			{
+				renderer: {
+					clientEntrypoint: 'renderer.js',
+				} as any,
+				result: {
+					resolve: async (path: string) => `/_astro/${path}`,
+				} as any,
+				astroId: 'abc123',
+				props: {},
+				attrs: undefined,
+			},
+			{
+				hydrate: 'load',
+				componentUrl: 'component.jsx',
+				componentExport: { value: 'Foo.Bar' },
+				displayName: 'Island',
+			} as any,
+		);
+		const html = renderElement('astro-island', island, false);
+
+		assert.ok(html.includes('component-url="/_astro/component.jsx"'));
+		assert.ok(html.includes('component-export="Foo.Bar"'));
+		assert.ok(html.includes('renderer-url="/_astro/renderer.js"'));
+	});
 });

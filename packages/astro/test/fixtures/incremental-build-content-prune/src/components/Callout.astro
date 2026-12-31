@@ -1,0 +1,22 @@
+---
+interface Props {
+	label: string;
+}
+const { label } = Astro.props;
+---
+<div class="callout-box" data-callout={label}>
+	<span class="callout-v">callout-v1</span>
+	<slot />
+</div>
+
+<style>
+	.callout-box {
+		border: 2px solid rebeccapurple;
+	}
+</style>
+
+<script>
+	// Keep the script above the default inline threshold so Vite emits an external client chunk.
+	const marker = 'loaded' + ' '.repeat(0);
+	document.documentElement.dataset.calloutScript = marker;
+</script>

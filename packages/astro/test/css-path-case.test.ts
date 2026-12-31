@@ -79,4 +79,31 @@ describe('CSS scoped styles with a case-mismatched project root', {
 			'expected the scoped <style> to be injected even though the root case differs from disk',
 		);
 	});
+
+	it('uses the same scope id on the element and its CSS selector (issue #18841)', () => {
+		const cid = Object.keys($('.box')[0]?.attribs ?? {}).find((k) =>
+			k.startsWith('data-astro-cid-'),
+		);
+		assert.ok(cid);
+		assert.ok($('style').text().includes(`.box[${cid}]`), `expected a .box[${cid}] selector`);
+	});
+});
+
+describe('Build with a case-mismatched project root (issue #18841)', {
+	skip: !isCaseInsensitiveFs,
+}, () => {
+	async function buildAndLoad(root: string) {
+		const fixture = await loadFixture({ root });
+		await fixture.build();
+		return cheerio.load(await fixture.readFile('/index.html'));
+	}
+
+	it('builds components with scripts and keeps the same scope id', async () => {
+		const exact = await buildAndLoad(realRoot);
+		const mismatched = await buildAndLoad(caseMismatchedRoot);
+		const cidOf = ($: cheerio.CheerioAPI) =>
+			Object.keys($('.box')[0]?.attribs ?? {}).find((k) => k.startsWith('data-astro-cid-'));
+		assert.ok(cidOf(exact));
+		assert.equal(cidOf(mismatched), cidOf(exact));
+	});
 });

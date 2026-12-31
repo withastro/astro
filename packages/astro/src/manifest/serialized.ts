@@ -148,6 +148,11 @@ export function serializedManifestPlugin({
 				const loggerLine = settings.config.logger
 					? `logger: () => import('${VIRTUAL_LOGGER_ID}'),`
 					: '';
+				// Only dev reads the live route list from virtual:astro:routes. Builds use the
+				// enriched _manifest.routes, and importing the routes module there would leave
+				// its unused route deserialization in the server bundle (#19047).
+				const isDev = command === 'dev';
+				const routesImport = isDev ? `import { routes } from '${ASTRO_ROUTES_MODULE_ID}';` : '';
 				const code = `
 					// 'astro/app/manifest' (not the 'astro/app' barrel): the barrel pulls in
 					// BaseApp -> DefaultFetchHandler -> the ambient-manifest module, which
@@ -156,7 +161,7 @@ export function serializedManifestPlugin({
 					// when the dev module graph re-evaluates after invalidation.
 					import { deserializeManifest as _deserializeManifest } from 'astro/app/manifest';
 					import { renderers } from '${ASTRO_RENDERERS_MODULE_ID}';
-					import { routes } from '${ASTRO_ROUTES_MODULE_ID}';
+					${routesImport}
 					import { pageMap } from '${VIRTUAL_PAGES_MODULE_ID}';
 
 					const _manifest = _deserializeManifest((${manifestData})${deserializeArgs});
@@ -164,8 +169,7 @@ export function serializedManifestPlugin({
 				  // _manifest.routes contains enriched route info with scripts and styles,
 				  // TODO port this info over to virtual:astro:routes to prevent the need to
 				  // have this duplication
-					const isDev = ${JSON.stringify(command === 'dev')};
-					const manifestRoutes = isDev ? routes : _manifest.routes;
+					const manifestRoutes = ${isDev ? 'routes' : '_manifest.routes'};
 					
 					const manifest = Object.assign(_manifest, {
 					  renderers,

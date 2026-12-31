@@ -1,0 +1,15 @@
+---
+import { ClientRouter } from "astro:transitions";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="content-security-policy" content="script-src 'self' 'unsafe-inline'" />
+    <ClientRouter />
+    <script is:inline>document.addEventListener("securitypolicyviolation", (e) => console.log(`[test] csp violation ${e.blockedURI}`))</script>
+  </head>
+  <body>
+    <a id="click-csp-inline-module" href="/csp-inline-module">go to inline module</a>
+  </body>
+</html>

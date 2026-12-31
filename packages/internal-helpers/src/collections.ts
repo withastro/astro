@@ -34,6 +34,13 @@ export const COLLECTION_FILES_PLUGIN_NAME = 'astro:collection-files';
 /** The `api` of Astro's `astro:collection-files` Vite plugin. */
 export interface CollectionFilesApi {
 	/**
+	 * Normalized path to the generated collection-files map on disk, when
+	 * `experimental.collectionMetadata` is enabled. Transform/load hooks that call
+	 * `getCollection` can register it with `this.addWatchFile` so bundler caches
+	 * invalidate when collection assignments change.
+	 */
+	readonly filePath?: string;
+	/**
 	 * Returns the metadata of the collection that a file compiled as a module belongs to, or
 	 * `undefined` when it belongs to no collection, or to more than one.
 	 */

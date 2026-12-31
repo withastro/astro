@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createEndpoint, createTestApp, createPage, createRouteData } from '../mocks.ts';
+import { createRequest } from '../../../dist/core/app/node.js';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
 import { dynamicPart, staticPart } from '../routing/test-helpers.ts';
 
@@ -221,3 +222,185 @@ describe('SSR API routes', () => {
 });
 
 // #endregion
+
+describe('SSR API routes: HEAD requests to streaming endpoints', () => {
+	/**
+	 * Creates a handler that returns a stream which keeps producing data until it is cancelled or
+	 * the request is aborted, the way a server-sent events endpoint does. `events` records which
+	 * cleanup paths ran, in order.
+	 */
+	function createStreamingHandler(events: string[]) {
+		return ({ request }: APIContext) => {
+			let timer: ReturnType<typeof setInterval> | undefined;
+			request.signal.addEventListener('abort', () => {
+				events.push('abort');
+				clearInterval(timer);
+			});
+			const body = new ReadableStream({
+				start(controller) {
+					events.push('start');
+					timer = setInterval(() => controller.enqueue(new TextEncoder().encode('data: x\n\n')), 5);
+				},
+				cancel() {
+					events.push('cancel');
+					clearInterval(timer);
+				},
+			});
+			return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+		};
+	}
+
+	function createAbortableRequest(url: string, method: string) {
+		const controller = new AbortController();
+		const request = new Request(url, { method, signal: controller.signal });
+		Reflect.set(request, Symbol.for('astro.abortRequest'), () => controller.abort());
+		return request;
+	}
+
+	it('cancels the discarded body when HEAD falls back to GET', async () => {
+		const events: string[] = [];
+		const app = createTestApp([
+			createEndpoint({ GET: createStreamingHandler(events) }, { route: '/events' }),
+		]);
+		const response = await app.render(new Request('http://example.com/events', { method: 'HEAD' }));
+		assert.equal(response.status, 200);
+		assert.equal(response.headers.get('content-type'), 'text/event-stream');
+		assert.equal(response.body, null);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
+	});
+
+	it('cancels the discarded body when HEAD is handled by ALL', async () => {
+		const events: string[] = [];
+		const app = createTestApp([
+			createEndpoint({ ALL: createStreamingHandler(events) }, { route: '/events' }),
+		]);
+		const response = await app.render(new Request('http://example.com/events', { method: 'HEAD' }));
+		assert.equal(response.status, 200);
+		assert.equal(response.body, null);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
+	});
+
+	it('aborts the request signal before cancelling the discarded body', async () => {
+		const events: string[] = [];
+		const app = createTestApp([
+			createEndpoint({ GET: createStreamingHandler(events) }, { route: '/events' }),
+		]);
+		const request = createAbortableRequest('http://example.com/events', 'HEAD');
+		const response = await app.render(request);
+		assert.equal(response.status, 200);
+		assert.equal(request.signal.aborted, true);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
+	});
+
+	it('aborts the request signal of a request created by the Node adapter', async () => {
+		const events: string[] = [];
+		const app = createTestApp([
+			createEndpoint({ GET: createStreamingHandler(events) }, { route: '/events' }),
+		]);
+		const request = createRequest({
+			url: '/events',
+			method: 'HEAD',
+			headers: { host: 'example.com' },
+			socket: { encrypted: false, remoteAddress: '2.2.2.2' },
+		} as any);
+		const response = await app.render(request);
+		assert.equal(response.status, 200);
+		assert.equal(request.signal.aborted, true);
+		assert.deepEqual(events, ['start', 'abort', 'cancel']);
+	});
+
+	it('aborts the handler signal of a request without an abort function', async () => {
+		let handlerSignal: AbortSignal | undefined;
+		let enqueueError: unknown;
+		const app = createTestApp([
+			createEndpoint(
+				{
+					// Cleans up only on `request.signal`, like the endpoint in #19199.
+					GET: ({ request }: APIContext) => {
+						handlerSignal = request.signal;
+						const body = new ReadableStream({
+							start(controller) {
+								const timer = setInterval(() => {
+									try {
+										controller.enqueue(new TextEncoder().encode('data: x\n\n'));
+									} catch (error) {
+										enqueueError = error;
+										clearInterval(timer);
+									}
+								}, 5);
+								request.signal.addEventListener('abort', () => clearInterval(timer));
+							},
+						});
+						return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+					},
+				},
+				{ route: '/events' },
+			),
+		]);
+		const response = await app.render(new Request('http://example.com/events', { method: 'HEAD' }));
+		assert.equal(response.status, 200);
+		assert.equal(handlerSignal?.aborted, true);
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		assert.equal(enqueueError, undefined);
+	});
+
+	it('keeps Cloudflare `request.cf` on a HEAD request without an abort function', async () => {
+		let handlerRequest: Request | undefined;
+		const app = createTestApp([
+			createEndpoint(
+				{
+					GET: ({ request }: APIContext) => {
+						handlerRequest = request;
+						return new Response('ok');
+					},
+				},
+				{ route: '/events' },
+			),
+		]);
+		const cf = { country: 'US' };
+		const request = new Request('http://example.com/events', { method: 'HEAD' });
+		Object.defineProperty(request, 'cf', { value: cf });
+		const response = await app.render(request);
+		assert.equal(response.status, 200);
+		assert.equal(handlerRequest?.signal.aborted, true);
+		assert.equal((handlerRequest as Request & { cf?: unknown }).cf, cf);
+	});
+
+	it('does not abort or cancel anything for GET requests', async () => {
+		const events: string[] = [];
+		const app = createTestApp([
+			createEndpoint({ GET: createStreamingHandler(events) }, { route: '/events' }),
+		]);
+		const request = createAbortableRequest('http://example.com/events', 'GET');
+		const response = await app.render(request);
+		assert.equal(request.signal.aborted, false);
+		const reader = response.body!.getReader();
+		const { value } = await reader.read();
+		assert.equal(new TextDecoder().decode(value), 'data: x\n\n');
+		await reader.cancel();
+		assert.deepEqual(events, ['start', 'cancel']);
+	});
+
+	it('still responds when cancelling the discarded body fails', async () => {
+		const app = createTestApp([
+			createEndpoint(
+				{
+					GET: () =>
+						new Response(
+							new ReadableStream({
+								cancel() {
+									throw new Error('cancel failed');
+								},
+							}),
+							{ status: 201, headers: { 'x-hello': 'world' } },
+						),
+				},
+				{ route: '/broken' },
+			),
+		]);
+		const response = await app.render(new Request('http://example.com/broken', { method: 'HEAD' }));
+		assert.equal(response.status, 201);
+		assert.equal(response.headers.get('x-hello'), 'world');
+		assert.equal(response.body, null);
+	});
+});

@@ -83,6 +83,10 @@ const cssVariablesTheme = () =>
 		variablePrefix: '--astro-code-',
 	}));
 
+// Matches the opening tag at the start of Shiki's HTML up to, but not including, its closing `>`.
+// The serializer always double-quotes attribute values and escapes `"` inside them.
+const ROOT_TAG_ATTRIBUTES_RE = /^<[^\s>]+(?:\s+[^\s"=>]+(?:="[^"]*")?)*/;
+
 // Caches Promise<ShikiHighlighterInternal> for reuse when the same `themes` and `langAlias`.
 const cachedHighlighters = new Map<string, Promise<ShikiHighlighterInternal>>();
 
@@ -277,6 +281,16 @@ async function createShikiHighlighterInternal({
 						if (inline) {
 							return node.children[0] as typeof node;
 						}
+					},
+					postprocess(html) {
+						// Shiki's serializer leaves `<` raw in attribute values. Inside raw text elements
+						// such as `<noscript>` and `<iframe>`, a value containing their closing tag would end
+						// the element early, so escape `<` in the attributes of the root tag, which carry
+						// `options.attributes`.
+						return html.replace(
+							ROOT_TAG_ATTRIBUTES_RE,
+							(tag) => '<' + tag.slice(1).replace(/</g, '&lt;'),
+						);
 					},
 				},
 				...(options.transformers ?? []),

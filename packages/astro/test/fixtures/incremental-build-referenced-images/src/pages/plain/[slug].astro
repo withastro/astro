@@ -1,0 +1,9 @@
+---
+import plain from '../../assets/plain.jpg';
+
+export function getStaticPaths() {
+	return [{ params: { slug: 'x' }, cacheKey: 'v1' }];
+}
+---
+
+<img src={plain.src} alt="Plain penguin" />

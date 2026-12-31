@@ -10,6 +10,7 @@ export default defineConfig({
 		'e2e/css.test.ts',
 		'e2e/prefetch.test.ts',
 		'e2e/view-transitions.test.ts',
+		'e2e/view-transitions-build.test.ts',
 		'e2e/dev-toolbar-audits.test.ts',
 	],
 	timeout: 40_000,

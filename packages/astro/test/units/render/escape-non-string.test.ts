@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { jsx } from '@astrojs/runtime/jsx-runtime';
+import { unescapeHTML } from '@astrojs/runtime/_internal/server/escape.js';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { renderChild } from '@astrojs/runtime/_internal/server/render/any.js';
-import { createMockResult } from '../mocks.ts';
+import { createComponent, render as renderTemplate } from '../../../dist/runtime/server/index.js';
+import { createMockResult, createPage, createTestApp } from '../mocks.ts';
 
 async function renderChildToChunks(child: unknown): Promise<unknown[]> {
 	const chunks: unknown[] = [];
@@ -43,6 +45,11 @@ describe('renderChild escapes non-string objects', () => {
 		assert.equal(chunks.length, 1);
 		assert.equal(chunks[0], bytes);
 	});
+
+	it('renders an object with a custom toString passed to set:html as raw HTML', async () => {
+		const chunks = await renderChildToChunks(unescapeHTML({ toString: () => payload }));
+		assert.equal(chunks.join(''), payload);
+	});
 });
 
 describe('renderJSX escapes non-string children', () => {
@@ -74,9 +81,48 @@ describe('renderJSX escapes non-string children', () => {
 		assert.equal(output, `<div>${escaped}</div>`);
 	});
 
+	it('renders an object with a custom toString passed to set:html as raw HTML', async () => {
+		const vnode = jsx('div', { 'set:html': { toString: () => payload } });
+		const output = String(await renderJSX(result, vnode));
+		assert.equal(output, `<div>${payload}</div>`);
+	});
+
 	it('escapes a string passed to set:text', async () => {
 		const vnode = jsx('div', { 'set:text': payload });
 		const output = String(await renderJSX(result, vnode));
 		assert.equal(output, `<div>${escaped}</div>`);
+	});
+});
+
+describe('plain objects shaped like JSX nodes are not rendered as elements', () => {
+	const result = createMockResult({ pathname: '/test' });
+	const jsonNode = () =>
+		JSON.parse('{"astro:jsx":true,"type":"img","props":{"src":"x","onerror":"alert(1)"}}');
+
+	it('renders a parsed JSON object as text in JSX', async () => {
+		const output = String(await renderJSX(result, jsonNode()));
+		assert.equal(output, '[object Object]');
+	});
+
+	it('renders a parsed JSON object as text inside a JSX element', async () => {
+		const vnode = jsx('p', { children: ['Hello ', jsonNode()] });
+		const output = String(await renderJSX(result, vnode));
+		assert.equal(output, '<p>Hello [object Object]</p>');
+	});
+
+	it('renders a parsed JSON object as text in an .astro template', async () => {
+		const page = createComponent(
+			() => renderTemplate`<html><body><p>Hello ${jsonNode()}</p></body></html>`,
+		);
+		const app = createTestApp([createPage(page, { route: '/' })]);
+		const response = await app.render(new Request('http://example.com/'));
+		const html = await response.text();
+		assert.ok(html.includes('<p>Hello [object Object]</p>'), html);
+		assert.ok(!html.includes('<img'), html);
+	});
+
+	it('still renders real JSX nodes as elements', async () => {
+		const output = String(await renderJSX(result, jsx('img', { src: 'x', alt: 'ok' })));
+		assert.equal(output, '<img src="x" alt="ok"/>');
 	});
 });

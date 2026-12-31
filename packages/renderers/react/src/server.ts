@@ -1,6 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
+import { childrenPropToHtml } from './children-prop.js';
 import { incrementComponentIndex, incrementId } from './context.js';
 import StaticHtml from './static-html.js';
 import type { RendererContext, RendererOptions } from './types.js';
@@ -135,7 +136,13 @@ async function renderToStaticMarkup(
 		...props,
 		...slots,
 	};
-	const newChildren = children ?? props.children;
+	// Without hydration, a string `children` prop stays in `newProps` for React to render as text.
+	// Astro only removes the wrappers around the slot HTML it passes in, so a wrapper added here
+	// would be left in the output.
+	const childrenPropAsText =
+		children == null && typeof props.children === 'string' && !needsHydration(metadata);
+	const newChildren =
+		children ?? (childrenPropAsText ? undefined : childrenPropToHtml(props.children));
 	if (children && opts.experimentalReactChildren) {
 		attrs['data-react-children'] = true;
 		const convert = await import('./vnode-children.js').then((mod) => mod.default);

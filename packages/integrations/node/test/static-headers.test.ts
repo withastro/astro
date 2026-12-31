@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import http from 'node:http';
 import net from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import nodejs from '../dist/index.js';
@@ -19,6 +20,28 @@ function requestWithHost(host: string, port: number, hostHeader: string): Promis
 		socket.on('data', (chunk) => (body += chunk));
 		socket.on('end', () => resolve(body.split('\r\n')[0] ?? ''));
 		socket.on('error', reject);
+	});
+}
+
+/**
+ * Sends a request with the given method and resolves with the status code.
+ * `fetch` refuses methods the Fetch standard forbids (such as `TRACE`), so
+ * `node:http` is used instead.
+ */
+function requestWithMethod(
+	host: string,
+	port: number,
+	method: string,
+	path: string,
+): Promise<number> {
+	return new Promise((resolve, reject) => {
+		const req = http.request({ host, port, method, path, agent: false }, (res) => {
+			res.resume();
+			res.on('end', () => resolve(res.statusCode ?? 0));
+		});
+		req.setTimeout(5000, () => req.destroy(new Error(`${method} ${path} got no response`)));
+		req.on('error', reject);
+		req.end();
 	});
 }
 
@@ -102,6 +125,53 @@ describe('Static headers', () => {
 		assert.equal(blog, await cspFor('/blog'));
 	});
 
+	it('CSP headers of the 404 page are added to a request for an unknown path', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/does-not-exist/page`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `404 CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are added to an unbuilt path of a prerendered dynamic route', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/four`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `404 CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are not added to on-demand routes', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'message=hello',
+		});
+		assert.equal(res.status, 200);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(!csp.includes('https://not-found.example.com'), `/echo CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are not added to an on-demand route that renders an unbuilt prerendered path', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/fallback/two`);
+		assert.equal(res.status, 200);
+		assert.equal(await res.text(), 'rest=two');
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(!csp.includes('https://not-found.example.com'), `/fallback/two CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 404 page are added when an on-demand route responds with 404', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/missing`);
+		assert.equal(res.status, 404);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://not-found.example.com'), `/missing CSP: ${csp}`);
+	});
+
+	it('CSP headers of the 500 page are added when an on-demand route throws', async () => {
+		const res = await fetch(`http://${server.host}:${server.port}/boom`);
+		assert.equal(res.status, 500);
+		const csp = res.headers.get('Content-Security-Policy') ?? '';
+		assert.ok(csp.includes('https://server-error.example.com'), `/boom CSP: ${csp}`);
+	});
+
 	it('passes the request body through to on-demand routes', async () => {
 		const res = await fetch(`http://${server.host}:${server.port}/echo`, {
 			method: 'POST',
@@ -117,6 +187,19 @@ describe('Static headers', () => {
 		// builds a Request to look up per-route headers. The request must not
 		// take the process down; a follow-up request must still be served.
 		await requestWithHost(server.host ?? '127.0.0.1', server.port, 'example.com:65536');
+		const res = await fetch(`http://${server.host}:${server.port}/`);
+		assert.equal(res.status, 200);
+	});
+
+	it('survives a request with a method that Request does not support', async () => {
+		// `new Request()` throws for `TRACE`. The static handler builds a Request
+		// to look up per-route headers, and the throw must not take the process
+		// down; a follow-up request must still be served.
+		const host = server.host ?? '127.0.0.1';
+		for (const path of ['/', '/does-not-exist', '/echo']) {
+			const status = await requestWithMethod(host, server.port, 'TRACE', path);
+			assert.ok(status > 0, `TRACE ${path} should get a response`);
+		}
 		const res = await fetch(`http://${server.host}:${server.port}/`);
 		assert.equal(res.status, 200);
 	});
@@ -146,7 +229,6 @@ describe('Static headers listener cleanup', () => {
 	});
 
 	it('does not leak socket close listeners on keep-alive connections', async () => {
-		const http = await import('node:http');
 		const agent = new http.Agent({ keepAlive: true });
 
 		let warningEmitted = false;

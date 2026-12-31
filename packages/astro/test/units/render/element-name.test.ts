@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { AstroJSX } from '../../../dist/jsx-runtime/index.js';
 import { renderJSX } from '../../../dist/runtime/server/jsx.js';
 import { sanitizeElementName } from '../../../dist/runtime/server/render/util.js';
 import type { SSRResult } from '../../../dist/types/public/internal.js';
@@ -51,7 +52,7 @@ describe('renderJSX element names', () => {
 		const vnode = {
 			type: 'span/data-x=1',
 			props: { id: 'target', children: 'hello' },
-			['astro:jsx']: true,
+			[AstroJSX]: true,
 		};
 		const output = String(await renderJSX(result, vnode));
 		assert.equal(output, '<span id="target">hello</span>');

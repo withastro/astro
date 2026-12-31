@@ -228,15 +228,17 @@ export default function astro({
 					// through the metadata from `astroFileToCompileMetadata`. It should always exist as Astro
 					// modules are compiled first, then its virtual modules.
 					const filename = normalizePath(normalizeFilename(parsedId.filename, config.root));
+					this.addWatchFile(filename);
 					let compileMetadata = astroFileToCompileMetadata.get(filename);
 					if (!compileMetadata) {
-						// If `compileMetadata` doesn't exist in dev, that means the virtual module may have been invalidated.
-						// We try to re-compile the main Astro module (`filename`) first before retrieving the metadata again.
-						if (server) {
-							const code = await loadId(server.pluginContainer, filename);
-							// `compile` should re-set `filename` in `astroFileToCompileMetadata`
-							if (code != null) await compile(code, filename);
-						}
+						// In dev, the virtual module may have been invalidated independently of the parent.
+						// In build, a persistent bundler cache may skip `transform` on the parent `.astro`
+						// module before its virtual style/script modules are loaded. Recompile the parent
+						// module to populate `astroFileToCompileMetadata`.
+						const code = server
+							? await loadId(server.pluginContainer, filename)
+							: await fs.promises.readFile(filename, 'utf-8').catch(() => null);
+						if (code != null) await compile(code, filename);
 
 						compileMetadata = astroFileToCompileMetadata.get(filename);
 					}
@@ -286,7 +288,7 @@ export default function astro({
 							// SSR script only exists to make them appear in the module graph.
 							if (this.environment.config.consumer === 'server') {
 								return {
-									code: `/* client script, empty in SSR: ${id} */`,
+									code: '',
 									moduleType: 'ts',
 								};
 							}
@@ -358,12 +360,14 @@ export default function astro({
 					// If an Astro component is imported in code used on the client, we return an empty
 					// module so that Vite doesn’t bundle the server-side Astro code for the client.
 					if (this.environment.config.consumer === 'client') {
+						// Serialized so that quotes or backslashes in the module ID can't end the string early.
+						const message = JSON.stringify(
+							`Astro components cannot be used in the browser.\nTried to render "${filename}".`,
+						);
 						return {
 							code: `export default import.meta.env.DEV
 									? () => {
-											throw new Error(
-												'Astro components cannot be used in the browser.\\nTried to render "${filename}".'
-											);
+											throw new Error(${message});
 										}
 									: {};`,
 							moduleType: 'ts',

@@ -1,6 +1,7 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from '@astrojs/runtime/types';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
+import { childrenPropToHtml } from './children-prop.js';
 import StaticHtml from './static-html.js';
 
 const slotName = (str: string) => str.trim().replace(/[-_]([a-z])/g, (_, w) => w.toUpperCase());
@@ -53,7 +54,16 @@ async function renderToStaticMarkup(
 		...props,
 		...slots,
 	};
-	const newChildren = children ?? props.children;
+	// Without hydration, a string `children` prop stays in `newProps` for React to render as text.
+	// Astro only removes the wrappers around the slot HTML it passes in, so a wrapper added here
+	// would be left in the output.
+	const childrenPropAsText =
+		children == null &&
+		typeof props.children === 'string' &&
+		!metadata?.hydrate &&
+		!!metadata?.astroStaticSlot;
+	const newChildren =
+		children ?? (childrenPropAsText ? undefined : childrenPropToHtml(props.children));
 	if (newChildren != null) {
 		newProps.children = React.createElement(StaticHtml, {
 			// Adjust how this is hydrated only when the version of Astro supports `astroStaticSlot`

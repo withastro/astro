@@ -3750,6 +3750,31 @@ export interface AstroUserConfig<
 		 *   }));
 		 * }
 		 * ```
+		 *
+		 * In static pages and static endpoints, export a `getCacheKey()` function:
+		 *
+		 * ```ts
+		 * // src/pages/rss.xml.ts
+		 * export async function getCacheKey() {
+		 *   const posts = await getCollection('blog');
+		 *   return posts.map((post) => `${post.id}:${post.digest}`).sort().join(',');
+		 * }
+		 * ```
+		 *
+		 * A Vite plugin that serves data for many pages from one module can mark that module, so
+		 * that a change to it does not re-render every page. Include the data each page uses in its
+		 * `cacheKey` instead:
+		 *
+		 * ```ts
+		 * import type { IncrementalBuildModuleMeta } from 'astro';
+		 *
+		 * // In the plugin's `load()` or `transform()` hook
+		 * return {
+		 *   code,
+		 *   meta: { astroIncremental: { kind: 'content-data' } } satisfies IncrementalBuildModuleMeta,
+		 * };
+		 * ```
+		 *
 		 * See the [experimental incremental static builds](https://docs.astro.build/en/reference/experimental-flags/incremental-build/) for more information.
 		 */
 		incrementalBuild?: boolean;

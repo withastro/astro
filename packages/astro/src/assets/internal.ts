@@ -3,6 +3,7 @@ import { isRemoteAllowed } from '@astrojs/internal-helpers/remote';
 import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import {
 	isCollectingStaticImages,
+	recordReferencedImage,
 	recordStaticImage,
 } from '@astrojs/runtime/_internal/core/render-scope/record.js';
 import type { AstroRuntimeLogger } from '../types/public/context.js';
@@ -241,11 +242,16 @@ export async function getImage(
 	);
 
 	const staticImageConfig = getStaticImageConfig(imageConfig);
-	if (
+	const generatesStaticImage =
 		isLocalService(service) &&
-		staticImageConfig &&
-		!(isRemoteImage(validatedOptions.src) && initialImageURL === validatedOptions.src)
-	) {
+		!!staticImageConfig &&
+		!(isRemoteImage(validatedOptions.src) && initialImageURL === validatedOptions.src);
+	if (originalFilePath && !generatesStaticImage) {
+		// No static image is generated, so the URL (e.g. from an external/CDN image service) can
+		// point at the original file: keep it in the build output.
+		recordReferencedImage(originalFilePath);
+	}
+	if (generatesStaticImage && staticImageConfig) {
 		const propsToHash = service.propertiesToHash ?? DEFAULT_HASH_PROPS;
 		const addStaticImage = (transform: ImageTransform) => {
 			const { url, image } = resolveStaticImage(transform, propsToHash, originalFilePath, {

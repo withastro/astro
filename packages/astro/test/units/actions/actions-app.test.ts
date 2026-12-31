@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { defineAction, getActionContext } from '../../../dist/actions/runtime/server.js';
 import { ActionError } from '../../../dist/actions/runtime/client.js';
 import { createComponent, render } from '../../../dist/runtime/server/index.js';
-import { createTestApp, createPage, createRouteData } from '../mocks.ts';
+import { createTestApp, createPage, createEndpoint, createRouteData } from '../mocks.ts';
 import { spreadPart, staticPart } from '../routing/test-helpers.ts';
 import type { RouteData } from '../../../dist/types/public/internal.js';
 
@@ -654,6 +654,114 @@ describe('Actions RPC middleware handling', () => {
 		assert.equal(res.headers.get('Content-Type'), 'application/json+devalue');
 		const data = devalue.parse(await res.text());
 		assert.equal('safe' in data, true);
+	});
+});
+
+describe('Actions with a middleware rewrite', () => {
+	const ran: string[] = [];
+	const loginPage = createComponent(() => render`<h1>Login</h1>`);
+	const protectedPage = createComponent(() => render`<h1>Protected</h1>`);
+	const app = createTestApp(
+		[
+			createPage(loginPage, { route: '/login' }),
+			createPage(protectedPage, { route: '/protected' }),
+			createEndpoint(
+				{
+					GET: (ctx) =>
+						Response.json({ routePattern: ctx.routePattern, pathname: ctx.url.pathname }),
+				},
+				{ route: '/api/denied' },
+			),
+			{
+				routeData: actionRouteData,
+				module: (async () => ({
+					page: () => import('../../../dist/actions/runtime/entrypoints/route.js'),
+				})) as any,
+			},
+		],
+		{
+			actions: () => ({
+				server: {
+					secret: defineAction({
+						handler: async () => {
+							ran.push('secret');
+							return { secret: true };
+						},
+					}),
+					formSecret: defineAction({
+						accept: 'form',
+						handler: async () => {
+							ran.push('formSecret');
+							return { secret: true };
+						},
+					}),
+				},
+			}),
+			actionBodySizeLimit: 1024 * 1024,
+			middleware: async () => ({
+				onRequest: async (ctx: any, next: any) => {
+					if (ctx.cookies.get('auth')?.value !== 'valid') {
+						if (ctx.routePattern === '/_actions/[...path]') return next('/login');
+						if (ctx.routePattern === '/protected') {
+							return next(ctx.request.method === 'POST' ? '/login' : '/api/denied');
+						}
+					}
+					return next();
+				},
+			}),
+		},
+	);
+
+	function send(path: string, init: RequestInit = {}) {
+		ran.length = 0;
+		return app.render(new Request(`http://example.com${path}`, init));
+	}
+
+	it('renders the rewrite target instead of running an RPC action', async () => {
+		const res = await send('/_actions/secret', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{}',
+		});
+		assert.equal(res.status, 200);
+		assert.match(await res.text(), /<h1>Login<\/h1>/);
+		assert.deepEqual(ran, []);
+	});
+
+	it('runs the RPC action when the middleware does not rewrite', async () => {
+		const res = await send('/_actions/secret', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Cookie: 'auth=valid' },
+			body: '{}',
+		});
+		assert.equal(res.headers.get('Content-Type'), 'application/json+devalue');
+		assert.deepEqual(ran, ['secret']);
+	});
+
+	it('does not run a form action for a rewritten request', async () => {
+		const formData = new FormData();
+		formData.append('msg', 'hello');
+		const res = await send('/protected?_action=formSecret', { method: 'POST', body: formData });
+		assert.equal(res.status, 200);
+		assert.match(await res.text(), /<h1>Login<\/h1>/);
+		assert.deepEqual(ran, []);
+	});
+
+	it('runs the form action when the middleware does not rewrite', async () => {
+		const formData = new FormData();
+		formData.append('msg', 'hello');
+		const res = await send('/protected?_action=formSecret', {
+			method: 'POST',
+			headers: { Cookie: 'auth=valid' },
+			body: formData,
+		});
+		assert.match(await res.text(), /<h1>Protected<\/h1>/);
+		assert.deepEqual(ran, ['formSecret']);
+	});
+
+	it('gives an endpoint reached by a rewrite its own route context', async () => {
+		const res = await send('/protected');
+		assert.deepEqual(await res.json(), { routePattern: '/api/denied', pathname: '/api/denied' });
 	});
 });
 

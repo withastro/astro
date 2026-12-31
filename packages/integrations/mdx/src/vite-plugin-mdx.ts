@@ -3,15 +3,43 @@ import {
 	COLLECTION_FILES_PLUGIN_NAME,
 	type CollectionFilesApi,
 } from '@astrojs/internal-helpers/collections';
+import type { AstroMetadata } from '@astrojs/internal-helpers/markdown';
 import type { MarkdownProcessor, MdxRenderer } from 'astro/markdown';
 import type { Plugin } from 'vite';
 import type { ResolvedMdxOptions } from './index.js';
-import { safeParseFrontmatter } from './utils.js';
+import { relativizeToRoot, safeParseFrontmatter } from './utils.js';
 
 export interface VitePluginMdxOptions {
 	mdxOptions: ResolvedMdxOptions;
 	srcDir: URL;
+	root?: URL;
 	processor: MarkdownProcessor;
+}
+
+/**
+ * Rewrites the island component paths emitted into the compiled MDX code so they match the
+ * relativized manifest keys. Only the paths discovered by the MDX processor are touched, which
+ * leaves user-authored strings and the public `file` export untouched. The metadata keeps
+ * absolute paths because it keys build-time module graph lookups.
+ */
+function relativizeComponentPaths(
+	code: string,
+	astro: AstroMetadata | undefined,
+	root: URL,
+): string {
+	if (!astro) return code;
+	const components = [
+		...astro.hydratedComponents,
+		...astro.clientOnlyComponents,
+		...astro.serverComponents,
+	];
+	for (const component of components) {
+		const resolvedPath = relativizeToRoot(component.resolvedPath, root);
+		if (resolvedPath !== component.resolvedPath) {
+			code = code.replaceAll(JSON.stringify(component.resolvedPath), JSON.stringify(resolvedPath));
+		}
+	}
+	return code;
 }
 
 // NOTE: Do not destructure `opts` as we're assigning a reference that will be mutated later
@@ -60,6 +88,10 @@ export function vitePluginMdx(opts: VitePluginMdxOptions): Plugin {
 			async handler(code, id) {
 				const { frontmatter, content } = safeParseFrontmatter(code, id);
 
+				if (collectionFiles?.filePath) {
+					this.addWatchFile(collectionFiles.filePath);
+				}
+
 				try {
 					if (!mdxRenderer) {
 						mdxRenderer = await resolveMdxRenderer(opts, sourcemapEnabled);
@@ -69,8 +101,12 @@ export function vitePluginMdx(opts: VitePluginMdxOptions): Plugin {
 						// collection of the file
 						collection: collectionFiles?.getCollection(id),
 					});
+					const compiledCode =
+						this.environment?.config.command === 'build' && opts.root
+							? relativizeComponentPaths(result.code, result.astroMetadata, opts.root)
+							: result.code;
 					return {
-						code: result.code,
+						code: compiledCode,
 						map: result.map ?? null,
 						meta: {
 							astro: result.astroMetadata,

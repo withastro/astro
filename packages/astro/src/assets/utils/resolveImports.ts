@@ -1,6 +1,15 @@
-import { isRemotePath, removeBase } from '@astrojs/internal-helpers/path';
-import { CONTENT_IMAGE_FLAG, IMAGE_IMPORT_PREFIX } from '../../content/consts.js';
+import { isRemotePath } from '@astrojs/internal-helpers/path';
+import { CONTENT_IMAGE_FLAG } from '../../content/consts.js';
 import { VALID_INPUT_FORMATS } from '../consts.js';
+
+export function isLocalImagePath(src: string): boolean {
+	// A leading # can be a package import alias, not a fragment.
+	if (src.includes('?') || src.includes('#', 1) || src.includes('\0') || isRemotePath(src)) {
+		return false;
+	}
+	const path = src.toLowerCase();
+	return VALID_INPUT_FORMATS.some((ext) => path.endsWith(`.${ext}`));
+}
 
 /**
  * Resolves an image src from a content file (such as markdown) to a module ID or import that can be resolved by Vite.
@@ -10,19 +19,7 @@ import { VALID_INPUT_FORMATS } from '../consts.js';
  * @returns A module id of the image that can be resolved by Vite, or undefined if it is not a local image
  */
 export function imageSrcToImportId(imageSrc: string, filePath?: string): string | undefined {
-	// If the import is coming from the data store it will have a special prefix to identify it
-	// as an image import. We remove this prefix so that we can resolve the image correctly.
-	imageSrc = removeBase(imageSrc, IMAGE_IMPORT_PREFIX);
-
-	// We only care about local imports
-	if (isRemotePath(imageSrc)) {
-		return;
-	}
-	// We only care about images
-	const ext = imageSrc.split('.').at(-1)?.toLowerCase() as
-		| (typeof VALID_INPUT_FORMATS)[number]
-		| undefined;
-	if (!ext || !VALID_INPUT_FORMATS.includes(ext)) {
+	if (!isLocalImagePath(imageSrc)) {
 		return;
 	}
 

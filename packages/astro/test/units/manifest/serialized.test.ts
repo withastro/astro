@@ -271,3 +271,25 @@ describe('extractJsonObject', () => {
 		assert.deepEqual(JSON.parse(json!), { k: 'v' });
 	});
 });
+
+describe('serializedManifestPlugin - virtual:astro:routes import', () => {
+	async function loadCode(command: 'dev' | 'build') {
+		const settings = await createBasicSettings({});
+		const plugin = serializedManifestPlugin({ settings, command, sync: false });
+		// @ts-expect-error: Property `handler` does not exist on `load`
+		const result = await plugin.load.handler.call({}, SERIALIZED_MANIFEST_RESOLVED_ID);
+		return result.code as string;
+	}
+
+	it('imports the live route list in dev', async () => {
+		const code = await loadCode('dev');
+		assert.match(code, /import \{ routes \} from 'virtual:astro:routes';/);
+		assert.match(code, /const manifestRoutes = routes;/);
+	});
+
+	it('does not import virtual:astro:routes in build', async () => {
+		const code = await loadCode('build');
+		assert.doesNotMatch(code, /from 'virtual:astro:routes'/);
+		assert.match(code, /const manifestRoutes = _manifest\.routes;/);
+	});
+});

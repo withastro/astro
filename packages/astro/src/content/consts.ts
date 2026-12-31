@@ -32,7 +32,6 @@ export const ASSET_IMPORTS_VIRTUAL_ID = 'astro:asset-imports';
 export const ASSET_IMPORTS_RESOLVED_STUB_ID = '\0' + ASSET_IMPORTS_VIRTUAL_ID;
 export const LINKS_PLACEHOLDER = '@@ASTRO-LINKS@@';
 export const STYLES_PLACEHOLDER = '@@ASTRO-STYLES@@';
-export const IMAGE_IMPORT_PREFIX = '__ASTRO_IMAGE_';
 
 export const CONTENT_FLAGS = [
 	CONTENT_FLAG,
@@ -49,10 +48,12 @@ export const DATA_STORE_FILE = 'data-store.json';
 export const DATA_STORE_DIR = 'data-store/';
 export const DATA_STORE_MANIFEST_FILE = 'manifest.json';
 export const ASSET_IMPORTS_FILE = 'content-assets.mjs';
+export const DEV_ASSET_IMPORTS_FILE = 'dev-content-assets.mjs';
 export const MODULES_IMPORTS_FILE = 'content-modules.mjs';
 export const COLLECTIONS_METADATA_FILE = 'collections-metadata.json';
 export const COLLECTION_FILES_FILE = 'collection-files.json';
 export const STORED_COLLECTIONS_FILE = 'collection-storage.json';
+export const DEV_MODULES_IMPORTS_FILE = 'dev-content-modules.mjs';
 export const COLLECTIONS_MANIFEST_FILE = 'collections/collections.json';
 export const COLLECTIONS_DIR = 'collections/';
 

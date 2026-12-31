@@ -154,13 +154,13 @@ export async function generateHydrateScript(
 	}
 
 	// Add component url
-	island.props['component-url'] = await result.resolve(decodeURI(componentUrl));
+	island.props['component-url'] = escapeHTML(await result.resolve(decodeURI(componentUrl)));
 
 	// Add renderer url
 	if (renderer.clientEntrypoint) {
-		island.props['component-export'] = componentExport.value;
-		island.props['renderer-url'] = await result.resolve(
-			decodeURI(renderer.clientEntrypoint.toString()),
+		island.props['component-export'] = escapeHTML(String(componentExport.value));
+		island.props['renderer-url'] = escapeHTML(
+			await result.resolve(decodeURI(renderer.clientEntrypoint.toString())),
 		);
 		island.props['props'] = escapeHTML(serializeProps(props, metadata));
 	}
@@ -169,7 +169,7 @@ export async function generateHydrateScript(
 	island.props['client'] = hydrate;
 	let beforeHydrationUrl = await result.resolve('astro:scripts/before-hydration.js');
 	if (beforeHydrationUrl.length) {
-		island.props['before-hydration-url'] = beforeHydrationUrl;
+		island.props['before-hydration-url'] = escapeHTML(beforeHydrationUrl);
 	}
 	island.props['opts'] = escapeHTML(
 		JSON.stringify({

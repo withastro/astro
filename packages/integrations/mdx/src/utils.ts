@@ -1,6 +1,29 @@
+import { posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
+import { slash } from '@astrojs/internal-helpers/path';
 import { isYAMLParseError } from '@astrojs/internal-helpers/yaml-error';
 import type { AstroConfig, SSRError } from 'astro';
+
+const isWindows = typeof process !== 'undefined' && process.platform === 'win32';
+
+/** Matches Vite's `normalizePath` so manifest keys line up without a runtime `vite` import. */
+function normalizePath(id: string) {
+	return posix.normalize(isWindows ? slash(id) : id);
+}
+
+/**
+ * Rewrites a project-internal absolute path to be relative to the project root, matching the
+ * module keys stored in the manifest. Paths outside the root and module ids with a query string
+ * are handled the same way the manifest serializer handles them.
+ */
+export function relativizeToRoot(id: string, root: URL): string {
+	const normalizedRoot = normalizePath(fileURLToPath(root));
+	const normalizedId = normalizePath(id);
+	return normalizedId.startsWith(normalizedRoot)
+		? normalizedId.slice(normalizedRoot.length - 1)
+		: id;
+}
 
 export function appendForwardSlash(path: string) {
 	return path.endsWith('/') ? path : path + '/';

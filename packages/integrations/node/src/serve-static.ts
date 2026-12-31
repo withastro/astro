@@ -77,17 +77,27 @@ export function createStaticHandler(
 			let pathname = urlPath;
 
 			if (headersMap && headersMap.length > 0) {
-				// Skip the body so this throwaway Request doesn't start consuming `req`
-				// before the SSR handler reads it (#18561).
-				const request = createRequestFromNodeRequest(req, {
-					skipBody: true,
-					port: options.port,
-				});
-				const routeData = app.match(request, true);
-				// The Request is only used for route matching above. Clean up the
-				// socket `close` listener that wireAbortController added, otherwise
-				// keep-alive connections accumulate listeners on every request.
-				getAbortControllerCleanup(req)?.();
+				let routeData: ReturnType<BaseApp['match']>;
+				try {
+					// Skip the body so this throwaway Request doesn't start consuming `req`
+					// before the SSR handler reads it (#18561).
+					const request = createRequestFromNodeRequest(req, {
+						skipBody: true,
+						port: options.port,
+					});
+					routeData = app.match(request, true);
+				} catch {
+					// `new Request()` rejects methods the Fetch standard forbids (e.g. `TRACE`).
+					// This handler runs synchronously inside the http listener, so a throw here
+					// would crash the process. Treat the request as matching no route and let it
+					// continue; the SSR handler has its own error handling for it.
+					routeData = undefined;
+				} finally {
+					// The Request is only used for route matching above. Clean up the
+					// socket `close` listener that wireAbortController added, otherwise
+					// keep-alive connections accumulate listeners on every request.
+					getAbortControllerCleanup(req)?.();
+				}
 				// Headers are keyed by base-less route paths. Dynamic routes built with
 				// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
 				// others without (e.g. "/one"), so strip config.base and the trailing slash
@@ -159,8 +169,11 @@ export function createStaticHandler(
 			// collapse there and not in `normalizedPathname`. Path-based rules are
 			// checked against the decoded path, which names the file that is served.
 			const resolvedPathname = resolveSendPathname(normalizedPathname);
+			const isAssetPath = resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`) ?? false;
 			const stream = send(req, normalizedPathname, {
 				root: client,
+				maxAge: isAssetPath ? '1y' : 0,
+				immutable: isAssetPath,
 				dotfiles: resolvedPathname?.startsWith('/.well-known/') ? 'allow' : 'deny',
 				// When build.format is 'file' or 'preserve', pages are output as
 				// `page.html` instead of `page/index.html`. Tell `send` to try
@@ -183,6 +196,8 @@ export function createStaticHandler(
 					if (status >= 500) {
 						console.error(err.toString());
 					}
+					// `send` only clears its headers when nothing listens for errors.
+					res.removeHeader('Cache-Control');
 					res.writeHead(status);
 					res.end(status >= 500 ? 'Internal server error' : '');
 					return;
@@ -192,16 +207,6 @@ export function createStaticHandler(
 			});
 			stream.on('file', () => {
 				forwardError = true;
-			});
-			// The `stream` event fires only when `send` is actually going to stream
-			// the file content (i.e. after all precondition checks like If-Match and
-			// If-Unmodified-Since have passed). Setting cache headers here instead of
-			// in the `headers` event ensures error responses (e.g. 412) are never
-			// sent with immutable cache headers, which would poison CDN caches.
-			stream.on('stream', () => {
-				if (resolvedPathname?.startsWith(`/${app.manifest.assetsDir}/`)) {
-					res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-				}
 			});
 			stream.pipe(res);
 		} else {

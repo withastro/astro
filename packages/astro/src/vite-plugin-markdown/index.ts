@@ -85,6 +85,11 @@ export default function markdown({ settings, logger }: AstroPluginOptions): Plug
 					return;
 				}
 				const { fileId, fileUrl } = getFileInfo(id, settings.config);
+				this.addWatchFile?.(fileId);
+				const isContentEntry = hasContentFlag(id, MARKDOWN_CONTENT_ENTRY_FLAG);
+				if (isContentEntry && collectionFiles?.filePath) {
+					this.addWatchFile?.(collectionFiles.filePath);
+				}
 				const rawFile = await fs.promises.readFile(fileId, 'utf-8');
 				const raw = safeParseFrontmatter(rawFile, id);
 
@@ -106,9 +111,7 @@ export default function markdown({ settings, logger }: AstroPluginOptions): Plug
 					fileURL,
 					frontmatter: raw.frontmatter,
 					// Only content collection entries belong to a collection, not pages or direct imports
-					collection: hasContentFlag(id, MARKDOWN_CONTENT_ENTRY_FLAG)
-						? collectionFiles?.getCollection(fileId)
-						: undefined,
+					collection: isContentEntry ? collectionFiles?.getCollection(fileId) : undefined,
 				});
 
 				// Improve error message for invalid astro frontmatter

@@ -4,6 +4,7 @@ import { writeFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import type { Rolldown } from 'vite';
 import { emitImageMetadata } from '../../../dist/assets/utils/node.js';
 
 const APNG_FIXTURE = fileURLToPath(
@@ -23,6 +24,9 @@ const TINY_JPEG = Buffer.from([
 	0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f,
 	0x00, 0x7b, 0x40, 0x1f, 0xff, 0xd9,
 ]);
+
+// `originalFileName` is emitted with forward slashes on every platform
+const normalize = (p: string) => p.replaceAll('\\', '/');
 
 describe('emitImageMetadata', () => {
 	it('returns undefined for undefined id', async () => {
@@ -46,6 +50,57 @@ describe('emitImageMetadata', () => {
 			assert.equal(result.width, 1);
 			assert.equal(result.height, 1);
 			assert.equal(result.format, 'jpg');
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('passes originalFileName when emitting raster images', async () => {
+		const dir = join(tmpdir(), `astro-test-emit-${Date.now()}`);
+		const file = join(dir, 'test.jpg');
+		await mkdir(dir, { recursive: true });
+		try {
+			await writeFile(file, TINY_JPEG);
+			const emitted: Rolldown.EmittedAsset[] = [];
+			const result = await emitImageMetadata(file, (opts) => {
+				if (opts.type === 'asset') emitted.push(opts);
+				return 'handle-1';
+			});
+			assert.ok(result);
+			assert.equal(result.src, '__ASTRO_ASSET_IMAGE__handle-1__');
+			assert.equal(emitted.length, 1);
+			assert.equal(emitted[0].type, 'asset');
+			assert.equal(emitted[0].name, 'test.jpg');
+			assert.equal(emitted[0].originalFileName, normalize(file));
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('passes originalFileName for both initial and deduplicated SVG emits', async () => {
+		const dir = join(tmpdir(), `astro-test-svg-emit-${Date.now()}`);
+		const svg1 = join(dir, 'first.svg');
+		const svg2 = join(dir, 'second.svg');
+		const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" data-id="${Date.now()}"></svg>`;
+		await mkdir(dir, { recursive: true });
+		try {
+			await writeFile(svg1, svgContent);
+			await writeFile(svg2, svgContent);
+			const emitted: Rolldown.EmittedAsset[] = [];
+			let counter = 0;
+			const fileEmitter = (opts: Rolldown.EmittedFile) => {
+				if (opts.type === 'asset') emitted.push(opts);
+				return `svg-${++counter}`;
+			};
+
+			const first = await emitImageMetadata(svg1, fileEmitter);
+			const second = await emitImageMetadata(svg2, fileEmitter);
+			assert.ok(first && second);
+			assert.equal(emitted.length, 2);
+			assert.equal(emitted[0].name, 'first.svg');
+			assert.equal(emitted[0].originalFileName, normalize(svg1));
+			assert.equal(emitted[1].name, 'first.svg');
+			assert.equal(emitted[1].originalFileName, normalize(svg2));
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

@@ -14,6 +14,7 @@ import type { RouteData, SSRResult } from '../../types/public/internal.js';
 import { AstroCookies } from '../cookies/index.js';
 import { Slots } from '../render/index.js';
 import {
+	abortRequestSymbol,
 	ASTRO_GENERATOR,
 	fetchStateSymbol,
 	originPathnameSymbol,
@@ -295,6 +296,13 @@ export class FetchState implements AstroFetchState {
 	url: URL;
 	/** Client address for this request. */
 	clientAddress: string | undefined;
+	/**
+	 * Aborts the incoming request's `signal`, when the adapter that created the request provides a
+	 * way to (see {@link abortRequestSymbol}). Read once from the original request, because the
+	 * request objects rebuilt for rewrites and forwarded URLs share its signal but not its symbols.
+	 * For a HEAD request without one, `this.request` is rebuilt with a signal this function aborts.
+	 */
+	readonly abortRequest: (() => void) | undefined;
 	/** Whether this is a partial render (container API). */
 	partial: boolean | undefined;
 	/** Internal metadata about the current response route type. */
@@ -325,6 +333,11 @@ export class FetchState implements AstroFetchState {
 	#componentInstancePromise: Promise<ComponentInstance> | undefined;
 	/** SSR result for the current page render. */
 	result: SSRResult | undefined;
+	/**
+	 * CSP operations called before the SSR result exists (e.g. from middleware before
+	 * `next()`). They are replayed on every result created by `createResult`.
+	 */
+	#pendingCspOperations: Array<(result: SSRResult) => void> = [];
 	/** Initial props (from container/error handler). */
 	initialProps: Props = {};
 	/** Memoized Astro page partial. */
@@ -404,6 +417,42 @@ export class FetchState implements AstroFetchState {
 		}
 		this.timeStart = performance.now();
 		this.clientAddress = options?.clientAddress;
+		const abortRequest = Reflect.get(request, abortRequestSymbol);
+		if (typeof abortRequest === 'function') {
+			this.abortRequest = abortRequest;
+		} else if (request.method === 'HEAD') {
+			// `renderEndpoint()` cancels the body it discards for HEAD requests. Handlers that clean up
+			// only on `request.signal` need that signal to abort first, or their next `enqueue()` throws.
+			// The dev server and adapters that pass the platform's request don't provide a way to abort
+			// it, so give the request a signal that Astro can abort.
+			// Built from the URL rather than the request itself, which would carry over a body that some
+			// hosts attach to HEAD requests (see `copyRequest()`).
+			const controller = new AbortController();
+			this.request = new Request(request.url, {
+				method: 'HEAD',
+				headers: request.headers,
+				referrer: request.referrer,
+				referrerPolicy: request.referrerPolicy,
+				mode: request.mode,
+				credentials: request.credentials,
+				cache: request.cache,
+				redirect: request.redirect,
+				integrity: request.integrity,
+				keepalive: request.keepalive,
+				signal: AbortSignal.any([request.signal, controller.signal]),
+			});
+			// The `Request` constructor drops non-standard properties such as Cloudflare's
+			// `request.cf`, which users read from `Astro.request.cf`.
+			if ('cf' in request) {
+				Object.defineProperty(this.request, 'cf', {
+					value: Reflect.get(request, 'cf'),
+					enumerable: true,
+				});
+			}
+			this.abortRequest = () => controller.abort();
+		} else {
+			this.abortRequest = undefined;
+		}
 		this.locals = (options?.locals ?? {}) as App.Locals;
 		this.url = url;
 		this.cookies = new AstroCookies(request, this.logger);
@@ -577,6 +626,9 @@ export class FetchState implements AstroFetchState {
 			internalFetchHeaders: manifest.internalFetchHeaders,
 		};
 
+		for (const operation of this.#pendingCspOperations) {
+			operation(result);
+		}
 		this.result = result;
 		return result;
 	}
@@ -736,12 +788,11 @@ export class FetchState implements AstroFetchState {
 		}
 		// Dedupe fallback warnings to once per family+kind for the lifetime of this request.
 		const warnedFallback = new Set<string>();
-		const warnFallback = (family: 'script' | 'style', kind: CspKind) => {
-			if (kind === 'default' || !state.result) {
+		const warnFallback = (result: SSRResult, family: 'script' | 'style', kind: CspKind) => {
+			if (kind === 'default') {
 				return;
 			}
-			const directive =
-				family === 'script' ? state.result.scriptDirective : state.result.styleDirective;
+			const directive = family === 'script' ? result.scriptDirective : result.styleDirective;
 			// Astro's element hashes are folded into the `-elem` directive automatically, so the
 			// footgun is specifically user-provided `default`-kind resources on the general directive,
 			// which do NOT carry over to the more specific directive.
@@ -766,27 +817,38 @@ export class FetchState implements AstroFetchState {
 				)}). Because \`${specific}\` overrides \`${general}\` for its scope (browsers do not fall back), those resources will not apply there. Add them to \`${specific}\` as well if needed.`,
 			);
 		};
+		// Middleware runs before the page creates its SSR result, so calls made then are
+		// queued and applied once the result exists.
+		const apply = (operation: (result: SSRResult) => void) => {
+			if (state.result) {
+				operation(state.result);
+			} else {
+				state.#pendingCspOperations.push(operation);
+			}
+		};
 		return {
 			insertDirective(payload) {
-				if (state.result) {
-					state.result.directives = pushDirective(state.result.directives, payload);
-				}
+				apply((result) => {
+					result.directives = pushDirective(result.directives, payload);
+				});
 			},
 			insertScriptResource(payload) {
-				if (!state.result) return;
-				warnFallback('script', normalizeCspResourceEntry(payload).kind);
-				state.result.scriptDirective.resources.push(payload);
+				apply((result) => {
+					warnFallback(result, 'script', normalizeCspResourceEntry(payload).kind);
+					result.scriptDirective.resources.push(payload);
+				});
 			},
 			insertStyleResource(payload) {
-				if (!state.result) return;
-				warnFallback('style', normalizeCspResourceEntry(payload).kind);
-				state.result.styleDirective.resources.push(payload);
+				apply((result) => {
+					warnFallback(result, 'style', normalizeCspResourceEntry(payload).kind);
+					result.styleDirective.resources.push(payload);
+				});
 			},
 			insertStyleHash(payload) {
-				state.result?.styleDirective.hashes.push(payload);
+				apply((result) => result.styleDirective.hashes.push(payload));
 			},
 			insertScriptHash(payload) {
-				state.result?.scriptDirective.hashes.push(payload);
+				apply((result) => result.scriptDirective.hashes.push(payload));
 			},
 		};
 	}
@@ -1314,6 +1376,16 @@ export class FetchState implements AstroFetchState {
 		this.props = null;
 		this.actionApiContext = null;
 		this.apiContext = null;
+	}
+
+	/**
+	 * Drops the current SSR result and any queued CSP operations. Used when
+	 * a user-triggered rewrite re-runs middleware, so the second pass queues
+	 * its `context.csp` calls against the render of the new route.
+	 */
+	resetRenderResult(): void {
+		this.result = undefined;
+		this.#pendingCspOperations = [];
 	}
 
 	resetResponseMetadata(): void {

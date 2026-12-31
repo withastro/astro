@@ -7,6 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as devalue from 'devalue';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
+import { ImageImport } from '../../../dist/content/utils.js';
 import { imageSrcToImportId } from '../../../dist/assets/utils/resolveImports.js';
 
 describe('MutableDataStore', () => {
@@ -378,7 +379,7 @@ describe('MutableDataStore', () => {
 		);
 	});
 
-	it('strips image prefixes and records their paths as out-of-band imageImports', () => {
+	it('stores plain image sources and records their paths as out-of-band imageImports', () => {
 		const store = new MutableDataStore();
 		const scoped = store.scopedStore('blog');
 		const entryFilePath = 'src/content/blog/post.md';
@@ -387,20 +388,19 @@ describe('MutableDataStore', () => {
 			id: 'post',
 			filePath: entryFilePath,
 			data: {
-				cover: '__ASTRO_IMAGE_./hero.png',
-				gallery: ['__ASTRO_IMAGE_./a.png'],
-				nested: { icon: '__ASTRO_IMAGE_./icon.png' },
-				title: 'Hello',
+				cover: new ImageImport('./hero.png'),
+				gallery: [new ImageImport('./a.png')],
+				nested: { icon: new ImageImport('./icon.png') },
+				title: '__ASTRO_IMAGE_./hero.png',
 			},
 		});
 
 		const entry = store.get('blog', 'post') as any;
 
-		// The stored data holds plain, serializable src strings — no prefixes.
 		assert.equal(entry.data.cover, './hero.png');
 		assert.equal(entry.data.gallery[0], './a.png');
 		assert.equal(entry.data.nested.icon, './icon.png');
-		assert.equal(entry.data.title, 'Hello');
+		assert.equal(entry.data.title, '__ASTRO_IMAGE_./hero.png');
 
 		// The image field locations are recorded out-of-band.
 		assert.deepEqual(entry.imageImports, [['cover'], ['gallery', 0], ['nested', 'icon']]);
@@ -411,9 +411,12 @@ describe('MutableDataStore', () => {
 		const store = new MutableDataStore();
 		const scoped = store.scopedStore('blog');
 
-		scoped.set({ id: 'plain', data: { title: 'Hello' } });
+		const title = '__ASTRO_IMAGE_./example.png';
+		scoped.set({ id: 'plain', data: { titles: [title] } });
 
 		const entry = store.get('blog', 'plain') as any;
+		assert.deepEqual(entry.data.titles, [title]);
+		assert.equal(entry.assetImports, undefined);
 		assert.equal(entry.imageImports, undefined);
 	});
 });

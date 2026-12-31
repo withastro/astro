@@ -223,6 +223,87 @@ describe('Asset Query Parameters in Inter-Chunk JS Imports', () => {
 			'Expected at least one dynamic relative inter-chunk import in client JS files',
 		);
 	});
+
+	it('appends assetQueryParams to Vite modulepreload entries (__vite__mapDeps)', async () => {
+		const jsFiles = await fixture.glob('client/**/*.js');
+		let foundMapDeps = false;
+		for (const file of jsFiles) {
+			const code = await fixture.readFile(`/${file}`);
+			const match = /__vite__mapDeps=\([^)]*m\.f=\[([^\]]+)\]/.exec(code);
+			if (!match) continue;
+			foundMapDeps = true;
+			const deps: string[] = JSON.parse(`[${match[1]}]`);
+			assert.ok(deps.length > 0, `Expected non-empty __vite__mapDeps list in ${file}`);
+			for (const dep of deps) {
+				if (dep.endsWith('.css')) continue;
+				assert.match(
+					dep,
+					/\?dpl=test-deploy-id$/,
+					`Preload dependency in __vite__mapDeps should include assetQueryParams: ${dep}`,
+				);
+			}
+		}
+		assert.ok(foundMapDeps, 'Expected at least one client JS chunk containing __vite__mapDeps');
+	});
+});
+
+describe('Asset Query Parameters and client chunk file names', () => {
+	const builds: Record<string, Fixture> = {};
+
+	before(async () => {
+		for (const dpl of ['deploy-a', 'deploy-b']) {
+			builds[dpl] = await loadFixture({
+				root: './fixtures/asset-query-params-chunks/',
+				output: 'server',
+				adapter: testAdapter({
+					extendAdapter: {
+						client: {
+							assetQueryParams: new URLSearchParams({ dpl }),
+						},
+					},
+				}),
+				outDir: `./dist/asset-query-params-chunk-file-names-${dpl}/`,
+				cacheDir: `./node_modules/.astro-test/asset-query-params-chunk-file-names-${dpl}/`,
+			});
+			await builds[dpl].build();
+		}
+	});
+
+	async function readChunks(fixture: Fixture) {
+		const chunks = new Map<string, string>();
+		for (const file of await fixture.glob('client/_astro/*.js')) {
+			chunks.set(file.split('/').pop()!, await fixture.readFile(`/${file}`));
+		}
+		return chunks;
+	}
+
+	it('gives chunks whose imports carry assetQueryParams a different file name per deployment', async () => {
+		const chunksA = await readChunks(builds['deploy-a']);
+		const chunksB = await readChunks(builds['deploy-b']);
+
+		let rewrittenChunks = 0;
+		let unchangedChunks = 0;
+		for (const [name, codeA] of chunksA) {
+			if (codeA.includes('?dpl=deploy-a')) {
+				rewrittenChunks++;
+			} else {
+				unchangedChunks++;
+				assert.ok(
+					chunksB.has(name),
+					`Chunk without rewritten imports should keep its name: ${name}`,
+				);
+			}
+			if (chunksB.has(name)) {
+				assert.equal(
+					chunksB.get(name),
+					codeA,
+					`Same chunk file name with different contents: ${name}`,
+				);
+			}
+		}
+		assert.ok(rewrittenChunks > 0, 'Expected at least one chunk with rewritten imports');
+		assert.ok(unchangedChunks > 0, 'Expected at least one chunk without relative imports');
+	});
 });
 
 describe('Asset Query Parameters with Islands and assetsPrefix map', () => {

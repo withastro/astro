@@ -151,12 +151,14 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 	const referencedImages = new Set<string>();
 	const sharedImageFiles = new Map<string, Set<string>>();
 	const emittedImagesByEnvironment = new WeakMap<vite.Environment, Map<string, string>>();
+	const prerenderImageFiles = new Map<string, Set<string>>();
 	const api: AssetsPluginApi = {
 		markReferenced(fsPath) {
 			referencedImages.add(fsPath);
 		},
 		referencedImages,
 		sharedImageFiles,
+		prerenderImageFiles,
 	};
 
 	const imageComponentPrefix = settings.config.image.responsiveStyles ? 'Responsive' : '';
@@ -357,6 +359,10 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 						});
 					}
 
+					if (isContentImage) {
+						this.addWatchFile(imageMetadata.fsPath);
+					}
+
 					if (handle) {
 						let emittedImages = emittedImagesByEnvironment.get(this.environment);
 						if (!emittedImages) {
@@ -386,6 +392,12 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 									contents,
 									settings.config.experimental.svgOptimizer,
 								),
+								meta: {
+									astroAsset: {
+										fsPath: imageMetadata.fsPath,
+										handle,
+									},
+								},
 							};
 						}
 						// In SSR builds, any image loaded by the SSR environment could be reachable at
@@ -416,28 +428,89 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 							const metadataWithSvg = { ...imageMetadata, __svgData: svgData };
 							return {
 								code: getImageAssetModule(metadataWithSvg, fsPath, !isSSROnlyEnvironment),
+								meta: {
+									astroAsset: {
+										fsPath: imageMetadata.fsPath,
+										handle,
+										referenced: isSSROnlyEnvironment,
+									},
+								},
 							};
 						}
 						return {
 							code: getImageAssetModule(imageMetadata, fsPath, !isSSROnlyEnvironment),
+							meta: {
+								astroAsset: {
+									fsPath: imageMetadata.fsPath,
+									handle,
+									referenced: isSSROnlyEnvironment,
+									// Reads of `src` are recorded, so the file can be removed when none happen.
+									tracked: true,
+								},
+							},
 						};
 					} else {
 						referencedImages.add(imageMetadata.fsPath);
 						return {
 							code: `export default ${JSON.stringify(imageMetadata)}`,
+							meta: {
+								astroAsset: {
+									fsPath: imageMetadata.fsPath,
+									handle,
+									referenced: true,
+								},
+							},
 						};
 					}
 				},
 			},
-			generateBundle() {
-				const emittedImages = emittedImagesByEnvironment.get(this.environment);
-				if (!emittedImages) return;
+			generateBundle(_, bundle) {
+				const isPrerender = this.environment.name === ASTRO_VITE_ENVIRONMENT_NAMES.prerender;
+				if (!isPrerender) {
+					// Other environments build after prerender and can emit the same content-hashed
+					// file (e.g. client CSS `url()`), which ends up in the same output directory.
+					for (const output of Object.values(bundle)) {
+						if (output.type === 'asset') prerenderImageFiles.delete(output.fileName);
+					}
+				}
+				// Reconstruct asset tracking from module metadata as well as the per-environment map so
+				// persistent bundler caches that skip `load` still populate `referencedImages`,
+				// `sharedImageFiles` and `prerenderImageFiles`.
+				const emittedImages = new Map(emittedImagesByEnvironment.get(this.environment));
+				const trackedImages = new Set<string>();
+				for (const id of this.getModuleIds()) {
+					const assetMeta = this.getModuleInfo(id)?.meta?.astroAsset as
+						| { fsPath?: string; handle?: string; referenced?: boolean; tracked?: boolean }
+						| undefined;
+					if (assetMeta?.fsPath) {
+						if (assetMeta.referenced) {
+							referencedImages.add(assetMeta.fsPath);
+						}
+						if (assetMeta.tracked) {
+							trackedImages.add(assetMeta.fsPath);
+						}
+						if (assetMeta.handle && !emittedImages.has(assetMeta.fsPath)) {
+							emittedImages.set(assetMeta.fsPath, assetMeta.handle);
+						}
+					} else if (assetRegex.test(id)) {
+						const withoutContentFlag = id.includes(CONTENT_IMAGE_FLAG) ? removeQueryString(id) : id;
+						if (withoutContentFlag !== removeQueryString(withoutContentFlag)) {
+							referencedImages.add(removeQueryString(withoutContentFlag));
+						}
+					}
+				}
+				if (emittedImages.size === 0) return;
 				// The bundler writes source images with identical content to a single file, so an
 				// original kept for one source must also be kept for the others.
 				// See https://github.com/withastro/astro/issues/18820
 				const fsPathsByFileName = new Map<string, Set<string>>();
 				for (const [fsPath, handle] of emittedImages) {
-					const fileName = this.getFileName(handle);
+					let fileName: string;
+					try {
+						fileName = this.getFileName(handle);
+					} catch {
+						continue;
+					}
 					let fsPaths = fsPathsByFileName.get(fileName);
 					if (!fsPaths) {
 						fsPaths = new Set();
@@ -456,6 +529,23 @@ export default function assets({ fs, settings, sync, logger }: Options): vite.Pl
 					for (const fsPath of merged) {
 						sharedImageFiles.set(fsPath, merged);
 					}
+				}
+				if (!isPrerender) return;
+				// Files Vite also references from code or CSS (e.g. `url()`) are never candidates
+				// for removal, even when the ESM-imported image itself is unused.
+				const viteAssets = new Set<string>();
+				for (const output of Object.values(bundle)) {
+					if (output.type === 'chunk') {
+						for (const asset of output.viteMetadata?.importedAssets ?? []) {
+							viteAssets.add(asset);
+						}
+					}
+				}
+				for (const [fileName, fsPaths] of fsPathsByFileName) {
+					if (!(fileName in bundle) || viteAssets.has(fileName)) continue;
+					// A file shared with a source whose `src` reads aren't tracked must be kept.
+					if (![...fsPaths].every((fsPath) => trackedImages.has(fsPath))) continue;
+					prerenderImageFiles.set(fileName, fsPaths);
 				}
 			},
 		},
