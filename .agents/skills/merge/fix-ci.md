@@ -115,7 +115,7 @@ For each failure:
 Only run the specific tests you fixed, not the full suite:
 
 ```bash
-pnpm -C <package-directory> exec astro-scripts test "test/<specific-test>.test.js"
+pnpm -C <package-directory> exec astro-scripts test "test/<specific-test>.test.ts"
 ```
 
 Run the test **without piping through grep** so you can see the actual pass/fail result. This is a quick sanity check, not a replacement for CI. CI will do the full validation after you push.

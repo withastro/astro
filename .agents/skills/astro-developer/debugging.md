@@ -62,8 +62,8 @@ console.log('[CONTENT] Collections:', collections);
 
 ```typescript
 import { debug } from '../logger/core.js';
-const logger = debug('astro:feature-name');
-logger('Operation starting', { data });
+// `debug(type, ...messages)` logs directly under `astro:${type}` (returns void; do not prepend `astro:`)
+debug('feature-name', 'Operation starting', { data });
 ```
 
 ### 3. Node Inspector (Advanced)
@@ -84,18 +84,18 @@ node --inspect node_modules/.bin/astro build
 
 **Where to add logs based on issue type:**
 
-| Issue Type        | File Location                                        | Context     |
-| ----------------- | ---------------------------------------------------- | ----------- |
-| Build fails       | `packages/astro/src/core/build/index.ts`             | Core        |
-| Routes not found  | `packages/astro/src/core/routing/manifest/create.ts` | Core        |
-| Content missing   | `packages/astro/src/content/content-layer.ts`        | Core        |
-| Rendering errors  | `packages/astro/src/core/render/core.ts`             | Runtime     |
-| Config issues     | `packages/astro/src/core/config/config.ts`           | Core        |
-| Dev server issues | `packages/astro/src/core/dev/dev.ts`                 | Core        |
-| Component compile | `packages/astro/src/vite-plugin-astro/index.ts`      | Vite        |
-| Virtual modules   | `packages/astro/src/vite-plugin-*/`                  | Vite        |
-| Middleware issues | `packages/astro/src/core/middleware/`                | Core        |
-| Adapter issues    | Check specific adapter in `packages/integrations/`   | Integration |
+| Issue Type        | File Location                                                                                      | Context        |
+| ----------------- | -------------------------------------------------------------------------------------------------- | -------------- |
+| Build fails       | `packages/astro/src/core/build/index.ts`                                                           | Core           |
+| Routes not found  | `packages/astro/src/core/routing/create-manifest.ts`                                               | Core           |
+| Content missing   | `packages/astro/src/content/content-layer.ts`                                                      | Core           |
+| Rendering errors  | `packages/astro/src/core/pages/handler.ts` / `packages/runtime/src/internal/server/render/page.ts` | Core / Runtime |
+| Config issues     | `packages/astro/src/core/config/config.ts`                                                         | Core           |
+| Dev server issues | `packages/astro/src/core/dev/dev.ts`                                                               | Core           |
+| Component compile | `packages/vite-plugin-astro/src/internal/vite-plugin-astro/index.ts`                               | Vite           |
+| Virtual modules   | `packages/astro/src/vite-plugin-*/`                                                                | Vite           |
+| Middleware issues | `packages/astro/src/core/middleware/`                                                              | Core           |
+| Adapter issues    | Check specific adapter in `packages/integrations/`                                                 | Integration    |
 
 ## Debugging Core (Node.js)
 
@@ -109,18 +109,10 @@ Core code runs in Node.js context: `packages/astro/src/core/`
 
 **Flow:**
 
-1. `build()` → Main entry
-2. `staticBuild()` or `viteBuild()` → Build strategy
-3. Build plugins execute in order (see below)
-4. Assets emitted to `dist/`
-
-**Build plugin order** (`packages/astro/src/core/build/plugins/README.md`):
-
-1. middleware
-2. renderers
-3. pages
-4. ssr
-5. manifest
+1. `build()` → Main entry (`AstroBuilder.run()`)
+2. `viteBuild()` (`packages/astro/src/core/build/static-build.ts`) → Multi-environment Vite build (prerender → SSR → client)
+3. Build plugins (`packages/astro/src/core/build/plugins/index.ts`) and post-build hooks (`manifestBuildPostHook`) execute across environments
+4. Assets and server bundles emitted to `dist/`
 
 **Add tracing logs** to understand flow:
 
@@ -133,20 +125,22 @@ console.log('[3] Build complete');
 
 ### Component Identification
 
-**Astro Vite plugins**: `packages/astro/src/vite-plugin-*/`
+**Astro Vite plugins**: `packages/astro/src/vite-plugin-*/` (plus `packages/vite-plugin-astro/` and `packages/astro/src/env/`)
 
-- `vite-plugin-astro` → `.astro` file compilation
-- `vite-plugin-astro-server` → Dev server integration
-- `vite-plugin-env` → Environment variables
-- `vite-plugin-html` → HTML injection
+- `packages/vite-plugin-astro/` → `.astro` file compilation and framework renderers
+- `packages/astro/src/vite-plugin-astro-server/` → Dev server integration
+- `packages/astro/src/env/vite-plugin-env.ts` & `vite-plugin-import-meta-env.ts` → `astro:env` and `import.meta.env`
+- `packages/astro/src/vite-plugin-html/` → HTML transformation
 
-**Build plugins**: `packages/astro/src/core/build/plugins/`
+**Build plugins**: `packages/astro/src/core/build/plugins/` (registered by `getAllBuildPlugins()` in `index.ts`)
 
+- `plugin-analyzer.ts` → Discovers hydrated components, `client:only` components, and scripts per page
 - `plugin-middleware.ts` → Middleware emission
-- `plugin-renderers.ts` → Renderer collection
-- `plugin-pages.ts` → Page virtual modules
+- `plugin-prerender.ts` → Per-route prerender flag collection
 - `plugin-ssr.ts` → SSR entry points
-- `plugin-manifest.ts` → Manifest generation
+- `plugin-manifest.ts` → Post-build manifest injection (`manifestBuildPostHook`)
+
+Framework renderers live in `packages/vite-plugin-astro/src/internal/vite-plugin-renderers/`, and page virtual modules live in `packages/astro/src/vite-plugin-pages/`.
 
 ## Debugging SSR Issues
 
@@ -194,14 +188,14 @@ ls -laR dist/
 # dist/server/virtual_astro_middleware.mjs → Middleware
 # dist/server/[entrypoint] → Entry point (filename depends on adapter)
 
-# Legacy adapters: Use entry.mjs
-# Self adapters: Adapter decides filename (e.g., custom.mjs, _render.mjs)
+# Legacy adapters ('explicit'): Use entry.mjs
+# Auto adapters ('auto'): Adapter decides filename (e.g., custom.mjs, _render.mjs)
 ```
 
 **Adapter patterns:**
 
-- **Legacy** (`adapter.entrypointResolution = 'explicit'`): Always uses `entry.mjs`
-- **Self** (`adapter.entrypointResolution = 'self'`): Adapter controls entrypoint filename
+- **Explicit / legacy** (`adapter.entrypointResolution = 'explicit'`, deprecated): Always uses `entry.mjs`
+- **Auto** (`adapter.entrypointResolution = 'auto'`, recommended): Adapter controls the server entrypoint via `serverEntrypoint` or `vite.build.rolldownOptions.input`
 
 **Find entrypoint:**
 
@@ -275,15 +269,21 @@ Content layer issues often relate to data store or type generation.
 
 ### Inspect Data Store
 
+`data-store.json` is serialized with `devalue.stringify()` as a flat JSON array representing `Map<string, Map<string, DataEntry>>` (not a `{ collections }` JSON object). Dev writes to `.astro/data-store.json`; builds write to `config.cacheDir` (default `node_modules/.astro/data-store.json`).
+
 ```bash
-# View entire data store
+# View raw devalue array
 cat .astro/data-store.json | jq
 
-# Check specific collection
-cat .astro/data-store.json | jq '.collections["blog"]'
-
-# Count entries per collection
-cat .astro/data-store.json | jq '.collections | to_entries | map({key: .key, count: .value.entries | length})'
+# Deserialize collections and count entries (run where `devalue` is resolvable, e.g. packages/astro)
+node --input-type=module -e "
+  import fs from 'node:fs';
+  import * as devalue from 'devalue';
+  const collections = devalue.parse(fs.readFileSync('.astro/data-store.json', 'utf-8'));
+  for (const [name, entries] of collections) {
+    console.log(name, entries.size);
+  }
+"
 ```
 
 ### Debug Content Layer
@@ -299,11 +299,11 @@ DEBUG=astro:content astro build
 
 ### Check Type Generation
 
-**Location**: `.astro/types.d.ts`
+**Location**: `.astro/content.d.ts` (referenced via `/// <reference path="content.d.ts" />` from `.astro/types.d.ts`)
 
 ```bash
-# View generated types
-cat .astro/types.d.ts | grep -A 20 "declare module 'astro:content'"
+# View generated content collection types
+cat .astro/content.d.ts | grep -A 20 "declare module 'astro:content'"
 ```
 
 ### Debug Loaders

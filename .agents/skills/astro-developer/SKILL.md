@@ -29,7 +29,7 @@ Context-loading skill for AI agents and developers working in the Astro monorepo
 2. **Node.js API Restrictions**: Cannot use Node.js APIs in `runtime/` code → [constraints.md](constraints.md)
 3. **Test Isolation**: Must set unique `outDir` for each integration test → [testing.md](testing.md)
 4. **Runtime Boundaries**: Core vs Vite vs Browser execution contexts → [architecture.md](architecture.md)
-5. **Prerelease Mode**: Changesets target `origin/next` branch (check `.changeset/config.json`)
+5. **Changeset Base Branch**: Changesets target `origin/main` (check `.changeset/config.json`)
 
 ## Quick Command Reference
 
@@ -41,10 +41,10 @@ pnpm run dev                                    # Watch mode
 pnpm run lint                                   # Lint codebase
 
 # Testing
-pnpm -C packages/astro exec astro-scripts test "test/**/*.test.js"  # All tests
-pnpm -C packages/astro exec astro-scripts test -m "pattern"         # Filter tests
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts"              # All tests
+pnpm -C packages/astro exec astro-scripts test "test/**/*.test.ts" -m "pattern" # Filter tests
 pnpm run test:e2e                               # E2E tests
-node --test test/file.test.js                   # Single test
+node --test test/file.test.ts                   # Single test
 
 # Examples
 pnpm --filter @example/minimal run dev          # Run example
@@ -90,13 +90,13 @@ This skill loads relevant context—it doesn't orchestrate workflows. After load
 - **runtime/server/** → Vite SSR, CANNOT use Node APIs
 - **runtime/client/** → Browser, CANNOT use Node APIs at all
 
-**Five Pipeline Types:**
+**Five Rendering Environments (`RenderEnvironment` records registered per `SSRManifest`):**
 
-- **RunnablePipeline** → `astro dev` with Vite loader system
-- **NonRunnablePipeline** → `astro dev` without runtime module loading (Cloudflare adapter)
-- **BuildPipeline** → `astro build` + prerendering
-- **AppPipeline** → Production serverless/SSR
-- **ContainerPipeline** → Container API
+- **Production (`productionEnvironment`)** → Production serverless/SSR (default when no environment is registered)
+- **Runnable dev (`createRunnableEnvironment`)** → `astro dev` with Vite `ModuleLoader`
+- **Non-runnable dev (`createNonRunnableEnvironment`)** → `astro dev` without runtime module loading (e.g. Cloudflare / workerd)
+- **Build (`createBuildEnvironment`)** → `astro build` + prerendering
+- **Container (`createContainerEnvironment`)** → Container API
 
 See [architecture.md](architecture.md) for complete details.
 
