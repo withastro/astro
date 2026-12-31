@@ -46,6 +46,8 @@ const EMPTY_CLIENT_ENTRY_ID = 'virtual:astro:client-entry';
 const RESOLVED_EMPTY_CLIENT_ENTRY_ID = `\0${EMPTY_CLIENT_ENTRY_ID}`;
 /** Replaced with the JSON manifest in the server output once the client build has finished. */
 const MANIFEST_PLACEHOLDER = '__ASTRO_COMPONENT_ASSETS_MANIFEST__';
+/** The placeholder as a string literal. Minifiers can turn it into a template literal. */
+const MANIFEST_PLACEHOLDER_RE = new RegExp(`(["'\`])${MANIFEST_PLACEHOLDER}\\1`, 'g');
 /**
  * Marks a style request as unscoped so Vite does not tree-shake it from the client build, where
  * the component that owns it is never imported.
@@ -170,9 +172,7 @@ export default function vitePluginComponentAssets({
 				const code = await fs.readFile(file, 'utf-8');
 				await fs.writeFile(
 					file,
-					code
-						.replaceAll(`"${MANIFEST_PLACEHOLDER}"`, json)
-						.replaceAll(`'${MANIFEST_PLACEHOLDER}'`, json),
+					code.replace(MANIFEST_PLACEHOLDER_RE, () => json),
 				);
 			}
 		},
