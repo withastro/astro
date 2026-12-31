@@ -1,6 +1,6 @@
 /**
  * Vendored from deterministic-object-hash@2.0.2 (MIT)
- * https://github.com/nicholasgasior/deterministic-object-hash
+ * https://github.com/zbauman3/deterministic-object-hash
  *
  * Only `deterministicString` is needed - the async `deterministicHash` (which
  * pulls in `node:crypto`) is intentionally excluded so this module stays
