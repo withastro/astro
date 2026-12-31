@@ -51,6 +51,20 @@ describe('@astrojs/solid-js-renderer: dev', () => {
 		assert.ok(Array.isArray(noExternal) && noExternal.includes('@test/solid-renderer-lib'));
 		assert.match(await render(), /<p[^>]*>hello <!--\$-->lib<!--\/--><\/p>/);
 	});
+
+	// Island ids prefix Solid's child ids, which are appended without a
+	// separator: island `s1`'s child `00` and island `s10`'s child `0` both
+	// became `s100`. See https://github.com/withastro/astro/issues/19219
+	it('gives each island distinct hydration keys with more than ten islands', async () => {
+		const mod = (await server.ssrLoadModule('/src/render-many.js')) as RenderModule;
+		const html = await mod.render();
+		const keys = [...html.matchAll(/_\$HY\.r\[("[^"]+")\]/g)].map((m) => JSON.parse(m[1]));
+		assert.equal(keys.length, 12);
+		assert.deepEqual(
+			keys.filter((key, i) => keys.indexOf(key) !== i),
+			[],
+		);
+	});
 });
 
 describe('@astrojs/solid-js-renderer: build', () => {

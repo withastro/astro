@@ -22,7 +22,9 @@ export function getContext(result: RendererContext['result']): Context {
 		c: 0,
 		styles: new Set<string>(),
 		get id() {
-			return 's' + this.c.toString();
+			// Solid appends child ids to this prefix without a separator, so the
+			// trailing `_` keeps island `s1`'s child `0` apart from island `s10`.
+			return 's' + this.c.toString() + '_';
 		},
 	};
 	contexts.set(result, ctx);

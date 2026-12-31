@@ -1,0 +1,10 @@
+---
+import Label from './Label.jsx';
+const labels = Array.from({ length: 12 }, (_, i) => `island ${i}`);
+---
+<html>
+	<head><title>Solid</title></head>
+	<body>
+		{labels.map((label, i) => <Label client:load label={label} nested={i === 1} />)}
+	</body>
+</html>
