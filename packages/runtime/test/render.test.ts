@@ -23,6 +23,10 @@ const { name } = Astro.props;
 		<Widget client:load count={2} />
 	</body>
 </html>`,
+	'Dynamic.astro': `---
+const { component: Component, ...props } = Astro.props;
+---
+<Component {...props} />`,
 };
 
 const widgetRenderer = {
@@ -38,6 +42,7 @@ const widgetRenderer = {
 
 describe('createRenderer() in plain Node', () => {
 	let Page: any;
+	let Dynamic: any;
 
 	before(async () => {
 		await fs.mkdir(outDir, { recursive: true });
@@ -55,6 +60,9 @@ describe('createRenderer() in plain Node', () => {
 		}
 		Page = (await import(pathToFileURL(fileURLToPath(new URL('Page.astro.mjs', outDir))).href))
 			.default;
+		Dynamic = (
+			await import(pathToFileURL(fileURLToPath(new URL('Dynamic.astro.mjs', outDir))).href)
+		).default;
 	});
 
 	after(async () => {
@@ -141,5 +149,45 @@ describe('createRenderer() in plain Node', () => {
 			renderer.renderToString(Page, { props: { name: 'Node' } }),
 			/Could not resolve "\.\/widget\.js"/,
 		);
+	});
+
+	describe('a component that no renderer claims', () => {
+		// The only installed renderer refuses every component in `check()`, so rendering relies on
+		// the fallback to that renderer.
+		const fallbackRenderer = {
+			name: '@astrojs/vue',
+			ssr: {
+				check: async () => false,
+				renderToStaticMarkup: async () => ({ html: '<b>fallback</b>' }),
+			},
+		};
+		const render = (component: unknown) =>
+			createRenderer({ renderers: [fallbackRenderer] }).renderToString(Dynamic, {
+				props: { component, title: 'Hi' },
+			});
+
+		it('falls back to the only renderer for functions and objects with methods', async () => {
+			assert.match(await render(function Card() {}), /<b>fallback<\/b>/);
+			assert.match(await render({ template: '<p />', data: () => ({}) }), /<b>fallback<\/b>/);
+		});
+
+		it('throws instead of falling back for plain data', async () => {
+			for (const component of [
+				{ template: '<p>{{ 1 + 1 }}</p>' },
+				{ __ssrInlineRender: true, template: '<p />' },
+				JSON.parse('{"ssrRender":true,"template":"<p />"}'),
+				[{ template: '<p />' }],
+				42,
+			]) {
+				await assert.rejects(render(component), /Unable to render/);
+			}
+		});
+
+		it('throws instead of falling back for built-in functions', async () => {
+			const blocks: Record<string, unknown> = { card: function Card() {} };
+			for (const key of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+				await assert.rejects(render(blocks[key]), /Unable to render/);
+			}
+		});
 	});
 });
