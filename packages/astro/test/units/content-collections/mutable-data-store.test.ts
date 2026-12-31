@@ -10,7 +10,7 @@ import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { ImageImport } from '../../../dist/content/utils.js';
 import { imageSrcToImportId } from '../../../dist/assets/utils/resolveImports.js';
 
-describe('MutableDataStore', () => {
+describe('MutableDataStore', { concurrency: true }, () => {
 	let tmpDir: string;
 
 	before(async () => {

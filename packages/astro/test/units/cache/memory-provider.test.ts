@@ -477,21 +477,18 @@ describe('memory-provider invalidate', () => {
 // #region onRequest: SWR (stale-while-revalidate)
 
 describe('memory-provider SWR', () => {
-	it('serves STALE and triggers background revalidation', async () => {
+	it('serves STALE and triggers background revalidation', async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
 		const provider = createProvider();
 		const url = 'http://localhost/page';
 
-		// Seed cache with maxAge=0 + swr=60 by manipulating storedAt.
-		// We can't easily manipulate time, so use a very short maxAge.
-		// Instead, seed with maxAge=1, swr=60, then wait briefly.
 		const req1 = makeRequest(url);
 		await provider.onRequest!(
 			makeContext(req1),
 			makeNext({ maxAge: 1, swr: 60, body: 'stale-body' }),
 		);
 
-		// Wait for entry to become stale (just over 1 second)
-		await new Promise((r) => setTimeout(r, 1100));
+		t.mock.timers.tick(1_100);
 
 		// Second request should get STALE
 		const req2 = makeRequest(url);
@@ -503,7 +500,7 @@ describe('memory-provider SWR', () => {
 		assert.equal(await res2.text(), 'stale-body');
 
 		// Give background revalidation time to complete
-		await new Promise((r) => setTimeout(r, 100));
+		await new Promise((r) => setTimeout(r, 0));
 
 		// Third request should now get HIT with the fresh content
 		const req3 = makeRequest(url);
