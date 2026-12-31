@@ -1,5 +1,13 @@
 # @astrojs/runtime
 
+## 0.1.8
+
+### Patch Changes
+
+- [#19164](https://github.com/withastro/astro/pull/19164) [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `Astro.slots.render()` dropping a component's script when the component appears first inside a `<template>` and again outside it. The script now renders after the instance outside the template too, as it does with `<slot />`.
+
+- [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae) Thanks [@astro-author](https://github.com/astro-author)! - Fixes slotted content of UI framework components without a `client:*` directive being altered when it contains text that looks like an `<astro-static-slot>` or `<astro-slot>` tag. Astro now removes only complete slot wrapper tags added by the renderer
+
 ## 0.1.7
 
 ### Patch Changes

@@ -2,6 +2,15 @@
 
 
 
+## 7.1.12
+
+### Patch Changes
+
+- [`3ce3c5a`](https://github.com/withastro/astro/commit/3ce3c5a7c3a259e1a7e58255b66a85e02c9260cc) Thanks [@astro-author](https://github.com/astro-author)! - Fixes a string passed to a React component as the `children` prop (for example `<Button children={label} />` or a spread object with a `children` key) being rendered as HTML instead of text. It now renders the same as `<Button>{label}</Button>`.
+- Updated dependencies [[`3ce3c5a`](https://github.com/withastro/astro/commit/3ce3c5a7c3a259e1a7e58255b66a85e02c9260cc), [`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f)]:
+  - @astrojs/react-renderer@0.1.7
+  - @astrojs/internal-helpers@0.14.2
+
 ## 7.1.11
 
 ### Patch Changes

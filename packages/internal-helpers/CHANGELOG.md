@@ -1,5 +1,11 @@
 # @astrojs/internal-helpers
 
+## 0.14.2
+
+### Patch Changes
+
+- [`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes attributes passed to the `<Code />` component, such as `title`, ending a surrounding `<noscript>` or `<iframe>` element early when their value contains its closing tag. `<` is now escaped in these attribute values
+
 ## 0.14.1
 
 ### Patch Changes
