@@ -527,7 +527,7 @@ type RenderResult = {
 
 const CONTENT_LAYER_IMAGE_REGEX = /__ASTRO_IMAGE_="([^"]+)"/g;
 
-async function updateImageReferencesInBody(html: string, fileName: string) {
+async function updateImageReferencesInBody(html: string, fileName?: string) {
 	// @ts-expect-error Virtual module
 	const { default: imageAssetMap } = await import('astro:asset-imports');
 
@@ -720,10 +720,9 @@ export function createRenderEntry({ logger }: { logger: AstroLogger }) {
 			}
 		}
 
-		const html =
-			entry?.rendered?.metadata?.imagePaths?.length && entry.filePath
-				? await updateImageReferencesInBody(entry.rendered.html, entry.filePath)
-				: entry?.rendered?.html;
+		const html = entry?.rendered?.metadata?.imagePaths?.length
+			? await updateImageReferencesInBody(entry.rendered.html, entry.filePath)
+			: entry?.rendered?.html;
 
 		const Content = createComponent(() => serverRender`${unescapeHTML(html)}`);
 		return {
