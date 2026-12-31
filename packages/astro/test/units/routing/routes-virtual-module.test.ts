@@ -33,6 +33,7 @@ describe('astro:routes virtual module', () => {
 		const rawResult = handler.call({ environment: { name: 'astro' } } as any, id, {
 			rawId: id,
 			attributes: {},
+			phase: 'evaluation',
 		});
 		const result = await rawResult;
 
