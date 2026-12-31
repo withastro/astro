@@ -11,6 +11,7 @@ import type { AstroMarkdocConfig } from './config.js';
 import { setupHeadingConfig } from './heading-ids.js';
 import { htmlTag } from './html/tagdefs/html.tag.js';
 import type { MarkdocIntegrationOptions } from './options.js';
+import { stripMarkdocTypeMarkers } from './variables.js';
 /**
  * Merge user config with default config and set up context (ex. heading ID slugger)
  * Called on each file's individual transform.
@@ -273,7 +274,9 @@ export function createContentComponent(
 ) {
 	return createComponent({
 		async factory(result: any, props: Record<string, any>) {
-			const withVariables = mergeConfig(userConfig, { variables: props });
+			const withVariables = mergeConfig(userConfig, {
+				variables: stripMarkdocTypeMarkers(props),
+			});
 			const config = resolveComponentImports(
 				await setupConfig(withVariables, options),
 				tagComponentMap,
