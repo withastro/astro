@@ -1,5 +1,11 @@
 # astro
 
+## 7.5.7
+
+### Patch Changes
+
+- [`f0e7d0e`](https://github.com/withastro/astro/commit/f0e7d0e8957b164d394db50ef9390b44b07f7b4c) Thanks [@astro-author](https://github.com/astro-author)! - Fixes rewrites from middleware with `next()` so that actions and endpoints use the rewritten route. Previously, an action targeted by the original request could still run, and an endpoint reached through the rewrite received the original `url`, `request`, `routePattern`, and `params`.
+
 ## 7.5.6
 
 ### Patch Changes
