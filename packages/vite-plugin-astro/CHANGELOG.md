@@ -1,5 +1,14 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.10
+
+### Patch Changes
+
+- [`ea6d49c`](https://github.com/withastro/astro/commit/ea6d49c0533508bdd20e3a789dac7b59f2ff6c9c) Thanks [@matthewp](https://github.com/matthewp)! - Fixes a bug where Astro could mistake plain text in content collections for image imports
+- Updated dependencies [[`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f), [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1), [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae)]:
+  - @astrojs/internal-helpers@0.14.2
+  - @astrojs/runtime@0.1.8
+
 ## 0.1.9
 
 ### Patch Changes
