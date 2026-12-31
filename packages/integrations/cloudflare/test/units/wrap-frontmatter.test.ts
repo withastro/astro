@@ -161,4 +161,80 @@ describe('wrapFrontmatter', () => {
 		const result = wrapFrontmatter(input);
 		assert.equal(result, `async function __astro__() {\n${input}\n}`);
 	});
+
+	it('removes the export modifier from declarations', () => {
+		for (const declaration of [
+			'const prerender = false;',
+			'async function getStaticPaths() {\n  return [];\n}',
+			'const getStaticPaths = (() =>\n  getPaths("en")) satisfies GetStaticPaths;',
+			'type Props = { title: string };',
+			'interface Props { title: string }',
+		]) {
+			const input = `import { getPaths } from "pkg";\nexport ${declaration}`;
+			const result = wrapFrontmatter(input);
+			assert.equal(
+				result,
+				`import { getPaths } from "pkg";\nasync function __astro__() {\n\n${declaration}\n}`,
+			);
+		}
+	});
+
+	it('handles exports that follow other code on the same line', () => {
+		for (const [input, body] of [
+			[
+				'const mode = false; export const prerender = mode;',
+				'const mode = false; const prerender = mode;',
+			],
+			[
+				'function getMode() {} export const prerender = getMode();',
+				'function getMode() {} const prerender = getMode();',
+			],
+			[
+				'/** Render on demand. */ export const prerender = false;',
+				'/** Render on demand. */ const prerender = false;',
+			],
+			['const a = 1, b = 2; export { a }; export { b };', 'const a = 1, b = 2;  '],
+		]) {
+			assert.equal(wrapFrontmatter(input), `async function __astro__() {\n${body}\n}`);
+		}
+	});
+
+	it('removes local export lists', () => {
+		const input = 'const a = 1;\nexport { a as prerender };\nconst b = 2;';
+		const result = wrapFrontmatter(input);
+		assert.equal(result, 'async function __astro__() {\nconst a = 1;\n\nconst b = 2;\n}');
+	});
+
+	it('only hoists re-exports that include a value', () => {
+		for (const names of [
+			'type Props',
+			'type Props, type Item as Post,',
+			'\n  type Props,\n  type Item,\n',
+		]) {
+			const result = wrapFrontmatter(`export { ${names} } from "./types";`);
+			assert.equal(result, 'async function __astro__() {\n\n}');
+		}
+		for (const names of [
+			'type Props, getStaticPaths',
+			'getStaticPaths, type Props',
+			'type as prerender',
+		]) {
+			const result = wrapFrontmatter(`export { ${names} } from "./page";`);
+			assert.equal(result, 'import "./page";\nasync function __astro__() {\n\n}');
+		}
+	});
+
+	it('hoists re-exports as side-effect imports', () => {
+		const input = [
+			'export { getStaticPaths } from "./paths";',
+			"export * from './all';",
+			'export type { Props } from "./types";',
+			'const x = 1;',
+		].join('\n');
+		const result = wrapFrontmatter(input);
+		assert.equal(
+			result,
+			'import "./paths";\nimport \'./all\';\nasync function __astro__() {\n\n\n\nconst x = 1;\n}',
+		);
+	});
 });
