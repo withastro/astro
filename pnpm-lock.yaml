@@ -604,9 +604,6 @@ importers:
       es-module-lexer:
         specifier: ^3.0.5
         version: 3.0.5
-      flattie:
-        specifier: ^1.1.1
-        version: 1.1.1
       fontace:
         specifier: ~0.4.1
         version: 0.4.1
@@ -14065,10 +14062,6 @@ packages:
   flatted@3.6.1:
     resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
-  flattie@1.1.1:
-    resolution: {integrity: sha512-9UbaD6XdAL97+k/n+N7JwX46K/M6Zc6KcFYskrYL8wbBV/Uyk0CTAMY0VT+qiK5PM7AIc9aTWYtq65U7T+aCNQ==}
-    engines: {node: '>=8'}
-
   flru@1.0.2:
     resolution: {integrity: sha512-kWyh8ADvHBFz6ua5xYOPnUroZTT/bwWfrCeL0Wj1dzG4/YOmOcfJ99W8dOVyyynJN35rZ9aCOtHChqQovV7yog==}
     engines: {node: '>=6'}
@@ -24184,8 +24177,6 @@ snapshots:
       hookified: 1.15.1
 
   flatted@3.6.1: {}
-
-  flattie@1.1.1: {}
 
   flru@1.0.2: {}
 

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { formatWithOptions } from 'node:util';
-import { flattie } from 'flattie';
+import { forEach } from 'neotraverse';
 import colors from 'piccolore';
 import { resolveConfig } from '../../core/config/config.js';
 import { createSettings } from '../../core/config/settings.js';
@@ -141,7 +141,8 @@ async function getPreference(
 				value = dlv(DEFAULT_PREFERENCES, key);
 				logger.info('SKIP_FORMAT', msg.preferenceDefaultIntro(key));
 			}
-			prettyPrint(logger, { [key]: value });
+			const table = formatTable(preferenceRows({ [key]: value }), ['Preference', 'Value']);
+			logger.info('SKIP_FORMAT', table);
 			return 0;
 		}
 		if (value === undefined) {
@@ -222,28 +223,30 @@ async function resetPreference(
 	return 1;
 }
 
-function annotate(flat: Record<string, any>, annotation: string) {
-	return Object.fromEntries(
-		Object.entries(flat).map(([key, value]) => [key, { annotation, value }]),
-	);
+function preferenceRows(values: object): AnnotatedValues {
+	const rows: AnnotatedValues = Object.create(null);
+	forEach(values, ({ path }, value) => {
+		if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+			rows[path.join('.')] = { value, annotation: '' };
+		}
+	});
+	return rows;
 }
+
 function userValues(
-	flatDefault: Record<string, string | number | boolean>,
-	flatProject: Record<string, string | number | boolean>,
-	flatGlobal: Record<string, string | number | boolean>,
+	flatDefault: AnnotatedValues,
+	flatProject: AnnotatedValues,
+	flatGlobal: AnnotatedValues,
 ) {
 	const result: AnnotatedValues = {};
 	for (const key of Object.keys(flatDefault)) {
 		if (key in flatProject) {
 			result[key] = {
-				value: flatProject[key],
-				annotation: '',
+				value: flatProject[key].value,
+				annotation: key in flatGlobal ? ' (also modified globally)' : '',
 			};
-			if (key in flatGlobal) {
-				result[key].annotation += ` (also modified globally)`;
-			}
 		} else if (key in flatGlobal) {
-			result[key] = { value: flatGlobal[key], annotation: '(global)' };
+			result[key] = { value: flatGlobal[key].value, annotation: '(global)' };
 		}
 	}
 	return result;
@@ -262,10 +265,8 @@ async function listPreferences(
 	const { global, project, fromAstroConfig, defaults } = await settings.preferences.list({
 		location,
 	});
-	const flatProject = flattie(project);
-	const flatGlobal = flattie(global);
-	const flatDefault = flattie(defaults);
-	const flatUser = userValues(flatDefault, flatProject, flatGlobal);
+	const flatUnset = preferenceRows(defaults);
+	const flatUser = userValues(flatUnset, preferenceRows(project), preferenceRows(global));
 
 	const userKeys = Object.keys(flatUser);
 
@@ -279,7 +280,6 @@ async function listPreferences(
 		const message = dim('No preferences set');
 		logger.info('SKIP_FORMAT', ['', badge, '', message].join('\n'));
 	}
-	const flatUnset = annotate(Object.assign({}, flatDefault), '');
 	for (const key of userKeys) {
 		delete flatUnset[key];
 	}
@@ -308,12 +308,6 @@ async function listPreferences(
 	}
 
 	return 0;
-}
-
-function prettyPrint(logger: AstroLogger, value: Record<string, string | number | boolean>) {
-	const flattened = flattie(value);
-	const table = formatTable(flattened, ['Preference', 'Value']);
-	logger.info('SKIP_FORMAT', table);
 }
 
 const chars = {

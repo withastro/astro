@@ -73,6 +73,25 @@ describe('astro cli', () => {
 		assert.equal(result.stdout.includes(pkgVersion), true);
 	});
 
+	it('shows nested preferences with their full keys and values', async () => {
+		const root = await fs.mkdtemp(join(tmpdir(), 'astro-preferences-'));
+		try {
+			await fs.mkdir(join(root, '.astro'));
+			await fs.writeFile(
+				join(root, '.astro', 'settings.json'),
+				JSON.stringify({ devToolbar: { enabled: false } }),
+			);
+
+			for (const args of [['get', 'devToolbar'], ['list']]) {
+				const result = await cli('preferences', ...args, '--root', root).getResult();
+				assert.equal(result.exitCode, 0);
+				assert.match(stripVTControlCharacters(result.stdout), /devToolbar\.enabled.*false/);
+			}
+		} finally {
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
+
 	it('astro check no errors', {
 		// type definitions are not generated for ecosystem CI
 		skip: !!process.env.ECOSYSTEM_CI,
