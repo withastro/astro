@@ -56,3 +56,43 @@ describe('routeGuardMiddleware — filesystem resolution', () => {
 		assert.equal((res as any).statusCode, 404, 'should return 404 for root-level files');
 	});
 });
+
+describe('routeGuardMiddleware — with base', () => {
+	let fixture: Awaited<ReturnType<typeof createFixture>>;
+
+	after(async () => {
+		await fixture?.rm();
+	});
+
+	function run(middleware: ReturnType<typeof routeGuardMiddleware>, url: string) {
+		const { req, res } = createRequestAndResponse({
+			method: 'GET',
+			url,
+			headers: { accept: 'text/html' },
+		});
+		let nextCalled = false;
+		middleware(req, res, () => {
+			nextCalled = true;
+		});
+		return { nextCalled, statusCode: (res as any).statusCode };
+	}
+
+	it('resolves files relative to the root after removing base', async () => {
+		fixture = await createFixture({
+			'README.md': '# Test',
+			'docs/guide.pdf': '%PDF-1.4 test',
+			'src/pages/[...slug].astro': '',
+		});
+		const settings = await createBasicSettings({ root: fixture.path, base: '/docs/' });
+		const middleware = routeGuardMiddleware(settings);
+
+		// `<root>/docs/guide.pdf` is not what `/docs/guide.pdf` serves when base is `/docs/`
+		assert.equal(run(middleware, '/docs/guide.pdf').nextCalled, true);
+		assert.equal(run(middleware, '/docs/guide.pdf/').nextCalled, true);
+
+		// `/docs/README.md` serves `<root>/README.md`, which must stay blocked
+		const blocked = run(middleware, '/docs/README.md');
+		assert.equal(blocked.nextCalled, false);
+		assert.equal(blocked.statusCode, 404);
+	});
+});

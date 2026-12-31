@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import type * as vite from 'vite';
 import type { AstroSettings } from '../types/astro.js';
 import { notFoundTemplate } from '../template/4xx.js';
+import { resolveDevRoot } from './base.js';
 import { writeHtmlResponse } from './response.js';
 
 // Vite internal prefixes that should always be allowed through
@@ -78,8 +79,10 @@ export function evaluateRouteGuard(
 	}
 
 	// Block files that exist at project root but not in srcDir or publicDir
-	// Directories are allowed — they may share names with valid page routes
-	if (fsInfo.existsAtRootAsFile) {
+	// Directories are allowed — they may share names with valid page routes.
+	// A trailing slash can't address a file, but Windows still stats `file.pdf/`
+	// as one, so such URLs are left to the router. (#19207)
+	if (fsInfo.existsAtRootAsFile && !pathname.endsWith('/')) {
 		return { action: 'block', pathname };
 	}
 
@@ -96,6 +99,8 @@ export function evaluateRouteGuard(
  */
 export function routeGuardMiddleware(settings: AstroSettings): vite.Connect.NextHandleFunction {
 	const { config } = settings;
+	const { devRoot } = resolveDevRoot(config.base, config.site);
+	const devRootPrefix = devRoot.endsWith('/') ? devRoot : devRoot + '/';
 
 	return function devRouteGuard(req, res, next) {
 		const url = req.url;
@@ -110,6 +115,16 @@ export function routeGuardMiddleware(settings: AstroSettings): vite.Connect.Next
 			pathname = decodeURI(new URL(url, 'http://localhost').pathname);
 		} catch {
 			return next();
+		}
+
+		// This middleware runs before `baseMiddleware`, so strip `base` here to check the
+		// file Vite would actually serve (`/docs/README.md` → `<root>/README.md`). (#19207)
+		if (devRootPrefix !== '/') {
+			if (pathname === devRoot || pathname === devRootPrefix) {
+				pathname = '/';
+			} else if (pathname.startsWith(devRootPrefix)) {
+				pathname = pathname.slice(devRootPrefix.length - 1);
+			}
 		}
 
 		const resolved = new URL('.' + pathname, config.root);
@@ -128,7 +143,7 @@ export function routeGuardMiddleware(settings: AstroSettings): vite.Connect.Next
 			!VITE_INTERNAL_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 		) {
 			try {
-				const stat = fs.statSync(new URL('.' + pathname, config.root));
+				const stat = fs.statSync(resolved);
 				fsInfo.existsAtRootAsFile = stat.isFile();
 			} catch {
 				// Path doesn't exist
