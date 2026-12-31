@@ -45,10 +45,10 @@ import Header from '../components/Header.astro';
 			<h1>Login</h1>
 			<form action="/login.form" method="POST">
 				<label for="name">Name</label>
-				<input type="text" name="name" />
+				<input type="text" id="name" name="name" autocomplete="username" />
 
 				<label for="password">Password</label>
-				<input type="password" name="password" />
+				<input type="password" id="password" name="password" autocomplete="current-password" />
 
 				<input type="submit" value="Submit" />
 			</form>
