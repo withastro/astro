@@ -288,7 +288,7 @@ export default function astro({
 							// SSR script only exists to make them appear in the module graph.
 							if (this.environment.config.consumer === 'server') {
 								return {
-									code: `/* client script, empty in SSR: ${id} */`,
+									code: '',
 									moduleType: 'ts',
 								};
 							}

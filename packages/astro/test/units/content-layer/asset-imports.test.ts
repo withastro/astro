@@ -76,8 +76,6 @@ function assertImagesResolve(entries: Array<any>) {
 	for (const entry of entries) {
 		const src = SRCS[entry.id];
 
-		// 7.2.3 stores the plain src and records where the image fields live,
-		// instead of keeping an `__ASTRO_IMAGE_`-prefixed string in the data.
 		assert.equal(entry.data.image, src, `${entry.id}: stored src`);
 		assert.equal(entry.data.banner.image, src, `${entry.id}: stored nested src`);
 		assert.deepEqual(
@@ -99,6 +97,24 @@ function assertImagesResolve(entries: Array<any>) {
 }
 
 describe('Content Layer - Asset Imports', () => {
+	it('keeps text literal alongside declared image fields', async () => {
+		const alt = '__ASTRO_IMAGE_./label.png';
+		const [entry] = await syncCollection(async () => [
+			{ id: 'post', image: './cover.png', banner: { image: './cover.png', alt } },
+		]);
+
+		assert.deepEqual(entry.data.banner, { image: './cover.png', alt });
+		assert.deepEqual(entry.imageImports, EXPECTED_IMAGE_PATHS);
+		assert.deepEqual(entry.assetImports, ['./cover.png']);
+	});
+
+	it('only generates imports for local image paths without queries or fragments', () => {
+		assert.equal(imageSrcToImportId('./cover.png?preview=small.png'), undefined);
+		assert.equal(imageSrcToImportId('./cover.png#preview.png'), undefined);
+		assert.equal(imageSrcToImportId('https://example.com/cover.png'), undefined);
+		assert.ok(imageSrcToImportId('@images/cover.PNG', FILE_PATH));
+	});
+
 	it('generates unique symbol names for imports with colliding shorthashes', async () => {
 		// "Aa" and "BB" produce identical Java-style hashCode values (both = 2112),
 		// so image paths differing only by this substitution previously generated
@@ -159,12 +175,8 @@ describe('Content Layer - Asset Imports', () => {
 					context.store.set({ id, data, filePath: FILE_PATH });
 				}
 
-				// Second pass: a loader that enriches an entry after the initial store
-				// (attaching a sibling file's contents, a computed field, ...) reads the
-				// stored entry back and re-stores it. `set()` strips the image prefix in
-				// place on the first pass, so on this pass there is no prefix left to
-				// re-discover — the entry's recorded `imageImports` are the only record
-				// of where the images live, and must survive the round-trip.
+				// A loader enriching stored entries sees only plain strings, so it relies on
+				// the recorded image paths surviving the round trip.
 				for (const entry of context.store.values()) {
 					context.store.set({ ...entry, data: { ...entry.data, enriched: true } });
 				}

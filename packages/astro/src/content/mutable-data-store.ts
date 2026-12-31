@@ -5,7 +5,7 @@ import { forEach } from 'neotraverse';
 import { imageSrcToImportId } from '../assets/utils/resolveImports.js';
 import { AstroError, AstroErrorData } from '@astrojs/runtime/_internal/core/errors/index.js';
 import type { AstroLogger } from '../core/logger/core.js';
-import { DATA_STORE_MANIFEST_FILE, IMAGE_IMPORT_PREFIX } from './consts.js';
+import { DATA_STORE_MANIFEST_FILE } from './consts.js';
 import {
 	ChunkedWriter,
 	type DataStoreManifest,
@@ -14,7 +14,7 @@ import {
 	serializeDataStore,
 } from './data-store-writer.js';
 import { ChunkedCollectionParser, type DataEntry, ImmutableDataStore } from './data-store.js';
-import { contentModuleToId } from './utils.js';
+import { contentModuleToId, ImageImport } from './utils.js';
 
 const SAVE_DEBOUNCE_MS = 500;
 
@@ -431,16 +431,13 @@ export default new Map([\n${lines.join(',\n')}]);
 				for (const existingImagePath of incomingImageImports ?? []) {
 					recordImageImport([...existingImagePath]);
 				}
-				// Image fields are prefixed during schema parsing. Record their locations and
-				// strip the prefix so the stored data holds a plain, devalue-serializable src
-				// string. The recorded paths let read-time resolution rewrite only these fields
-				// without traversing or cloning the rest of the data.
+				// Store plain, devalue-serializable paths. The recorded locations let read-time
+				// resolution rewrite only schema-declared images without traversing the entry.
 				forEach(data, function (ctx, val) {
-					if (typeof val === 'string' && val.startsWith(IMAGE_IMPORT_PREFIX)) {
-						const src = val.replace(IMAGE_IMPORT_PREFIX, '');
-						foundAssets.add(src);
+					if (val instanceof ImageImport) {
+						foundAssets.add(val.src);
 						recordImageImport(ctx.path.map((segment) => segment as string | number));
-						ctx.update(src);
+						ctx.update(val.src);
 					}
 				});
 

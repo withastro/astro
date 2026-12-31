@@ -30,6 +30,16 @@ describe('<script src> with a root-relative path', () => {
 		return client.transformRequest(`/src/${component}?astro&type=script&index=0&lang.ts`);
 	}
 
+	it('keeps the component path out of the server placeholder', async () => {
+		const ssr = server.environments.ssr;
+		await ssr.transformRequest('/src/Bundled.astro');
+		const result = await ssr.transformRequest(
+			'/src/Bundled.astro?astro&type=script&index=0&lang.ts',
+		);
+		assert.ok(result);
+		assert.doesNotMatch(result.code, /Bundled\.astro/);
+	});
+
 	it('bundles a source file', async () => {
 		const result = await loadScript('Bundled.astro');
 		assert.match(result?.code ?? '', /local\.ts/);
