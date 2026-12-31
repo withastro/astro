@@ -7377,8 +7377,8 @@ importers:
         specifier: ^0.0.16
         version: 0.0.16
       '@vscode/test-electron':
-        specifier: ^3.1.0
-        version: 3.1.0(supports-color@10.2.2)
+        specifier: ^4.0.0
+        version: 4.0.0
       mocha:
         specifier: ^12.0.3
         version: 12.0.3
@@ -7429,8 +7429,8 @@ importers:
         specifier: ^0.0.16
         version: 0.0.16
       '@vscode/test-electron':
-        specifier: ^3.1.0
-        version: 3.1.0(supports-color@10.2.2)
+        specifier: ^4.0.0
+        version: 4.0.0
       '@vscode/vsce':
         specifier: ^4.1.1
         version: 4.1.1(supports-color@10.2.2)
@@ -12449,9 +12449,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  '@vscode/test-electron@3.1.0':
-    resolution: {integrity: sha512-CRqv5u+YYoseuNVJ6Tyo4k0sF0mx4qnKMihRB0PjsUF8Dc0WKtCXo6CNL6nWWm5esfFQsQA/pejMj4ZbpJVLTw==}
-    engines: {node: '>=22'}
+  '@vscode/test-electron@4.0.0':
+    resolution: {integrity: sha512-J4g9QMPjnwC/CcM1d2c1EmM0Lb05dfiT1hQHiNijmvBVaG71CPecZGOG+yeulPKgDDD8GL4L68Gg0LrlyO4eWw==}
+    engines: {node: '>=24.5'}
 
   '@vscode/vsce-sign-alpine-arm64@2.0.8':
     resolution: {integrity: sha512-3HSEDf4R2zhI3/eckZPWBoeFUiLpnG9O0/NBW8xCM3j+Ri0uhmOPvCDuCYsUmIsFVUJETaMu+JMY2DF8v8hNPg==}
@@ -22311,15 +22311,11 @@ snapshots:
     transitivePeerDependencies:
       - monocart-coverage-reports
 
-  '@vscode/test-electron@3.1.0(supports-color@10.2.2)':
+  '@vscode/test-electron@4.0.0':
     dependencies:
-      http-proxy-agent: 7.0.2(supports-color@10.2.2)
-      https-proxy-agent: 7.0.6(supports-color@10.2.2)
       jszip: 3.10.2
       ora: 8.2.0
       semver: 7.8.6
-    transitivePeerDependencies:
-      - supports-color
 
   '@vscode/vsce-sign-alpine-arm64@2.0.8':
     optional: true
