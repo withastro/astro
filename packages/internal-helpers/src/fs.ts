@@ -52,8 +52,10 @@ export async function copyFilesToFolder(
 
 	let commonAncestor = nodePath.dirname(fileList[0]);
 	for (const file of fileList.slice(1)) {
-		while (!file.startsWith(commonAncestor)) {
+		let relativeFile = nodePath.relative(commonAncestor, file);
+		while (relativeFile === '..' || relativeFile.startsWith(`..${nodePath.sep}`)) {
 			commonAncestor = nodePath.dirname(commonAncestor);
+			relativeFile = nodePath.relative(commonAncestor, file);
 		}
 	}
 
