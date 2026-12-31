@@ -57,6 +57,12 @@ async function mouseDown(page: Page, selector: string) {
 	await page.mouse.down();
 }
 
+/** Click without navigating, so that the document request can't pass as a prefetch */
+async function clickWithoutNavigation(page: Page, selector: string) {
+	await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault()));
+	await page.locator(selector).click();
+}
+
 async function waitForPageLoad(page: Page) {
 	await page.waitForEvent('response');
 	await new Promise((res) => setTimeout(res, 500)); // wait for transition to finish
@@ -98,9 +104,9 @@ test.describe('Prefetch (default)', () => {
 		expect(reqUrls).not.toContainEqual('/prefetch-tap');
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap').click(),
+			clickWithoutNavigation(page, '#prefetch-tap'),
 		]);
-		expect(reqUrls).toContainEqual('/prefetch-tap');
+		await expectUrlPrefetched('/prefetch-tap', page);
 	});
 
 	test('data-astro-prefetch="tap" should prefetch on tap when clicking a nested child element', async ({
@@ -111,9 +117,9 @@ test.describe('Prefetch (default)', () => {
 		expect(reqUrls).not.toContainEqual('/prefetch-tap-nested');
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap-nested span').click(),
+			clickWithoutNavigation(page, '#prefetch-tap-nested span'),
 		]);
-		expect(reqUrls).toContainEqual('/prefetch-tap-nested');
+		await expectUrlPrefetched('/prefetch-tap-nested', page);
 	});
 
 	test('data-astro-prefetch="hover" should prefetch on hover', async ({ page, astro }) => {
@@ -178,7 +184,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlNotPrefetched('/prefetch-default', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-default').click(),
+			clickWithoutNavigation(page, '#prefetch-default'),
 		]);
 		await expectUrlPrefetched('/prefetch-default', page);
 	});
@@ -203,7 +209,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlNotPrefetched('/prefetch-tap', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap').click(),
+			clickWithoutNavigation(page, '#prefetch-tap'),
 		]);
 		await expectUrlPrefetched('/prefetch-tap', page);
 	});
@@ -225,7 +231,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlNotPrefetched('/prefetch-tap', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap').click(),
+			clickWithoutNavigation(page, '#prefetch-tap'),
 		]);
 		await expectUrlPrefetched('/prefetch-tap', page);
 		expect(pageErrors).toEqual([]);
@@ -239,7 +245,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlNotPrefetched('/prefetch-tap-nested', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap-nested span').click(),
+			clickWithoutNavigation(page, '#prefetch-tap-nested span'),
 		]);
 		await expectUrlPrefetched('/prefetch-tap-nested', page);
 	});
@@ -252,7 +258,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'tap')", () => {
 		await expectUrlNotPrefetched('/prefetch-default-nested', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-default-nested span').click(),
+			clickWithoutNavigation(page, '#prefetch-default-nested span'),
 		]);
 		await expectUrlPrefetched('/prefetch-default-nested', page);
 	});
@@ -325,7 +331,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'load')", () => {
 		await expectUrlNotPrefetched('/prefetch-tap', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap').click(),
+			clickWithoutNavigation(page, '#prefetch-tap'),
 		]);
 		await expectUrlPrefetched('/prefetch-tap', page);
 	});
@@ -338,7 +344,7 @@ test.describe("Prefetch (prefetchAll: true, defaultStrategy: 'load')", () => {
 		await expectUrlNotPrefetched('/prefetch-tap-nested', page);
 		await Promise.all([
 			page.waitForEvent('request'), // wait prefetch request
-			page.locator('#prefetch-tap-nested span').click(),
+			clickWithoutNavigation(page, '#prefetch-tap-nested span'),
 		]);
 		await expectUrlPrefetched('/prefetch-tap-nested', page);
 	});
