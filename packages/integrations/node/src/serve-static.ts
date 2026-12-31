@@ -33,9 +33,11 @@ export function resolveStaticPath(client: string, urlPath: string) {
 	let isDirectory = false;
 	let isFile = false;
 	try {
-		const stat = fs.lstatSync(filePath);
-		isDirectory = stat.isDirectory();
-		isFile = stat.isFile();
+		const stat = fs.lstatSync(filePath, { throwIfNoEntry: false });
+		if (stat) {
+			isDirectory = stat.isDirectory();
+			isFile = stat.isFile();
+		}
 	} catch {}
 
 	return { filePath: resolved, isDirectory, isFile };
