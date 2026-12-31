@@ -219,6 +219,8 @@ export class AstroSession {
 			data: cloned,
 			expires,
 		});
+		// Pending deletes are applied when the session is saved, so drop any for this key.
+		this.#toDelete.delete(key);
 		this.#dirty = true;
 	}
 
