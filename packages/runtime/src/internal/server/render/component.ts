@@ -75,20 +75,86 @@ function isHTMLComponent(Component: unknown) {
 // a wrapper inside an attribute value of the slotted HTML can never be removed together with
 // just one of the surrounding quotes, which would let the rest of the value be parsed as markup.
 const SLOT_WRAPPER_ATTRS = String.raw`(?:\s+[^\s"'<>/=]+(?:="[^"<>]*")?)*\s*`;
-const ASTRO_SLOT_EXP = new RegExp(String.raw`<astro-slot${SLOT_WRAPPER_ATTRS}>|</astro-slot>`, 'g');
-const ASTRO_STATIC_SLOT_EXP = new RegExp(
-	String.raw`<astro-static-slot${SLOT_WRAPPER_ATTRS}>|</astro-static-slot>`,
-	'g',
-);
+
+/**
+ * Slot HTML prepared for a framework component render whose slot wrappers are removed
+ * from the renderer output afterwards.
+ */
+export interface StaticSlots {
+	/** Random value that neither the slot HTML nor the component's own output can contain. */
+	token: string;
+	/** The HTML of each slot, indexed by the number in its marker. */
+	values: string[];
+	/** The slots to pass to the renderer, each starting with a marker comment. */
+	children: Record<string, any>;
+}
+
+function slotMarker(token: string, index: number | string) {
+	return `<!--astro-slot:${token}:${index}-->`;
+}
+
+/**
+ * Starts the HTML of each slot with a comment that carries a random token and the slot's index.
+ * Renderers place slot HTML directly inside their wrapper element, so the marker sits right
+ * after the wrapper's opening tag, and the slot HTML is followed by its closing tag. This lets
+ * {@link removeStaticAstroSlot} find exactly the wrappers the renderer added.
+ */
+export function markStaticSlots(slots: Record<string, any>): StaticSlots {
+	const token = crypto.randomUUID().replaceAll('-', '');
+	const values: string[] = [];
+	const children: Record<string, any> = {};
+	for (const [key, value] of Object.entries(slots)) {
+		if (value == null) {
+			children[key] = value;
+			continue;
+		}
+		const html = String(value);
+		children[key] = markHTMLString(slotMarker(token, values.length) + html);
+		values.push(html);
+	}
+	return { token, values, children };
+}
 
 /**
  * Removes the `<astro-static-slot>` wrappers (or `<astro-slot>` for renderers without
- * static slot support) that a framework renderer puts around slotted Astro HTML.
- * Only complete opening and closing wrapper tags are removed.
+ * static slot support) that a framework renderer put around slot HTML prepared by
+ * {@link markStaticSlots}, together with the marker comments.
+ *
+ * A wrapper is only removed when its opening tag is directly followed by a marker with the
+ * same token and the marked slot HTML is directly followed by the closing tag. Wrapper-like
+ * text anywhere else in `html`, for example in `<script>` content or in attribute values,
+ * is left as it is.
  */
-export function removeStaticAstroSlot(html: string, supportsAstroStaticSlot = true) {
-	const exp = supportsAstroStaticSlot ? ASTRO_STATIC_SLOT_EXP : ASTRO_SLOT_EXP;
-	return html.replace(exp, '');
+export function removeStaticAstroSlot(
+	html: string,
+	{ token, values }: Pick<StaticSlots, 'token' | 'values'>,
+	supportsAstroStaticSlot = true,
+): string {
+	const tag = supportsAstroStaticSlot ? 'astro-static-slot' : 'astro-slot';
+	const closingTag = `</${tag}>`;
+	const wrapperExp = new RegExp(
+		`<${tag}${SLOT_WRAPPER_ATTRS}>${slotMarker(token, String.raw`(\d+)`)}`,
+		'g',
+	);
+	let output = '';
+	let last = 0;
+	let match: RegExpExecArray | null;
+	while ((match = wrapperExp.exec(html))) {
+		const contentStart = match.index + match[0].length;
+		const value = values[Number(match[1])];
+		if (
+			value !== undefined &&
+			html.startsWith(value, contentStart) &&
+			html.startsWith(closingTag, contentStart + value.length)
+		) {
+			output += html.slice(last, match.index) + value;
+			last = contentStart + value.length + closingTag.length;
+			wrapperExp.lastIndex = last;
+		}
+	}
+	output += html.slice(last);
+	// Markers left behind by renderers that insert slot HTML without a wrapper, or change it.
+	return output.replace(new RegExp(slotMarker(token, String.raw`\d+`), 'g'), '');
 }
 
 async function renderFrameworkComponent(
@@ -127,6 +193,14 @@ async function renderFrameworkComponent(
 	const probableRendererNames = guessRenderers(metadata.componentUrl);
 	const validRenderers = renderers.filter((r) => r.name !== 'astro:jsx');
 	const { children, slotInstructions } = await renderSlots(result, slots);
+	// The slot wrappers of a renderer's output are removed when the component is not hydrated,
+	// except for pages and the `astro:jsx` renderer, whose output is written as it is.
+	let staticSlots: StaticSlots | undefined;
+	const staticSlotChildren = (r: SSRLoadedRenderer) => {
+		if (hydration || isPage || r.name === 'astro:jsx') return children;
+		staticSlots = markStaticSlots(children);
+		return staticSlots.children;
+	};
 
 	// Call the renderers `check` hook to see if any claim this component.
 	let renderer: SSRLoadedRenderer | undefined;
@@ -276,7 +350,7 @@ async function renderFrameworkComponent(
 					{ result, options: renderer.options },
 					Component,
 					propsWithoutTransitionAttributes,
-					children,
+					staticSlotChildren(renderer),
 					metadata,
 				));
 			} else {
@@ -303,7 +377,7 @@ If you're still stuck, please open an issue on GitHub or join us at https://astr
 				{ result, options: renderer.options },
 				Component,
 				propsWithoutTransitionAttributes,
-				children,
+				staticSlotChildren(renderer),
 				metadata,
 			));
 			if (process.env.NODE_ENV === 'development')
@@ -348,9 +422,10 @@ If you're still stuck, please open an issue on GitHub or join us at https://astr
 					destination.write(html);
 				} else if (html && html.length > 0) {
 					// Only renderer output can carry `<astro-static-slot>`; Astro's own markup never does.
-					const output = renderer
-						? removeStaticAstroSlot(html, renderer.ssr?.supportsAstroStaticSlot)
-						: html;
+					const output =
+						renderer && staticSlots
+							? removeStaticAstroSlot(html, staticSlots, renderer.ssr?.supportsAstroStaticSlot)
+							: html;
 					destination.write(markHTMLString(output));
 				}
 			},
