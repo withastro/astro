@@ -157,7 +157,6 @@
     "neotraverse": "^1.0.2",
     "obug": "^3.0.0",
     "p-limit": "^7.3.3",
-    "p-queue": "^10.0.0",
     "package-manager-detector": "^1.10.0",
     "piccolore": "^0.1.3",
     "picomatch": "^4.0.7",

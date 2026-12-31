@@ -2,7 +2,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import type { MarkdownRenderer } from '@astrojs/internal-helpers/markdown';
-import PQueue from 'p-queue';
+import pLimit from 'p-limit';
 import type { FSWatcher } from 'vite';
 import xxhash from 'xxhash-wasm';
 import type * as z from 'zod/v4';
@@ -87,7 +87,7 @@ export class ContentLayer {
 	#writesStoredCollections: boolean;
 	#dev: boolean;
 
-	#queue: PQueue;
+	#queue = pLimit({ concurrency: 1, rejectOnClear: true });
 
 	constructor({
 		settings,
@@ -108,9 +108,7 @@ export class ContentLayer {
 		this.#contentConfigObserver = contentConfigObserver;
 		if (watcher) {
 			this.#watcher = createWatcherWrapper(watcher);
-		}
-		this.#queue = new PQueue({ concurrency: 1 });
-		if (watcher) {
+
 			// Loaders update the store outside of syncs when watched files change, so the collection
 			// of each file and the collections with a storage driver are written again after each
 			// store write. Syncs write them themselves.
@@ -139,14 +137,12 @@ export class ContentLayer {
 				) {
 					return;
 				}
-				this.#queue
-					.add(() => this.#writeStoredCollections(collections))
-					.catch((error) => {
-						this.#logger.error(
-							'content',
-							`Could not write the collections with a storage driver: ${error.message}`,
-						);
-					});
+				this.#queue(() => this.#writeStoredCollections(collections)).catch((error) => {
+					this.#logger.error(
+						'content',
+						`Could not write the collections with a storage driver: ${error.message}`,
+					);
+				});
 			});
 		}
 	}
@@ -155,7 +151,7 @@ export class ContentLayer {
 	 * Whether the content layer is currently loading content
 	 */
 	get loading() {
-		return this.#queue.size > 0 || this.#queue.pending > 0;
+		return this.#queue.pendingCount > 0 || this.#queue.activeCount > 0;
 	}
 
 	get store() {
@@ -169,7 +165,7 @@ export class ContentLayer {
 		this.#unsubscribe?.();
 		this.#unsubscribe = this.#contentConfigObserver.subscribe(async (ctx) => {
 			if (ctx.status === 'loaded' && ctx.config.digest !== this.#lastConfigDigest) {
-				this.sync();
+				this.syncInBackground();
 			}
 		});
 	}
@@ -179,7 +175,7 @@ export class ContentLayer {
 	}
 
 	dispose() {
-		this.#queue.clear();
+		this.#queue.clearQueue();
 		this.#unsubscribe?.();
 		this.#unsubscribeStoreWrites?.();
 		this.#watcher?.removeAllTrackedListeners();
@@ -270,7 +266,15 @@ export class ContentLayer {
 	 */
 
 	sync(options: RefreshContentOptions = {}): Promise<void> {
-		return this.#queue.add(() => this.#doSync(options));
+		return this.#queue(() => this.#doSync(options));
+	}
+
+	syncInBackground() {
+		this.sync().catch((err) => {
+			if (err?.name !== 'AbortError') {
+				this.#logger.error('content', err instanceof Error ? err.message : String(err));
+			}
+		});
 	}
 
 	async #doSync(options: RefreshContentOptions) {

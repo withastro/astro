@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import { recordTiming, time } from '@astrojs/internal-helpers/timings';
 import PLimit from 'p-limit';
-import PQueue from 'p-queue';
 import colors from 'piccolore';
 import type { ViteBuilder } from 'vite';
 import {
@@ -402,11 +401,11 @@ async function generatePagesInBuildScope(
 				loadImageService: () => loadBuildImageService(builder, options.settings),
 				referencedImages: images.referencedImages,
 			});
-			const queue = new PQueue({ concurrency: Math.max(cpuCount, 1) });
+			const limit = PLimit(Math.max(cpuCount, 1));
 			const errors: Error[] = [];
 
 			const assetsTimer = performance.now();
-			for (const [originalPath, transforms] of staticImageList) {
+			await limit.map(staticImageList, async ([originalPath, transforms]) => {
 				// Process each source image in parallel based on the queue’s concurrency
 				// (`cpuCount`). Process each transform for a source image sequentially.
 				//
@@ -461,25 +460,18 @@ async function generatePagesInBuildScope(
 				// was half of Option 3.
 				//
 				// If looking to optimize further, please consider the following:
-				// * Avoid `queue.add()` in an async for loop. Notice the `await
-				//   queue.onIdle();` after this loop. We do not want to create a scenario
-				//   where tasks are added to the queue after the queue.onIdle() resolves.
-				//   This can break tests and create annoying race conditions.
 				// * Exposing a concurrency property in `astro.config.mjs` to allow users
 				//   to override Node’s os.availableParallelism() default.
 				// * Create a proper performance benchmark for asset transformations of
 				//   projects in varying sizes of source images and transforms.
-				queue
-					.add(() => generateImagesForPath(originalPath, transforms, assetsCreationPipeline))
-					.catch((e) => {
-						logger.warn('build', `Unable to generate optimized image for ${originalPath}: ${e}`);
-						errors.push(
-							new Error(`Error generating image for ${originalPath}: ${e}`, { cause: e }),
-						);
-					});
-			}
+				try {
+					await generateImagesForPath(originalPath, transforms, assetsCreationPipeline);
+				} catch (e) {
+					logger.warn('build', `Unable to generate optimized image for ${originalPath}: ${e}`);
+					errors.push(new Error(`Error generating image for ${originalPath}: ${e}`, { cause: e }));
+				}
+			});
 
-			await queue.onIdle();
 			if (errors.length === 1) {
 				throw errors[0];
 			} else if (errors.length > 1) {
