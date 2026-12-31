@@ -130,6 +130,7 @@
     "@astrojs/markdown-satteri": "workspace:^",
     "@astrojs/runtime": "workspace:^",
     "@astrojs/telemetry": "workspace:^",
+    "@astrojs/ts-content-mapper": "workspace:^",
     "@astrojs/vite-plugin-astro": "workspace:^",
     "@capsizecss/unpack": "^4.0.1",
     "@clack/prompts": "^1.9.0",

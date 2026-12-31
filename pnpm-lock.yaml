@@ -565,6 +565,9 @@ importers:
       '@astrojs/telemetry':
         specifier: workspace:^
         version: link:../telemetry
+      '@astrojs/ts-content-mapper':
+        specifier: workspace:^
+        version: link:../language-tools/ts-content-mapper
       '@astrojs/vite-plugin-astro':
         specifier: workspace:^
         version: link:../vite-plugin-astro
@@ -7407,6 +7410,9 @@ importers:
       '@astrojs/language-server':
         specifier: ^2.17.4
         version: link:../language-server
+      '@astrojs/ts-content-mapper':
+        specifier: workspace:*
+        version: link:../ts-content-mapper
       '@astrojs/ts-plugin':
         specifier: ^1.11.1
         version: link:../ts-plugin

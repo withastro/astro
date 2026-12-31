@@ -12,8 +12,9 @@ import {
 } from '@volar/vscode';
 import * as vscode from 'vscode';
 import * as lsp from 'vscode-languageclient/node';
+import { activateContentMapper } from './contentMapper.js';
 
-let client: lsp.BaseLanguageClient;
+let client: lsp.LanguageClient;
 
 type InitOptions = {
 	typescript: {
@@ -70,13 +71,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 	const shouldDisableAutoImportCache =
 		vscode.workspace.getConfiguration('astro').get('auto-import-cache.enabled') === false;
 
-	const initializationOptions = {
-		typescript: {
-			tsdk: (await getTsdk(context))!.tsdk,
-		},
-		contentIntellisense: hasContentIntellisense,
-		disableAutoImportCache: shouldDisableAutoImportCache,
-	} satisfies InitOptions;
+	const tsdk = (await getTsdk(context))!.tsdk;
+
+	// The server picks its TypeScript features at startup, so a change of owner needs a restart.
+	let typescriptHandledByContentMapper = false;
+	await activateContentMapper(context, (handled) => {
+		typescriptHandledByContentMapper = handled;
+		if (client?.isRunning()) {
+			client
+				.restart()
+				.catch((error) => console.error('Failed to restart the Astro language server:', error));
+		}
+	});
+
+	const initializationOptions = () =>
+		({
+			typescript: { tsdk },
+			contentIntellisense: hasContentIntellisense,
+			disableAutoImportCache: shouldDisableAutoImportCache,
+			typescriptHandledByContentMapper,
+		}) satisfies InitOptions;
 
 	const clientOptions = {
 		documentSelector: [
