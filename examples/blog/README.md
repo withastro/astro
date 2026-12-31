@@ -53,6 +53,8 @@ There's nothing special about `src/components/`, but that's where we like to put
 
 The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
 
+Use `YYYY-MM-DD` for dates without a time (e.g. `pubDate: '2024-06-19'`). The starter displays dates in UTC so that the same post shows the same date wherever you build the site.
+
 Any static assets, like images, can be placed in the `public/` directory.
 
 ## 🧞 Commands
