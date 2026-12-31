@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import * as cheerio from 'cheerio';
-import eol from 'eol';
 import { type Fixture, loadFixture } from './test-utils.ts';
 
 describe('PostCSS', () => {
@@ -55,6 +54,6 @@ describe('PostCSS', () => {
 			.replace(/\s/g, '')
 			.replace('/n', '');
 		// neither minified nor prefixed
-		assert.equal(eol.lf(publicCSS), '.global{appearance:none;}');
+		assert.equal(publicCSS, '.global{appearance:none;}');
 	});
 });

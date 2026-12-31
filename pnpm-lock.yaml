@@ -574,9 +574,6 @@ importers:
       '@clack/prompts':
         specifier: ^1.9.0
         version: 1.9.0
-      '@oslojs/encoding':
-        specifier: ^1.1.0
-        version: 1.1.0
       am-i-vibing:
         specifier: ^0.5.0
         version: 0.5.0
@@ -658,9 +655,6 @@ importers:
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
-      rolldown:
-        specifier: ~1.5.0
-        version: 1.5.0
       shiki:
         specifier: ^4.6.1
         version: 4.6.1
@@ -740,9 +734,6 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      eol:
-        specifier: ^0.10.0
-        version: 0.10.0
       expect-type:
         specifier: ^1.4.0
         version: 1.4.0
@@ -13709,9 +13700,6 @@ packages:
     resolution: {integrity: sha512-xUtoPkMggbz0MPyPiIWr1Kp4aeWJjDZ6SMvURhimjdZgsRuDplF5/s9hcgGhyXMhs+6vpnuoiZ2kFiu3FMnS8Q==}
     engines: {node: '>=18'}
 
-  eol@0.10.0:
-    resolution: {integrity: sha512-+w3ktYrOphcIqC1XKmhQYvM+o2uxgQFiimL7B6JPZJlWVxf7Lno9e/JWLPIgbHo7DoZ+b7jsf/NzrUcNe6ZTZQ==}
-
   error-stack-parser-es@1.0.5:
     resolution: {integrity: sha512-5qucVt2XcuGMcEGgWI7i+yZpmpByQ8J1lHhcL7PwqCwu9FPP3VUXzT4ltHe5i2z9dePwEHcDVOAfSnHsOlCXRA==}
 
@@ -23624,8 +23612,6 @@ snapshots:
   env-paths@3.0.0: {}
 
   environment@1.1.0: {}
-
-  eol@0.10.0: {}
 
   error-stack-parser-es@1.0.5: {}
 
