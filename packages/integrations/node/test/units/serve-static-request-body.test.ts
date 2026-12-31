@@ -9,19 +9,22 @@ describe('createStaticHandler', () => {
 	let port: number;
 	let bodyAccessedBeforeSsr: boolean | undefined;
 
+	// Use a missing client directory so every request falls through to the SSR handler.
+	const options = {
+		server: new URL('../../dist/', import.meta.url).href,
+		client: new URL('../../dist-client-missing/', import.meta.url).href,
+		port: 0,
+	};
+
 	before(async () => {
-		// `resolveClientDir` walks up from `dist/serve-static.js` to the folder named
-		// like `options.server`, so point it at `dist/` and use a client folder that
-		// doesn't exist: every request falls through to the SSR handler.
-		const server_ = new URL('../../dist/', import.meta.url).href;
-		const client = new URL('../../dist-client-missing/', import.meta.url).href;
 		const app = {
 			removeBase: (p: string) => p,
-			match: () => undefined,
+			match: (request: Request) => (request.method === 'GET' ? { prerender: true } : undefined),
 			manifest: { trailingSlash: 'ignore', buildFormat: 'directory', assetsDir: '_astro' },
 		};
-		const handler = createStaticHandler(app as any, { client, server: server_, port: 0 } as any, [
-			{ pathname: '/one', headers: [{ key: 'X-Test', value: '1' }] },
+		const handler = createStaticHandler(app as any, options as any, [
+			{ pathname: 'one/', headers: [{ key: 'X-Test', value: '1' }] },
+			{ pathname: '/one', headers: [{ key: 'X-Test', value: '2' }] },
 		]);
 
 		server = http.createServer((req, res) => {
@@ -47,6 +50,19 @@ describe('createStaticHandler', () => {
 
 	after(() => {
 		server.close();
+	});
+
+	it('can start with malformed paths in _headers.json', () => {
+		for (const invalid of [{}, [null], [{ pathname: 1 }]]) {
+			assert.doesNotThrow(() => createStaticHandler({} as any, options as any, invalid as any));
+		}
+	});
+
+	it('uses the first matching headers when paths normalize to the same route', async () => {
+		const res = await fetch(`http://127.0.0.1:${port}/one`);
+		assert.equal(res.headers.get('X-Test'), '1');
+		const other = await fetch(`http://127.0.0.1:${port}/other`);
+		assert.equal(other.headers.get('X-Test'), null);
 	});
 
 	it('does not touch the request body when matching routes for static headers', async () => {
