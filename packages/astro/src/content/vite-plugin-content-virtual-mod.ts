@@ -38,7 +38,7 @@ import {
 import type { MutableDataStore } from './mutable-data-store.js';
 import { getDataStoreChunkSize, getDataStoreDir, getDataStoreFile } from './paths.js';
 import { readStoredCollectionsManifest, type StoredCollectionsManifest } from './storage-sync.js';
-import { getContentPaths, isDeferredModule } from './utils.js';
+import { getContentPaths, isDeferredModule, resolvePathFromRoot } from './utils.js';
 
 interface AstroContentVirtualModPluginParams {
 	settings: AstroSettings;
@@ -261,7 +261,7 @@ export function astroContentVirtualModPlugin({
 					const fileName = params.get('fileName');
 					let importPath = undefined;
 					if (fileName && URL.canParse(fileName, settings.config.root.toString())) {
-						importPath = fileURLToPath(new URL(fileName, settings.config.root));
+						importPath = fileURLToPath(resolvePathFromRoot(fileName, settings.config.root));
 					}
 					if (importPath) {
 						return await this.resolve(`${importPath}?${CONTENT_RENDER_FLAG}`);

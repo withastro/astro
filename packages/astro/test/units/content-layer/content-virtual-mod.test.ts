@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import nodeFs from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { CONTENT_RENDER_FLAG } from '../../../dist/content/consts.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { getDataStoreFile } from '../../../dist/content/paths.js';
+import { contentModuleToId } from '../../../dist/content/utils.js';
 import {
 	astroContentVirtualModPlugin,
 	attachDataStoreInvalidation,
@@ -79,6 +81,24 @@ function countClientReloads(server: ReturnType<typeof createMockViteDevServer>) 
 }
 
 describe('astroContentVirtualModPlugin', () => {
+	it('resolves a deferred content module on another Windows drive', {
+		skip: process.platform !== 'win32',
+	}, async () => {
+		const settings = createMinimalSettings(new URL('file:///C:/project/'));
+		const plugin = astroContentVirtualModPlugin({ settings, fs: nodeFs });
+		assert.ok(plugin.resolveId && typeof plugin.resolveId === 'object');
+		const context = {
+			async resolve(id: string) {
+				assert.equal(id, `${fileURLToPath('file:///E:/external/post.md')}?${CONTENT_RENDER_FLAG}`);
+				return { id: 'resolved-module' };
+			},
+		};
+
+		// @ts-expect-error - mock context supplies the hook behavior this path uses
+		const result = await plugin.resolveId.handler.call(context, contentModuleToId('E:/external/post.md'));
+		assert.deepEqual(result, { id: 'resolved-module' });
+	});
+
 	it('loads chunk files through validated virtual modules', async () => {
 		const root = createTempDir('content-virtual-mod-chunks-test-');
 		const dataStoreDir = new URL('./.astro/data-store/', root);

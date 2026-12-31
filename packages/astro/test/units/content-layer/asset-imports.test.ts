@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { imageSrcToImportId } from '../../../dist/assets/utils/resolveImports.js';
 import { defineCollection } from '../../../dist/content/config.js';
 import { ContentLayer } from '../../../dist/content/content-layer.js';
 import { MutableDataStore } from '../../../dist/content/mutable-data-store.js';
 import { resolveEntryData } from '../../../dist/content/runtime.js';
+import { astroContentAssetPropagationPlugin } from '../../../dist/content/vite-plugin-content-assets.js';
 import { AstroLogger } from '../../../dist/core/logger/core.js';
 import { createMinimalSettings, createTempDir, createTestConfigObserver } from './test-helpers.ts';
 
@@ -99,6 +101,28 @@ function assertImagesResolve(entries: Array<any>) {
 }
 
 describe('Content Layer - Asset Imports', () => {
+	it('uses the absolute importer path for an image on another Windows drive', {
+		skip: process.platform !== 'win32',
+	}, async () => {
+		const settings = createMinimalSettings(new URL('file:///C:/project/'));
+		const plugin = astroContentAssetPropagationPlugin({ settings });
+		const id = imageSrcToImportId('./shuttle.jpg', 'E:/external/post.md');
+		assert.ok(id);
+		assert.ok(plugin.resolveId && typeof plugin.resolveId === 'object');
+		const context = {
+			async resolve(source: string, importer: string) {
+				assert.equal(source, './shuttle.jpg');
+				assert.equal(importer, fileURLToPath('file:///E:/external/post.md'));
+				return { id: 'resolved-image' };
+			},
+		};
+
+		// @ts-expect-error - mock context supplies the hook behavior this path uses
+		const result = await plugin.resolveId.handler.call(context, id, undefined, {});
+		assert.ok(result && typeof result === 'object');
+		assert.match(result.id, /^resolved-image\?/);
+	});
+
 	it('generates unique symbol names for imports with colliding shorthashes', async () => {
 		// "Aa" and "BB" produce identical Java-style hashCode values (both = 2112),
 		// so image paths differing only by this substitution previously generated
