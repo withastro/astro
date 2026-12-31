@@ -5735,8 +5735,8 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0
       satteri:
-        specifier: ^0.11.7
-        version: 0.11.7
+        specifier: ^0.12.0
+        version: 0.12.0
       shiki:
         specifier: ^4.6.1
         version: 4.6.1
@@ -7584,8 +7584,8 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0
       satteri:
-        specifier: ^0.11.7
-        version: 0.11.7
+        specifier: ^0.12.0
+        version: 0.12.0
     devDependencies:
       '@types/estree':
         specifier: ^1.0.11
@@ -8731,62 +8731,57 @@ packages:
     resolution: {integrity: sha512-6XG8TZt8DVYLuGDVSpFJaSMlNowOg5RGecvWbKvlgMoqVbztUAQ3AcWq6oZ5DoCnTzNAPcO7rhkwt8ZVgrS7CQ==}
     engines: {node: '>=18'}
 
-  '@bruits/satteri-android-arm64@0.11.7':
-    resolution: {integrity: sha512-ej+1rIKs+yb6/OtcIe1SO22OXjJV0qqUopl5VNZF8Sqc/Pj4m1DXoqBQsPxW5OUYYiDUymIy6hnnn8M78VYk2w==}
+  '@bruits/satteri-android-arm64@0.12.0':
+    resolution: {integrity: sha512-SqzjjzRyEwvTdlpCG7ZysdMsM9qf2zJ+Bh56U3UQNKbaFkbENbCG7yLtGPTxRkh7Zq3xPGLHCWRTIIhZlp8nQw==}
     cpu: [arm64]
     os: [android]
 
-  '@bruits/satteri-darwin-arm64@0.11.7':
-    resolution: {integrity: sha512-yllQOX1kVWrwqL7tamQlp4NP0loIb4KuadjuNrAe4JEOerHpgYISPRDb8DqLipgvP7Ks4e87LydZpdakMR1rhQ==}
+  '@bruits/satteri-darwin-arm64@0.12.0':
+    resolution: {integrity: sha512-vjRYh6vqnrq90JB05v04sk4+MIW4GsS3a/hoahlO1H1cYdTq80E1bBnv0UprBe7THEEMw5RMUwaPqScf4amSPw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@bruits/satteri-darwin-x64@0.11.7':
-    resolution: {integrity: sha512-RMQrKzEZRZSiYyLFifiSuk0nBH6uAY1TVMNR/h/aE4rr2OS6l82e4MJTpC6H/tqSMoE+3CwbkUKBQGLHIweYlg==}
+  '@bruits/satteri-darwin-x64@0.12.0':
+    resolution: {integrity: sha512-iQ6rZhgGNvA/z0eNfd0Zp9btKxx8g28dbaACKbiMNlCXZVX7a5ZGR+eVsfL/y38HgN/lwXO+ZCUxOkS2ocT6IA==}
     cpu: [x64]
     os: [darwin]
 
-  '@bruits/satteri-freebsd-x64@0.11.7':
-    resolution: {integrity: sha512-EFlqw+RDRo3wYdy1ZSR/dNYhfWjuZL86PYwRcpLWWEZskjfpNnhIdxS13Xw2QJE1hSjTGVq4aZaVvlUjoj8p5A==}
+  '@bruits/satteri-freebsd-x64@0.12.0':
+    resolution: {integrity: sha512-AXjJUhh3Ez2a10KZAC9KV6qn1oAystJO3jISZiEsYgMaUoa2/ZZSbLClKpO7qwpqnE8xmKBAn1yrquDmMuXjzA==}
     cpu: [x64]
     os: [freebsd]
 
-  '@bruits/satteri-linux-arm64-gnu@0.11.7':
-    resolution: {integrity: sha512-aeH365GHaqv01wRSiHaGUlpL28U8e9UnV9LxjIF6BOyTj71/M5bop4HKomcis4VxFZjd68fDqNyU22yFkF/h7A==}
+  '@bruits/satteri-linux-arm64-gnu@0.12.0':
+    resolution: {integrity: sha512-1bbxVaGQQ5WQU1XE8r4rJeI6KzficJa7ceUFZffbrM3QiuouY2haehkqzi0Z16ALkEdkUQ7d6zqWTlubVbi2Yg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@bruits/satteri-linux-arm64-musl@0.11.7':
-    resolution: {integrity: sha512-72WlBhuwOHm+2Nv4Qf1WzfS75PHOLz81sYkDJnmj0Rm2C4Xax5faSiTDt7vWo1IcK6rDlkuRDNnWIw8uIKWuVQ==}
+  '@bruits/satteri-linux-arm64-musl@0.12.0':
+    resolution: {integrity: sha512-E7UKTuwy0/Dg78x/LnTraQO1RvJ1YTO18hyt2o9fSo18beuGGuKsT9wTpYk8wkAjgtXU3M/L8y42zncMK6IIYA==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@bruits/satteri-linux-x64-gnu@0.11.7':
-    resolution: {integrity: sha512-gDp4v1jjckeNCetLtrMUfDV4CKGYL6fayDPdoaQq09nkDCSrclxEFK7kAmRuHhoalgsao4bZMFqQr3HQtN2NEQ==}
+  '@bruits/satteri-linux-x64-gnu@0.12.0':
+    resolution: {integrity: sha512-huZBILf75L4RxxJy4F5/lSb4YxPbb/zOZCTdswjUfB3ByNJyUad1fM7vit0ve89NRvwUSTICLtkZ6B5d441ZWg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@bruits/satteri-linux-x64-musl@0.11.7':
-    resolution: {integrity: sha512-zqzSpQLA6V3J/TO2Vjuc1VRQPIQQdoSYmzKKFL+3GwGlbXiFQP2ZUDSLw9xlm0tTKXkCM9ANr4jMiDASZ+JGUw==}
+  '@bruits/satteri-linux-x64-musl@0.12.0':
+    resolution: {integrity: sha512-EdzNtru7m/QkAMwkvyMID0BIG0i3EfmyqYcAgHnWiigLKtELoDpdXpf2M+R7eU6hcKAEaXKKL/nGHWXPPguSkA==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@bruits/satteri-wasm32-wasi@0.11.7':
-    resolution: {integrity: sha512-L46f6rtlaBR4fsTWGCTFcXtbtka2GyM3l9TsmE0FgTxjXGq+sndYg5X3hzlhWDkNvJpRtCHCmgTRJ5+cIi4o3A==}
-    engines: {node: '>=14.0.0'}
-    cpu: [wasm32]
-
-  '@bruits/satteri-win32-arm64-msvc@0.11.7':
-    resolution: {integrity: sha512-R2+o6EbJK4pqbd086H9BGUVYAyZ5F6FnShfoyRIu0Zu9DTE3H6EU/Z+ua7p9dmYf6JQQbE9DCwwavi4xiaGAhQ==}
+  '@bruits/satteri-win32-arm64-msvc@0.12.0':
+    resolution: {integrity: sha512-AGMtH8g1ZbMdNNNYp98imovSuQSsd2Hy3aCBPhDhfG3tW3nzPyfI/TLxYg8IyVUV/2Q7gFjTxtLjt6hZQR/aCQ==}
     cpu: [arm64]
     os: [win32]
 
-  '@bruits/satteri-win32-x64-msvc@0.11.7':
-    resolution: {integrity: sha512-OIyBFJ35uMu5CH5RWnIR3bKsZwScKZ7vXmhCohZ+qonT1SkxmHCEf4H8YRWThRL2EXdVDjkjhfOsaiA4O24Vvw==}
+  '@bruits/satteri-win32-x64-msvc@0.12.0':
+    resolution: {integrity: sha512-bZfZLFtCNReJp28Uv7TrbGenQdWQD9HhDcn1dfx/88BINbjo1jXivlbOT8/ala8NKDi7hxr3rntIuKIknEP4cg==}
     cpu: [x64]
     os: [win32]
 
@@ -9384,9 +9379,6 @@ packages:
   '@emmetio/stream-reader@2.2.0':
     resolution: {integrity: sha512-fXVXEyFA5Yv3M3n8sUGT7+fvecGrZP4k6FnWWMSZVQf69kAq0LLpaBQLGcPR30m3zMmKYhECP4k/ZkzvhEW5kw==}
 
-  '@emnapi/core@1.11.1':
-    resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
-
   '@emnapi/core@1.11.3':
     resolution: {integrity: sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg==}
 
@@ -9396,9 +9388,6 @@ packages:
   '@emnapi/core@2.0.0-beta.5':
     resolution: {integrity: sha512-j/U3gt61ObgCsoGDK9A6BhfgSjQJXXliyUrwha3IS79Sx3RmH4f2vUR88L/YlPc9GoIr8CAL3hZUFEHCaNrt4w==}
 
-  '@emnapi/runtime@1.11.1':
-    resolution: {integrity: sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw==}
-
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
 
@@ -9407,9 +9396,6 @@ packages:
 
   '@emnapi/runtime@2.0.0-beta.5':
     resolution: {integrity: sha512-XqbnvERLB4xoVhldgwBW/PE6e0xJ0Kao4ZyauYBl11hTli0oefMnM+pb4nlo0XaEbSyMVcFhYDynTDunQVobnQ==}
-
-  '@emnapi/wasi-threads@1.2.2':
-    resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
   '@emnapi/wasi-threads@1.2.3':
     resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
@@ -16556,8 +16542,13 @@ packages:
     engines: {node: '>=20.19.0'}
     hasBin: true
 
-  satteri@0.11.7:
-    resolution: {integrity: sha512-xDOSxkc1ew3z3IovIjmsqJaVHRXTGYJkPvx0LL/U6o90km8kSU+pmrZVvnWd5creJeE0UnvMEienlkPuYQdJaA==}
+  satteri@0.12.0:
+    resolution: {integrity: sha512-Uo44RKjeCbmEPhk9oGCFv9+jTF/Jpo34BYClZmCrfZuA9Tlu+Xk8Z6GmCZRP4VTMp83YMDgalA8K8eH2+GkuGQ==}
+    peerDependencies:
+      '@bruits/satteri-wasm32-wasip1': 0.12.0
+    peerDependenciesMeta:
+      '@bruits/satteri-wasm32-wasip1':
+        optional: true
 
   sax@1.6.1:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
@@ -18763,41 +18754,34 @@ snapshots:
     dependencies:
       modern-tar: 0.7.7
 
-  '@bruits/satteri-android-arm64@0.11.7':
+  '@bruits/satteri-android-arm64@0.12.0':
     optional: true
 
-  '@bruits/satteri-darwin-arm64@0.11.7':
+  '@bruits/satteri-darwin-arm64@0.12.0':
     optional: true
 
-  '@bruits/satteri-darwin-x64@0.11.7':
+  '@bruits/satteri-darwin-x64@0.12.0':
     optional: true
 
-  '@bruits/satteri-freebsd-x64@0.11.7':
+  '@bruits/satteri-freebsd-x64@0.12.0':
     optional: true
 
-  '@bruits/satteri-linux-arm64-gnu@0.11.7':
+  '@bruits/satteri-linux-arm64-gnu@0.12.0':
     optional: true
 
-  '@bruits/satteri-linux-arm64-musl@0.11.7':
+  '@bruits/satteri-linux-arm64-musl@0.12.0':
     optional: true
 
-  '@bruits/satteri-linux-x64-gnu@0.11.7':
+  '@bruits/satteri-linux-x64-gnu@0.12.0':
     optional: true
 
-  '@bruits/satteri-linux-x64-musl@0.11.7':
+  '@bruits/satteri-linux-x64-musl@0.12.0':
     optional: true
 
-  '@bruits/satteri-wasm32-wasi@0.11.7':
-    dependencies:
-      '@emnapi/core': 1.11.1
-      '@emnapi/runtime': 1.11.1
-      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
+  '@bruits/satteri-win32-arm64-msvc@0.12.0':
     optional: true
 
-  '@bruits/satteri-win32-arm64-msvc@0.11.7':
-    optional: true
-
-  '@bruits/satteri-win32-x64-msvc@0.11.7':
+  '@bruits/satteri-win32-x64-msvc@0.12.0':
     optional: true
 
   '@cacheable/memory@2.2.0':
@@ -19505,12 +19489,6 @@ snapshots:
 
   '@emmetio/stream-reader@2.2.0': {}
 
-  '@emnapi/core@1.11.1':
-    dependencies:
-      '@emnapi/wasi-threads': 1.2.2
-      tslib: 2.9.1
-    optional: true
-
   '@emnapi/core@1.11.3':
     dependencies:
       '@emnapi/wasi-threads': 1.2.3
@@ -19528,11 +19506,6 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@emnapi/runtime@1.11.1':
-    dependencies:
-      tslib: 2.9.1
-    optional: true
-
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.9.1
@@ -19543,11 +19516,6 @@ snapshots:
       tslib: 2.9.1
 
   '@emnapi/runtime@2.0.0-beta.5':
-    dependencies:
-      tslib: 2.9.1
-    optional: true
-
-  '@emnapi/wasi-threads@1.2.2':
     dependencies:
       tslib: 2.9.1
     optional: true
@@ -20571,13 +20539,6 @@ snapshots:
       '@emnapi/core': 2.0.0-beta.3
       '@emnapi/runtime': 2.0.0-beta.3
       '@tybys/wasm-util': 0.10.5
-
-  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
-    dependencies:
-      '@emnapi/core': 1.11.1
-      '@emnapi/runtime': 1.11.1
-      '@tybys/wasm-util': 0.10.5
-    optional: true
 
   '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
@@ -27259,24 +27220,23 @@ snapshots:
     optionalDependencies:
       '@parcel/watcher': 2.6.0
 
-  satteri@0.11.7:
+  satteri@0.12.0:
     dependencies:
       '@types/estree-jsx': 1.0.5
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
     optionalDependencies:
-      '@bruits/satteri-android-arm64': 0.11.7
-      '@bruits/satteri-darwin-arm64': 0.11.7
-      '@bruits/satteri-darwin-x64': 0.11.7
-      '@bruits/satteri-freebsd-x64': 0.11.7
-      '@bruits/satteri-linux-arm64-gnu': 0.11.7
-      '@bruits/satteri-linux-arm64-musl': 0.11.7
-      '@bruits/satteri-linux-x64-gnu': 0.11.7
-      '@bruits/satteri-linux-x64-musl': 0.11.7
-      '@bruits/satteri-wasm32-wasi': 0.11.7
-      '@bruits/satteri-win32-arm64-msvc': 0.11.7
-      '@bruits/satteri-win32-x64-msvc': 0.11.7
+      '@bruits/satteri-android-arm64': 0.12.0
+      '@bruits/satteri-darwin-arm64': 0.12.0
+      '@bruits/satteri-darwin-x64': 0.12.0
+      '@bruits/satteri-freebsd-x64': 0.12.0
+      '@bruits/satteri-linux-arm64-gnu': 0.12.0
+      '@bruits/satteri-linux-arm64-musl': 0.12.0
+      '@bruits/satteri-linux-x64-gnu': 0.12.0
+      '@bruits/satteri-linux-x64-musl': 0.12.0
+      '@bruits/satteri-win32-arm64-msvc': 0.12.0
+      '@bruits/satteri-win32-x64-msvc': 0.12.0
 
   sax@1.6.1: {}
 

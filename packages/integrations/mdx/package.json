@@ -62,7 +62,7 @@
     "rehype-pretty-code": "^0.14.6",
     "remark-math": "^6.0.0",
     "remark-toc": "^9.0.0",
-    "satteri": "^0.11.7",
+    "satteri": "^0.12.0",
     "shiki": "^4.6.1",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
