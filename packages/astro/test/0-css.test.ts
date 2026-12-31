@@ -427,6 +427,10 @@ describe('CSS', function () {
 			assert.equal(allInjectedStyles.includes('.linked-css[data-astro-cid-'), true);
 			assert.equal(allInjectedStyles.includes('.linked-sass[data-astro-cid-'), true);
 			assert.equal(allInjectedStyles.includes('.linked-scss[data-astro-cid-'), true);
+			assert.match(
+				allInjectedStyles,
+				/\.partial-test\[data-astro-cid-[^\]]+\]\s*\{\s*color:\s*red/,
+			);
 			assert.equal(allInjectedStyles.includes('.wrapper[data-astro-cid-'), true);
 		});
 

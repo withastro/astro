@@ -7,6 +7,11 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
     integrations: [react(), svelte(), vue()],
     vite: {
+        css: {
+            preprocessorOptions: {
+                scss: { silenceDeprecations: ['import'] },
+            },
+        },
         build: {
             assetsInlineLimit: 0,
         },
