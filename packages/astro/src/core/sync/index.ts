@@ -42,7 +42,9 @@ import { normalizePath } from '../viteUtils.js';
 type SyncOptions = {
 	mode: string;
 	/**
-	 * @internal only used for testing
+	 * Only used for testing. Not tagged as internal: `stripInternal` would drop
+	 * it from the published declarations while `syncInternal()` still
+	 * destructures it.
 	 */
 	fs?: typeof fsMod;
 	logger: AstroLogger;
