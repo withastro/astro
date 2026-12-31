@@ -20,6 +20,9 @@
         "node",
         "dist/server.js"
       ],
+      "extensions": [
+        ".astro"
+      ],
       "compilerOptions": [],
       "dynamicConfig": false
     }
