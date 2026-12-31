@@ -8,7 +8,11 @@ declare global {
 		initialScrollRestoration?: ScrollRestoration;
 		clientSideRouterForTestsParkedHere?: (
 			url: string,
-			options?: { history?: 'auto' | 'replace' | 'push' },
+			options?: {
+				history?: 'auto' | 'replace' | 'push';
+				formData?: FormData;
+				sourceElement?: Element;
+			},
 		) => void;
 	}
 }
@@ -1671,6 +1675,31 @@ test.describe('View Transitions', () => {
 		).toEqual(['multipart/form-data']);
 	});
 
+	for (const source of ['no source element', 'a source element outside of a form']) {
+		test(`navigate() with formData and ${source} sends a POST request`, async ({ page, astro }) => {
+			const expectLoads = collectLoads(page);
+
+			await page.goto(astro.resolveUrl('/six'));
+			// page six loads the router and automatically uses the router to navigate to page 1
+			await expect(page.locator('#one'), 'should have content').toHaveText('Page 1');
+
+			const posted = page.waitForRequest(
+				(request) => request.url().endsWith('/contact') && request.method() === 'POST',
+			);
+			await page.evaluate((hasSource) => {
+				const formData = new FormData();
+				formData.set('name', 'Testing');
+				const sourceElement = hasSource ? document.querySelector('#one')! : undefined;
+				window.clientSideRouterForTestsParkedHere!('/contact', { formData, sourceElement });
+			}, source !== 'no source element');
+
+			expect((await posted).headers()['content-type']).toContain('multipart/form-data');
+			await expect(page.locator('#contact-name'), 'should have content').toHaveText('Testing');
+			// There should be only 1 page load. No additional loads for the form submission
+			await expectLoads(1);
+		});
+	}
+
 	test('form POST respects enctype attribute', async ({ page, astro }) => {
 		const expectLoads = collectLoads(page);
 
@@ -1806,6 +1835,45 @@ test.describe('View Transitions', () => {
 		await page.click('#submit');
 		const result = page.locator('#three-result');
 		await expect(result, 'should have content').toHaveText('Got: Testing');
+	});
+
+	for (const id of ['target', 'formtarget-blank']) {
+		test(`form with ${id} opens the response in a new tab`, async ({ page, astro }) => {
+			await page.goto(astro.resolveUrl('/form-submitter'));
+
+			const popup = page.waitForEvent('popup', { timeout: 10_000 });
+			await page.click(`#${id}`);
+			await expect((await popup).locator('#contact-name')).toHaveText('Testing');
+			await expect(page.locator('h2'), 'should stay on the page').toHaveText('Contact Form');
+		});
+	}
+
+	test('formtarget="_self" overrides the target of the form', async ({ page, astro }) => {
+		const expectLoads = collectLoads(page);
+
+		await page.goto(astro.resolveUrl('/form-submitter'));
+		await page.click('#formtarget-self');
+		await expect(page.locator('#contact-name'), 'should have content').toHaveText('Testing');
+		await expectLoads(1);
+	});
+
+	test('formmethod is case-insensitive', async ({ page, astro }) => {
+		const expectLoads = collectLoads(page);
+
+		await page.goto(astro.resolveUrl('/form-submitter'));
+		const submission = page.waitForRequest((request) => request.url().includes('/contact'));
+		await page.click('#formmethod');
+		expect((await submission).method()).toBe('GET');
+		await expect(page.locator('#contact-name'), 'should have content').toHaveText('Testing');
+		await expectLoads(1);
+	});
+
+	test('form GET supports a relative formaction', async ({ page, astro }) => {
+		await page.goto(astro.resolveUrl('/form-submitter'));
+		const submission = page.waitForRequest((request) => request.url().includes('/contact'));
+		await page.click('#formaction');
+		expect((await submission).isNavigationRequest(), 'should not reload the page').toBe(false);
+		await expect(page.locator('#contact-name'), 'should have content').toHaveText('Testing');
 	});
 
 	test('click on an svg anchor should trigger navigation', async ({ page, astro }) => {

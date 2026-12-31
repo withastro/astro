@@ -1,0 +1,20 @@
+---
+import Layout from '../components/Layout.astro';
+---
+<Layout>
+	<h2>Contact Form</h2>
+	<form action="/contact" method="post" target="_blank">
+		<input type="hidden" name="name" value="Testing" />
+		<button id="target">Form target</button>
+		<button id="formtarget-self" formtarget="_self">Submitter overrides form target</button>
+	</form>
+	<form action="/contact" method="post">
+		<input type="hidden" name="name" value="Testing" />
+		<button id="formtarget-blank" formtarget="_blank">Submitter target</button>
+		<button id="formmethod" formmethod="GET">Uppercase formmethod</button>
+	</form>
+	<form>
+		<input type="hidden" name="name" value="Testing" />
+		<button id="formaction" formaction="/contact">Relative formaction</button>
+	</form>
+</Layout>
