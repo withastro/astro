@@ -18,7 +18,11 @@ describe('astro:hmr-reload CSS invalidation', () => {
 	type HotUpdateHandler = (
 		this: { environment: unknown },
 		context: {
-			modules: Array<{ id: string | null; file?: string }>;
+			modules: Array<{
+				id: string | null;
+				file?: string;
+				importers?: Set<{ id: string | null; file?: string }>;
+			}>;
 			server: unknown;
 			timestamp: number;
 			file: string;
@@ -41,7 +45,11 @@ describe('astro:hmr-reload CSS invalidation', () => {
 	 * invalidation won't be tested here, but module graph invalidation will.
 	 */
 	function createMockContext(options: {
-		modules: Array<{ id: string | null; file?: string }>;
+		modules: Array<{
+			id: string | null;
+			file?: string;
+			importers?: Set<{ id: string | null; file?: string }>;
+		}>;
 		moduleGraphEntries?: Array<[string, { id: string }]>;
 		clientModuleIds?: string[];
 		clientModuleFileEntries?: Array<[string, Array<{ id: string; file?: string }>]>;
@@ -402,6 +410,41 @@ describe('astro:hmr-reload CSS invalidation', () => {
 
 		// The dev-css module should NOT be invalidated (CSS invalidation is for style-only changes)
 		assert.equal(invalidatedModuleGraphIds.length, 0);
+	});
+
+	it('invalidates dev-css modules when a file-only module is imported by a style module', () => {
+		const devCssId = '\0virtual:astro:dev-css:src/pages/other@_@astro';
+		const pageId = '/src/pages/index.astro';
+		const styleId = '/src/global.css';
+		const fileOnlyModule = {
+			id: null,
+			file: '/src/content.md',
+			importers: new Set([{ id: styleId, file: styleId }]),
+		};
+		const { environment, server, invalidatedModuleGraphIds, wsMessages } = createMockContext({
+			modules: [{ id: pageId, file: pageId }, fileOnlyModule],
+			moduleGraphEntries: [[devCssId, { id: devCssId }]],
+			clientModuleIds: [pageId],
+		});
+
+		const hotUpdate = getHotUpdateHandler();
+
+		const result = hotUpdate.call(
+			{ environment },
+			{
+				modules: [{ id: pageId, file: pageId }, fileOnlyModule],
+				server,
+				timestamp: Date.now(),
+				file: '/src/content.md',
+			},
+		);
+
+		assert.deepEqual(result, []);
+		assert.ok(
+			invalidatedModuleGraphIds.includes(devCssId),
+			'dev-css module for another route should be invalidated',
+		);
+		assert.deepEqual(wsMessages, []);
 	});
 
 	it('returns empty array for CSS changes to prevent full page reload', () => {

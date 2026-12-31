@@ -81,7 +81,18 @@ export default function hmrReload({ getDevCssModuleId }: HmrReloadPluginOptions 
 
 				const invalidatedModules = new Set<EnvironmentModuleNode>();
 				for (const mod of modules) {
-					if (mod.id == null) continue;
+					if (mod.id == null) {
+						// File-only modules (such as files watched by a plugin) have no id. When one is
+						// imported by a style module, its content can affect that stylesheet.
+						if (
+							mod.importers &&
+							[...mod.importers].some((importer) => getStyleModuleType(importer))
+						) {
+							hasStyleModules = true;
+							hasSkippedStyleModules = true;
+						}
+						continue;
+					}
 					const styleType = getStyleModuleType(mod);
 					const clientModule = server.environments.client.moduleGraph.getModuleById(mod.id);
 					if (styleType) {
