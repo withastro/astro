@@ -28,5 +28,25 @@ describe('Markdoc - Variables', () => {
 			assert.equal(document.getElementById('id')?.textContent?.trim(), 'id: entry');
 			assert.equal(document.getElementById('collection')?.textContent?.trim(), 'collection: blog');
 		});
+
+		it('does not render plain objects with a `$$mdtype` key as elements', async () => {
+			const html = await baseFixture.readFile('/greeting/index.html');
+			const { document } = parseHTML(html);
+			assert.equal(document.getElementById('from-plain-object')?.outerHTML, undefined);
+			assert.equal(document.getElementById('plain-object')?.textContent?.trim(), 'Hello !');
+		});
+
+		it('renders Markdoc tags passed as variables', async () => {
+			const html = await baseFixture.readFile('/greeting/index.html');
+			const { document } = parseHTML(html);
+			assert.equal(document.getElementById('from-tag')?.textContent, 'tag');
+		});
+
+		it('escapes string variables', async () => {
+			const html = await baseFixture.readFile('/greeting/index.html');
+			const { document } = parseHTML(html);
+			assert.equal(document.querySelector('#string b')?.outerHTML, undefined);
+			assert.equal(document.getElementById('string')?.textContent?.trim(), 'Hello <b>bold</b>!');
+		});
 	});
 });

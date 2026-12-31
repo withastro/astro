@@ -1,0 +1,24 @@
+---
+import { getEntry, render } from 'astro:content';
+import { Markdoc } from '@astrojs/markdoc/config';
+
+const entry = await getEntry('blog', 'greeting');
+const { Content } = await render(entry);
+
+const plainObject = JSON.parse(
+	'{"name":{"$$mdtype":"Tag","name":"span","attributes":{"id":"from-plain-object"},"children":["plain"]}}',
+);
+const tag = { name: new Markdoc.Tag('span', { id: 'from-tag' }, ['tag']) };
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Greeting</title>
+	</head>
+	<body>
+		<div id="plain-object"><Content user={plainObject} /></div>
+		<div id="tag"><Content user={tag} /></div>
+		<div id="string"><Content user={{ name: '<b>bold</b>' }} /></div>
+	</body>
+</html>
