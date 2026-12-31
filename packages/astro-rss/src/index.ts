@@ -131,6 +131,11 @@ async function validateRssOptions(rssOptions: RSSOptions) {
 }
 
 export function pagesGlobToRssItems(items: GlobResult): Promise<ValidatedRSSFeedItem[]> {
+	const pageSchema = rssSchema.refine((val) => val.title || val.description, {
+		message: 'At least title or description must be provided.',
+		path: ['title', 'description'],
+	});
+
 	return Promise.all(
 		Object.entries(items).map(async ([filePath, getInfo]) => {
 			const { url, frontmatter } = await getInfo();
@@ -139,12 +144,7 @@ export function pagesGlobToRssItems(items: GlobResult): Promise<ValidatedRSSFeed
 					`[RSS] You can only glob entries within 'src/pages/' when passing import.meta.glob() directly. Consider mapping the result to an array of RSSFeedItems. See the RSS docs for usage examples: https://docs.astro.build/en/recipes/rss/`,
 				);
 			}
-			const parsedResult = rssSchema
-				.refine((val) => val.title || val.description, {
-					message: 'At least title or description must be provided.',
-					path: ['title', 'description'],
-				})
-				.safeParse({ ...frontmatter, link: url });
+			const parsedResult = pageSchema.safeParse({ ...frontmatter, link: url });
 
 			if (parsedResult.success) {
 				return parsedResult.data;
