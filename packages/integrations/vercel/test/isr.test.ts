@@ -250,3 +250,25 @@ describe('ISR', () => {
 		}
 	});
 });
+
+describe('ISR default config', () => {
+	let fixture: Fixture;
+
+	before(async () => {
+		fixture = await loadFixture({
+			root: './fixtures/isr-default-config/',
+		});
+		await fixture.build({});
+	});
+
+	it('generates expected ISR config with defaults', { timeout: 30000 }, async () => {
+		const vcConfig = JSON.parse(
+			await fixture.readFile('../.vercel/output/functions/_isr.prerender-config.json'),
+		);
+		assert.deepEqual(vcConfig, {
+			allowQuery: ['x_astro_path', 'x_astro_path_token'],
+			expiration: 31_536_000,
+			passQuery: true,
+		});
+	});
+});
