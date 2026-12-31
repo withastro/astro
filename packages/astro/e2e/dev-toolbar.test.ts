@@ -54,7 +54,9 @@ test.describe('Dev Toolbar', () => {
 
 		const toolbar = page.locator('astro-dev-toolbar');
 		const appButton = toolbar.locator('button[data-app-id="astro:home"]');
+		await expect(appButton).toHaveAttribute('aria-pressed', 'false');
 		await appButton.click();
+		await expect(appButton).toHaveAttribute('aria-pressed', 'true');
 
 		const astroAppCanvas = toolbar.locator(
 			'astro-dev-toolbar-app-canvas[data-app-id="astro:home"]',
@@ -65,7 +67,8 @@ test.describe('Dev Toolbar', () => {
 
 		// Toggle app off
 		await appButton.click();
-		await expect(astroWindow).not.toBeVisible();
+		await expect(astroWindow).not.toBeVisible(); 
+		await expect(appButton).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	test('show integration app', async ({ page, astro }) => {
