@@ -31,7 +31,7 @@ describe('CLI add', () => {
 		});
 
 		for (const [packageName, expected] of [
-			['@astrojs/cloudflare', '.wrangler/\nworker-configuration.d.ts\n'],
+			['@astrojs/cloudflare', '.cloudflare/\n'],
 			['@astrojs/netlify', '.netlify/\n'],
 			['@astrojs/vercel', '.vercel\n'],
 		]) {
@@ -58,13 +58,13 @@ describe('CLI add', () => {
 		});
 
 		it('still creates entries when similar entries exist', async () => {
-			const original = '.wrangler/\nworker-configuration.d.ts.bak\n';
+			const original = '.cloudflare-backup/\n';
 			await setFixture({ '.gitignore': original });
 
 			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, `${original}\nworker-configuration.d.ts\n`);
+			assert.equal(content, `${original}\n.cloudflare/\n`);
 		});
 
 		it('appends missing entries to an existing .gitignore', async () => {
@@ -77,16 +77,16 @@ describe('CLI add', () => {
 		});
 
 		it('only appends entries not already in .gitignore', async () => {
-			await setFixture({ '.gitignore': '.wrangler\n' });
+			await setFixture({ '.gitignore': '.cloudflare-backup\n' });
 
 			await addToGitignore(['@astrojs/cloudflare'], options);
 
 			const content = await readGitignore();
-			assert.equal(content, '.wrangler\n\nworker-configuration.d.ts\n');
+			assert.equal(content, '.cloudflare-backup\n\n.cloudflare/\n');
 		});
 
 		it('does not modify .gitignore when all entries are already present', async () => {
-			const original = '.wrangler\nworker-configuration.d.ts\n';
+			const original = '.cloudflare/\n';
 			await setFixture({ '.gitignore': original });
 
 			await addToGitignore(['@astrojs/cloudflare'], options);
@@ -133,8 +133,8 @@ describe('CLI add', () => {
 			assert.equal(stdout.trimEnd(), '.netlify/state.json');
 		});
 
-		it('recognizes a shared wildcard rule for the Cloudflare declaration file', async () => {
-			const original = '.wrangler/\n*.d.ts\n';
+		it('recognizes a shared wildcard rule for the Cloudflare directory', async () => {
+			const original = '**/.cloudflare/\n';
 			await setFixture({ '.gitignore': original });
 
 			await addToGitignore(['@astrojs/cloudflare'], options);
@@ -155,17 +155,14 @@ describe('CLI add', () => {
 
 		it('creates a package .gitignore with only entries missing from its ancestor rules', async () => {
 			await setFixture({
-				'apps/.gitignore': '*/.wrangler/state/\nother/worker-configuration.d.ts\n',
+				'apps/.gitignore': '*/.cloudflare/\n',
 				'apps/site/package.json': '{}',
 			});
 			const site = new URL('apps/site/', root);
 
 			await addToGitignore(['@astrojs/cloudflare'], { ...options, root: site });
 
-			assert.equal(
-				await fs.readFile(new URL('.gitignore', site), 'utf8'),
-				'worker-configuration.d.ts\n',
-			);
+			await assert.rejects(fs.stat(new URL('.gitignore', site)), { code: 'ENOENT' });
 		});
 
 		it('adds an adapter directory when unrelated wildcard rules exist', async () => {
@@ -219,7 +216,7 @@ describe('CLI add', () => {
 		});
 
 		it('uses .gitignore content when git checks are unavailable', async () => {
-			const original = '# regenerate worker-configuration.d.ts\n.vercel\n.netlify-backup\n';
+			const original = '.vercel\n.netlify-backup\n';
 			await setFixture({ '.gitignore': original });
 
 			await addToGitignore(['@astrojs/netlify', '@astrojs/cloudflare', '@astrojs/vercel'], {
@@ -232,13 +229,13 @@ describe('CLI add', () => {
 			});
 
 			const content = await readGitignore();
-			assert.equal(content, `${original}\n.netlify/\n.wrangler/\nworker-configuration.d.ts\n`);
+			assert.equal(content, `${original}\n.netlify/\n.cloudflare/\n`);
 		});
 
 		it('does not duplicate an ignore rule for a tracked file', async () => {
-			const original = '.wrangler/\nworker-configuration.d.ts\n';
-			await setFixture({ '.gitignore': original, 'worker-configuration.d.ts': '' });
-			await commandExecutor.execute('git', ['add', '-f', 'worker-configuration.d.ts'], {
+			const original = '.cloudflare/\n';
+			await setFixture({ '.gitignore': original, '.cloudflare/types/index.d.ts': '' });
+			await commandExecutor.execute('git', ['add', '-f', '.cloudflare/types/index.d.ts'], {
 				cwd: fixture.path,
 				stdio: 'ignore',
 			});
