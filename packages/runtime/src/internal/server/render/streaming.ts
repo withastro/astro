@@ -5,6 +5,7 @@ import {
 	escapeHTML,
 	escapeStyleText,
 	HTMLString,
+	isHTMLBytes,
 	isHTMLString,
 	markHTMLString,
 } from '../escape.js';
@@ -27,6 +28,42 @@ import { containsServerDirective, ServerIslandComponent } from './server-islands
 import { SlotRenderInstance, SlotString } from './slot.js';
 
 const ClientOnlyPlaceholder = 'astro-client-only';
+
+/**
+ * Prepares the children of a JSX element or fragment for the render stack.
+ *
+ * `renderChild` writes a `Uint8Array` or `Buffer` as raw bytes, which is what a `.astro`
+ * template expression expects. In JSX and MDX the same value is text, so it is escaped like a
+ * string, as `renderJSX` does. Arrays, promises, and functions can produce such a value, so
+ * their contents are converted too. Other values are returned unchanged.
+ */
+function toJSXChild(value: unknown): unknown {
+	if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
+		return value;
+	}
+	if (ArrayBuffer.isView(value)) {
+		return isHTMLBytes(value) ? value : markHTMLString(escapeHTML(String(value)));
+	}
+	if (Array.isArray(value)) {
+		// Children are almost always strings and vnodes, so only copy the array when an item changes.
+		let converted: unknown[] | undefined;
+		for (let i = 0; i < value.length; i++) {
+			const item = toJSXChild(value[i]);
+			if (item !== value[i]) {
+				converted ??= value.slice();
+				converted[i] = item;
+			}
+		}
+		return converted ?? value;
+	}
+	if (isPromise(value)) {
+		return value.then(toJSXChild);
+	}
+	if (typeof value === 'function') {
+		return () => toJSXChild((value as () => unknown)());
+	}
+	return value;
+}
 
 /**
  * Cursor over a RenderTemplateResult. Lets us interleave static HTML parts and
@@ -141,7 +178,7 @@ export async function renderStreaming(
 
 		// Fragment: process its children.
 		if ((type as any) === Fragment) {
-			stack.push(vnode.props?.children);
+			stack.push(toJSXChild(vnode.props?.children));
 			return;
 		}
 
@@ -222,7 +259,7 @@ export async function renderStreaming(
 				if (typeof children === 'string' && tag === 'style') {
 					stack.push(markHTMLString(escapeStyleText(children)));
 				} else {
-					stack.push(children);
+					stack.push(toJSXChild(children));
 				}
 			}
 			return;

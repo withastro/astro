@@ -4,6 +4,8 @@ import { jsx } from '@astrojs/runtime/jsx-runtime';
 import { unescapeHTML } from '@astrojs/runtime/_internal/server/escape.js';
 import { renderJSX } from '@astrojs/runtime/_internal/server/jsx.js';
 import { renderChild } from '@astrojs/runtime/_internal/server/render/any.js';
+import { renderStreaming } from '@astrojs/runtime/_internal/server/render/streaming.js';
+import { chunkToString, Fragment } from '@astrojs/runtime/_internal/server/render/common.js';
 import { createComponent, render as renderTemplate } from '../../../dist/runtime/server/index.js';
 import { createMockResult, createPage, createTestApp } from '../mocks.ts';
 
@@ -124,5 +126,68 @@ describe('plain objects shaped like JSX nodes are not rendered as elements', () 
 	it('still renders real JSX nodes as elements', async () => {
 		const output = String(await renderJSX(result, jsx('img', { src: 'x', alt: 'ok' })));
 		assert.equal(output, '<img src="x" alt="ok"/>');
+	});
+});
+
+describe('renderStreaming escapes non-string children of JSX elements', () => {
+	const result = createMockResult({ pathname: '/test' });
+
+	async function renderStreamingToString(root: unknown): Promise<string> {
+		let output = '';
+		await renderStreaming(root, result, {
+			write: (chunk) => {
+				output += String(chunkToString(result, chunk as any));
+			},
+		});
+		return output;
+	}
+
+	it('escapes a Buffer child of an element', async () => {
+		const output = await renderStreamingToString(jsx('pre', { children: Buffer.from(payload) }));
+		assert.equal(output, `<pre>${escaped}</pre>`);
+	});
+
+	it('escapes a Buffer child of an element with attributes', async () => {
+		const output = await renderStreamingToString(
+			jsx('pre', { id: 'note', children: Buffer.from(payload) }),
+		);
+		assert.equal(output, `<pre id="note">${escaped}</pre>`);
+	});
+
+	it('escapes a Buffer child of a fragment', async () => {
+		const output = await renderStreamingToString(
+			jsx(Fragment, { children: ['Hello ', Buffer.from(payload)] }),
+		);
+		assert.equal(output, `Hello ${escaped}`);
+	});
+
+	it('escapes a Buffer in an array, a promise, and a function', async () => {
+		const buffer = Buffer.from(payload);
+		const output = await renderStreamingToString(
+			jsx('div', {
+				children: [
+					jsx('p', { children: [[buffer]] }),
+					jsx('p', { children: Promise.resolve(buffer) }),
+					jsx('p', { children: () => buffer }),
+				],
+			}),
+		);
+		assert.equal(output, `<div><p>${escaped}</p><p>${escaped}</p><p>${escaped}</p></div>`);
+	});
+
+	it('escapes a Buffer passed to set:text', async () => {
+		const output = await renderStreamingToString(jsx('pre', { 'set:text': Buffer.from(payload) }));
+		assert.equal(output, `<pre>${escaped}</pre>`);
+	});
+
+	it('renders a Buffer passed to set:html as raw HTML', async () => {
+		const output = await renderStreamingToString(jsx('div', { 'set:html': Buffer.from(payload) }));
+		assert.equal(output, `<div>${payload}</div>`);
+	});
+
+	it('still writes a Uint8Array in an .astro template as raw bytes', async () => {
+		const bytes = new TextEncoder().encode('<b>raw</b>');
+		const output = await renderStreamingToString(renderTemplate`<div>${bytes}</div>`);
+		assert.equal(output, '<div><b>raw</b></div>');
 	});
 });
