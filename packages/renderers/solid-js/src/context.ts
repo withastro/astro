@@ -22,7 +22,7 @@ export function getContext(result: RendererContext['result']): Context {
 		c: 0,
 		styles: new Set<string>(),
 		get id() {
-			return 's' + this.c.toString();
+			return `s${this.c}_`;
 		},
 	};
 	contexts.set(result, ctx);

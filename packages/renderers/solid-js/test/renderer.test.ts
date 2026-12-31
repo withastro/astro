@@ -70,4 +70,13 @@ describe('@astrojs/solid-js-renderer: build', () => {
 		assert.match(rendererUrl ?? '', /^\/assets\/.+\.js$/);
 		await fs.access(new URL(`./dist/client${rendererUrl}`, root));
 	});
+
+	it('gives each island a distinct hydration ID prefix', () => {
+		const ids = Array.from(html.matchAll(/data-solid-render-id="([^"]+)"/g), ([, id]) => id).sort();
+		assert.equal(ids.length, 11);
+		for (const [index, id] of ids.entries()) {
+			const nextId = ids[index + 1];
+			assert.ok(!nextId?.startsWith(id), `${id} is a prefix of ${nextId}`);
+		}
+	});
 });
