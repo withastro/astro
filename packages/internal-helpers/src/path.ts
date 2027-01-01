@@ -107,8 +107,16 @@ export function joinPaths(...paths: (string | undefined)[]) {
 		.join('/');
 }
 
+function extensionIndex(path: string) {
+	const idx = path.lastIndexOf('.');
+	const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+	// A dot in a directory segment, or the leading dot of a dotfile, is not
+	// an extension separator.
+	return idx > slash + 1 ? idx : -1;
+}
+
 export function removeFileExtension(path: string) {
-	let idx = path.lastIndexOf('.');
+	const idx = extensionIndex(path);
 	return idx === -1 ? path : path.slice(0, idx);
 }
 
@@ -263,8 +271,8 @@ export function slash(path: string) {
 }
 
 export function fileExtension(path: string) {
-	const ext = path.split('.').pop();
-	return ext !== path ? `.${ext}` : '';
+	const idx = extensionIndex(path);
+	return idx === -1 ? '' : path.slice(idx);
 }
 
 export function removeBase(path: string, base: string) {
