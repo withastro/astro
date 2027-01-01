@@ -274,10 +274,20 @@ const SERVER_ISLAND_REPLACER = markHTMLString(
 	} catch {
 		return;
 	}
-	// Remove any placeholder content before the island script
-	while (s.previousSibling && s.previousSibling.nodeType !== 8 && s.previousSibling.data !== '${SERVER_ISLAND_START}')
-		s.previousSibling.remove();
-	s.previousSibling?.remove();
+	// Remove the fallback content between the island's start marker and the island script.
+	// The fallback can contain comments of its own (e.g. framework hydration markers), so look for the marker
+	// itself, without walking past another island's script.
+	let start = s.previousSibling;
+	while (start && !(start.nodeType === 8 && start.data === '${SERVER_ISLAND_START}') && !(start.nodeType === 1 && start.hasAttribute('data-island-id'))) start = start.previousSibling;
+	if (start && start.nodeType === 8) {
+		while (s.previousSibling !== start) s.previousSibling.remove();
+		start.remove();
+	} else {
+		// The marker is not a sibling (e.g. moved by the HTML parser): keep the previous behavior.
+		while (s.previousSibling && s.previousSibling.nodeType !== 8 && s.previousSibling.data !== '${SERVER_ISLAND_START}')
+			s.previousSibling.remove();
+		s.previousSibling?.remove();
+	}
 	// Insert the new HTML
 	s.before(document.createRange().createContextualFragment(html));
 	// Remove the script. Prior to v5.4.2, this was the trick to force rerun of scripts.  Keeping it to minimize change to the existing behavior.
