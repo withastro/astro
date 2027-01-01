@@ -39,14 +39,7 @@ export default function createPlugin(options?: PartytownOptions): AstroIntegrati
 			},
 			'astro:server:setup': ({ server }) => {
 				const lib = options?.config?.lib ?? `/~partytown/`;
-				server.middlewares.use(
-					sirv(partytownLibDirectory, {
-						mount: lib,
-						dev: true,
-						etag: true,
-						extensions: [],
-					}),
-				);
+				server.middlewares.use(sirv(partytownLibDirectory, lib));
 			},
 			'astro:build:done': async ({ dir }) => {
 				await copyLibFiles(
