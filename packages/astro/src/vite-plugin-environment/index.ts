@@ -100,7 +100,12 @@ export function vitePluginEnvironment({
 						'astro > html-escaper',
 						'astro/runtime/client/dev-toolbar/entrypoint.js',
 					],
-					exclude: ['astro:*', 'virtual:astro:*', 'astro/virtual-modules/prefetch.js'],
+					exclude: [
+						'astro:*',
+						'astro:toolbar:internal',
+						'virtual:astro:*',
+						'astro/virtual-modules/prefetch.js',
+					],
 					// .astro files can't be rendered on the client, but Vite's dep
 					// scanner extracts their <script> tags to discover client-side
 					// imports. Without .astro here, deps reachable only through

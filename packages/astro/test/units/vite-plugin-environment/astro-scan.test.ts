@@ -1,6 +1,12 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createLogger, createServer, type EnvironmentOptions, type Plugin } from 'vite';
+import {
+	createLogger,
+	createServer,
+	type EnvironmentOptions,
+	type Plugin,
+	resolveConfig,
+} from 'vite';
 import { vitePluginEnvironment } from '../../../dist/vite-plugin-environment/index.js';
 import { createBasicSettings, createFixture } from '../test-utils.ts';
 
@@ -61,6 +67,17 @@ function assertScanSucceeded(messages: string[]) {
 		messages.join('\n'),
 	);
 }
+
+it('optimizes the dev toolbar entry point without resolving its virtual module as a package', async () => {
+	const settings = await createBasicSettings();
+	const config = await resolveConfig(
+		{ configFile: false, plugins: [createEnvironmentPlugin(settings)] },
+		'serve',
+	);
+	const { include, exclude } = config.environments.client.optimizeDeps;
+	assert.ok(include?.includes('astro/runtime/client/dev-toolbar/entrypoint.js'));
+	assert.ok(exclude?.includes('astro:toolbar:internal'));
+});
 
 describe('rolldownAstroClientScanPlugin', () => {
 	it('is included in client optimizeDeps plugins', async () => {
