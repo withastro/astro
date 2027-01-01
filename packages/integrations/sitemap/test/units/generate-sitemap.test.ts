@@ -38,6 +38,17 @@ describe('generateSitemap', () => {
 			assert.equal(items[2].url, `${site}/c`);
 		});
 
+		it('sorts numeric segments in numeric order', () => {
+			const items = generateSitemap(
+				[`${site}/post-10`, `${site}/post-2`, `${site}/Post-3`, `${site}/post-1`],
+				site,
+			);
+			assert.deepEqual(
+				items.map((item) => item.url),
+				[`${site}/post-1`, `${site}/post-2`, `${site}/Post-3`, `${site}/post-10`],
+			);
+		});
+
 		it('sitemap props are passed to items', () => {
 			const now = new Date();
 			const items = generateSitemap(
