@@ -286,3 +286,33 @@ describe('Pagination — root spread, correct prev URL — Migrated from astro-p
 		);
 	});
 });
+
+describe('Pagination — pageSize validation', () => {
+	const route = createRouteData({
+		route: '/posts/[...page]',
+		segments: [
+			[{ content: 'posts', dynamic: false, spread: false }],
+			[{ content: '...page', dynamic: true, spread: true }],
+		],
+	});
+	const paginate = generatePaginateFunction(route, '/', 'ignore');
+
+	for (const pageSize of [0, -1, -10, 2.5, 0.5, Number.NaN, Number.NEGATIVE_INFINITY]) {
+		it(`throws for pageSize ${pageSize}`, () => {
+			assert.throws(() => paginate(items, { pageSize }), /Invalid pageSize/);
+		});
+	}
+
+	it('defaults to 10 when pageSize is omitted', () => {
+		const pages = paginate(items);
+		assert.equal(pages.length, 3);
+		assert.equal(pages[0].props.page.size, 10);
+	});
+
+	it('still accepts Infinity as a single page with all items', () => {
+		const pages = paginate(items, { pageSize: Number.POSITIVE_INFINITY });
+		assert.equal(pages.length, 1);
+		assert.equal(pages[0].props.page.data.length, items.length);
+		assert.equal(pages[0].props.page.start, 0);
+	});
+});
