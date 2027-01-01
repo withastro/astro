@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+	fileExtension,
 	isInternalPath,
 	isParentDirectory,
 	isRemotePath,
 	normalizePathname,
+	removeFileExtension,
 } from '../dist/path.js';
 
 describe('isRemotePath', () => {
@@ -882,5 +884,33 @@ describe('isInternalPath', () => {
 	it('does not flag paths that are only slashes', () => {
 		assert.equal(isInternalPath('//'), false);
 		assert.equal(isInternalPath('///'), false);
+	});
+});
+
+describe('fileExtension and removeFileExtension', () => {
+	it('returns the extension of the last path segment', () => {
+		assert.equal(fileExtension('/src/component.tsx'), '.tsx');
+		assert.equal(fileExtension('archive.tar.gz'), '.gz');
+		assert.equal(removeFileExtension('/src/component.tsx'), '/src/component');
+	});
+
+	it('ignores dots in directory segments', () => {
+		assert.equal(fileExtension('/home/user/my.project/src/component'), '');
+		assert.equal(
+			removeFileExtension('/home/user/my.project/src/component'),
+			'/home/user/my.project/src/component',
+		);
+		assert.equal(fileExtension('C:\\my.project\\src\\component'), '');
+		assert.equal(
+			removeFileExtension('C:\\my.project\\src\\component'),
+			'C:\\my.project\\src\\component',
+		);
+	});
+
+	it('does not treat a dotfile name as an extension', () => {
+		assert.equal(fileExtension('/src/.gitignore'), '');
+		assert.equal(removeFileExtension('/src/.gitignore'), '/src/.gitignore');
+		assert.equal(fileExtension('/src/.config.json'), '.json');
+		assert.equal(removeFileExtension('/src/.config.json'), '/src/.config');
 	});
 });
