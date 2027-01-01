@@ -186,6 +186,11 @@ export function astroDevCssPlugin({
 						}));
 						return {
 							code: `export const css = new Set(${JSON.stringify(cleanedCss)})`,
+							// The code is one line holding the page's whole stylesheet, and maps back to
+							// no source. Without an empty map, Vite generates one per route and caches it
+							// (plus a base64 copy inlined in the code) for the server's lifetime: several
+							// MB per route on sites with large stylesheets.
+							map: { mappings: '' },
 						};
 					}
 				},
