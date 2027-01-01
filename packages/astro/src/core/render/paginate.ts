@@ -22,7 +22,16 @@ export function generatePaginateFunction(
 	): ReturnType<PaginateFunction> {
 		const generate = getRouteGenerator(routeMatch.segments, trailingSlash);
 		let { pageSize: _pageSize, params: _params, props: _props, format: _format } = args;
-		const pageSize = _pageSize || 10;
+		if (
+			_pageSize !== undefined &&
+			_pageSize !== Number.POSITIVE_INFINITY &&
+			(!Number.isInteger(_pageSize) || _pageSize < 1)
+		) {
+			throw new Error(
+				`Invalid pageSize: ${_pageSize}. pageSize must be a positive integer or Infinity.`,
+			);
+		}
+		const pageSize = _pageSize ?? 10;
 		const paramName = 'page';
 		const additionalParams = _params || {};
 		const additionalProps = _props || {};
