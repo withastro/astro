@@ -33,20 +33,23 @@ export default async function createAstroServerApp(
 ) {
 	const actualLogger = logger ?? createNodeLoggerFromFlags({});
 
-	const debugInfoProvider = new DevDebugInfoProvider({
-		config: settings.config,
-		astroVersionProvider: new BuildTimeAstroVersionProvider(),
-		operatingSystemProvider: new ProcessOperatingSystemProvider(),
-		packageManager: await getPackageManager({
-			packageManagerUserAgentProvider: new ProcessPackageManagerUserAgentProvider(),
-			commandExecutor: new TinyexecCommandExecutor(),
-		}),
-		nodeVersionProvider: new ProcessNodeVersionProvider(),
-	});
-	const debugInfoFormatter = new StyledDebugInfoFormatter({
-		textStyler: new PassthroughTextStyler(),
-	});
-	const debugInfo = debugInfoFormatter.format(await debugInfoProvider.get());
+	let debugInfo: Promise<string> | undefined;
+	async function collectDebugInfo() {
+		const debugInfoProvider = new DevDebugInfoProvider({
+			config: settings.config,
+			astroVersionProvider: new BuildTimeAstroVersionProvider(),
+			operatingSystemProvider: new ProcessOperatingSystemProvider(),
+			packageManager: await getPackageManager({
+				packageManagerUserAgentProvider: new ProcessPackageManagerUserAgentProvider(),
+				commandExecutor: new TinyexecCommandExecutor(),
+			}),
+			nodeVersionProvider: new ProcessNodeVersionProvider(),
+		});
+		const debugInfoFormatter = new StyledDebugInfoFormatter({
+			textStyler: new PassthroughTextStyler(),
+		});
+		return debugInfoFormatter.format(await debugInfoProvider.get());
+	}
 
 	// Composition order: logger → environment → facade ctor
 	// (which warms the route table from `manifest.routes` — in dev that IS the
@@ -57,7 +60,15 @@ export default async function createAstroServerApp(
 	setLogger(manifest, actualLogger);
 	setEnvironment(
 		manifest,
-		createRunnableEnvironment({ loader, settings, getDebugInfo: async () => debugInfo }),
+		createRunnableEnvironment({
+			loader,
+			settings,
+			getDebugInfo: () =>
+				(debugInfo ??= collectDebugInfo().catch((error) => {
+					debugInfo = undefined;
+					throw error;
+				})),
+		}),
 	);
 	const app = new DevFacadeApp(manifest, true);
 	const deps: DevRequestDeps = { loader, settings, controller };

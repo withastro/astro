@@ -16,6 +16,11 @@ export function myIntegration() {
 					icon: 'astro:logo',
 					entrypoint: pluginPath
 				});
+				addDevToolbarApp({
+					id: 'veto-close',
+					name: 'Veto close',
+					entrypoint: join(importPath, 'veto-close.js')
+				});
 			},
 			'astro:server:setup': ({ toolbar }) => {
 				toolbar.onAppInitialized("my-plugin", () => {

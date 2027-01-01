@@ -1,0 +1,11 @@
+---
+import { DeferredContent } from '../components/DeferredContent';
+---
+<html lang="en">
+	<head><title>Inspect a client-only island</title></head>
+	<body style="width: 200vw; height: 200vh; padding: 350px 0 0 250px">
+		<DeferredContent client:only="preact">
+			<button slot="fallback" disabled>Loading</button>
+		</DeferredContent>
+	</body>
+</html>

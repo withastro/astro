@@ -25,8 +25,9 @@ export class AstroDevToolbar extends HTMLElement {
 	devToolbarContainer: HTMLDivElement | undefined;
 	apps: DevToolbarApp[] = [];
 	hasBeenInitialized = false;
-	// TODO: This should be dynamic based on the screen size or at least configurable, erika - 2023-11-29
 	customAppsToShow = 3;
+	private initializing = new Map<DevToolbarApp, Promise<void>>();
+	private toggleRequest: { app?: DevToolbarApp; state?: boolean } = {};
 
 	constructor() {
 		super();
@@ -372,6 +373,7 @@ export class AstroDevToolbar extends HTMLElement {
 
 		document.addEventListener('keyup', (event) => {
 			if (event.key !== 'Escape') return;
+			this.toggleRequest = {};
 			if (this.isHidden()) return;
 			const activeApp = this.getActiveApp();
 			if (activeApp) {
@@ -382,9 +384,32 @@ export class AstroDevToolbar extends HTMLElement {
 		});
 	}
 
-	async initApp(app: DevToolbarApp) {
+	initApp(app: DevToolbarApp) {
+		let initialized = this.initializing.get(app);
+		if (!initialized) {
+			initialized = Promise.resolve().then(() => this.initializeApp(app));
+			this.initializing.set(app, initialized);
+		}
+		return initialized;
+	}
+
+	private async initializeApp(app: DevToolbarApp) {
 		const shadowRoot = this.getAppCanvasById(app.id)!.shadowRoot!;
 		app.status = 'loading';
+		const requestAtInit = this.toggleRequest;
+		let openAfterInit = false;
+		app.eventTarget.addEventListener('toggle-app', (event) => {
+			const state = event instanceof CustomEvent ? (event.detail.state ?? true) : !app.active;
+			if (app.status === 'loading') {
+				openAfterInit = state;
+				if (state) return;
+			}
+			if (this.toggleRequest.app === app) {
+				if (state !== this.toggleRequest.state) void this.toggleAppStatus(app, state);
+			} else if (app.status === 'ready' && state !== app.active) {
+				void this.toggleAppStatus(app, state);
+			}
+		});
 		try {
 			settings.logger.verboseLog(`Initializing app ${app.id}`);
 
@@ -393,6 +418,9 @@ export class AstroDevToolbar extends HTMLElement {
 
 			if (import.meta.hot) {
 				import.meta.hot.send(`${WS_EVENT_NAME}:${app.id}:initialized`);
+			}
+			if (openAfterInit && !requestAtInit.app && requestAtInit === this.toggleRequest) {
+				void this.toggleAppStatus(app, true);
 			}
 		} catch (e) {
 			console.error(`Failed to init app ${app.id}, error: ${e}`);
@@ -433,33 +461,38 @@ export class AstroDevToolbar extends HTMLElement {
 	}
 
 	getAppButtonById(id: string) {
-		return this.shadowRoot.querySelector<HTMLElement>(`[data-app-id="${id}"]`);
+		return this.shadowRoot.querySelector<HTMLElement>(`button[data-app-id="${id}"]`);
 	}
 
-	async toggleAppStatus(app: DevToolbarApp) {
-		const activeApp = this.getActiveApp();
-		if (activeApp) {
-			const closeApp = await this.setAppStatus(activeApp, false);
+	async toggleAppStatus(app: DevToolbarApp, state?: boolean) {
+		const currentState = this.toggleRequest.app === app ? this.toggleRequest.state : app.active;
+		const shouldOpen = state ?? !currentState;
+		const request = (this.toggleRequest = { app, state: shouldOpen });
+		try {
+			if (app.status === 'loading') await this.initApp(app);
+			if (request !== this.toggleRequest || app.status !== 'ready') return;
 
-			// If the app returned false, don't open the new app, the old app didn't want to close
-			if (!closeApp) return;
-		}
+			const appToClose = shouldOpen
+				? this.apps.find((other) => other.active && other !== app)
+				: app;
+			if (appToClose?.active) {
+				const closeApp = await this.setAppStatus(appToClose, false);
 
-		// TODO(fks): Handle an app that hasn't loaded yet.
-		// Currently, this will just do nothing.
-		if (app.status !== 'ready') return;
-
-		// Open the selected app. If the selected app was
-		// already the active app then the desired outcome
-		// was to close that app, so no action needed.
-		if (app !== activeApp) {
-			await this.setAppStatus(app, true);
-
-			if (import.meta.hot && app.id !== 'astro:more') {
-				import.meta.hot.send('astro:devtoolbar:app:toggled', {
-					app: app,
-				});
+				// If the app returned false, don't open the new app, the old app didn't want to close
+				if (!closeApp || request !== this.toggleRequest) return;
 			}
+
+			if (shouldOpen && !app.active) {
+				await this.setAppStatus(app, true);
+
+				if (import.meta.hot && app.id !== 'astro:more') {
+					import.meta.hot.send('astro:devtoolbar:app:toggled', {
+						app: app,
+					});
+				}
+			}
+		} finally {
+			if (this.toggleRequest === request) this.toggleRequest = {};
 		}
 	}
 
@@ -468,10 +501,11 @@ export class AstroDevToolbar extends HTMLElement {
 		if (!appCanvas) return false;
 
 		if (app.active && !newStatus && app.beforeTogglingOff) {
+			const request = this.toggleRequest;
 			const shouldToggleOff = await app.beforeTogglingOff(appCanvas.shadowRoot!);
 
 			// If the app returned false, don't toggle it off, maybe the app showed a confirmation dialog or similar
-			if (!shouldToggleOff) return false;
+			if (!shouldToggleOff || request !== this.toggleRequest) return false;
 		}
 
 		app.active = newStatus ?? !app.active;

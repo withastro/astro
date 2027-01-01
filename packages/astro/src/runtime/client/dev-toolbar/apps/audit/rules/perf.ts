@@ -155,7 +155,7 @@ export const perf: AuditRuleWithSelector[] = [
 		code: 'perf-slow-component-client-hydration',
 		title: 'Client-rendered component took a long time to hydrate',
 		message: (element) =>
-			`This component took an unusually long time to render on the server (${getCleanRenderingTime(
+			`This component took an unusually long time to hydrate on the client (${getCleanRenderingTime(
 				element.getAttribute('client-render-time'),
 			)}). This could be a sign that something is blocking the main thread and preventing the component from hydrating quickly.`,
 		selector: 'astro-island[client-render-time]',
@@ -176,5 +176,5 @@ function getCleanRenderingTime(time: string | null) {
 	const renderingTime = Number.parseFloat(time);
 	if (Number.isNaN(renderingTime)) return 'unknown';
 
-	return renderingTime.toFixed(2) + 's';
+	return renderingTime.toFixed(2) + ' ms';
 }

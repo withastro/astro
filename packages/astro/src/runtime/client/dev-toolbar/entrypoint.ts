@@ -105,17 +105,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 			}
 		});
 
-		const onToggleApp = async (evt: Event) => {
-			let newState = undefined;
-			if (evt instanceof CustomEvent) {
-				newState = evt.detail.state ?? true;
-			}
-
-			await overlay.setAppStatus(app, newState);
-		};
-
-		eventTarget.addEventListener('toggle-app', onToggleApp);
-
 		return app;
 	};
 
@@ -279,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 		...[astroDevToolApp, astroXrayApp, astroAuditApp, astroSettingsApp, astroMoreApp].map(
 			(appDef) => prepareApp(appDef, true),
 		),
-		...customAppsDefinitions.map((appDef) => prepareApp(appDef, false)),
+		...customAppsDefinitions.filter(Boolean).map((appDef) => prepareApp(appDef, false)),
 	];
 
 	overlay.apps = apps;
