@@ -100,7 +100,16 @@ export function vitePluginEnvironment({
 						'astro > html-escaper',
 						'astro/runtime/client/dev-toolbar/entrypoint.js',
 					],
-					exclude: ['astro:*', 'virtual:astro:*', 'astro/virtual-modules/prefetch.js'],
+					exclude: [
+						'astro:*',
+						'virtual:astro:*',
+						'astro/virtual-modules/prefetch.js',
+						// Vite matches exclude entries exactly rather than as globs, so the
+						// dev toolbar entrypoint's virtual import needs its exact ID. Without
+						// it, resolvers that fail hard on unknown bare specifiers (Yarn PnP)
+						// break the client dependency optimization.
+						'astro:toolbar:internal',
+					],
 					// .astro files can't be rendered on the client, but Vite's dep
 					// scanner extracts their <script> tags to discover client-side
 					// imports. Without .astro here, deps reachable only through

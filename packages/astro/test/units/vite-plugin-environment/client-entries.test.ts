@@ -74,3 +74,32 @@ describe('vite-plugin-environment client entries', () => {
 		);
 	});
 });
+
+describe('vite-plugin-environment client optimizeDeps.exclude', () => {
+	it('excludes the exact virtual module ID imported by the dev toolbar entrypoint', async () => {
+		const settings = await createBasicSettings();
+		const plugin = vitePluginEnvironment({
+			command: 'dev',
+			settings,
+			astroPkgsConfig: {
+				optimizeDeps: { include: [], exclude: [] },
+				ssr: { noExternal: [], external: [] },
+			},
+		});
+
+		const configEnvironment = getConfigEnvironmentHook(plugin);
+		assert.ok(configEnvironment, 'configEnvironment hook should exist');
+
+		const result = await configEnvironment!.call({} as any, 'client', {} as any, {} as any);
+		const exclude = (result as vite.EnvironmentOptions)?.optimizeDeps?.exclude ?? [];
+
+		// Vite matches exclude entries exactly (or as a `name/` prefix), never as globs,
+		// so `astro:*` does not cover `astro:toolbar:internal`. Under Yarn PnP the
+		// unresolvable import then fails the pre-bundle with a RESOLVE_ERROR.
+		const id = 'astro:toolbar:internal';
+		assert.ok(
+			exclude.some((m) => m === id || id.startsWith(m.endsWith('/') ? m : `${m}/`)),
+			`client optimizeDeps.exclude should match "${id}", got: ${JSON.stringify(exclude)}`,
+		);
+	});
+});
