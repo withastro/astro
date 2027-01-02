@@ -100,3 +100,45 @@ describe('getRedirects trailingSlash', () => {
 		assert.equal(redirects[0].source, '/old');
 	});
 });
+
+describe('getRedirects base', () => {
+	it('separates base without trailing slash from static sources', () => {
+		const routes = [makeRedirectRoute([[staticPart('old')]])];
+		const redirects = getRedirects(routes, makeConfig('ignore', '/docs'));
+		assert.equal(redirects[0].source, '/docs/old');
+		assert.equal(redirects[0].destination, '/docs/new/');
+	});
+
+	it('separates base without trailing slash from static sources when trailingSlash is never', () => {
+		const routes = [makeRedirectRoute([[staticPart('old')]])];
+		const redirects = getRedirects(routes, makeConfig('never', '/docs'));
+		assert.equal(redirects[0].source, '/docs/old');
+		assert.equal(redirects[0].destination, '/docs/new/');
+	});
+
+	it('separates base without trailing slash from dynamic and spread sources', () => {
+		const routes = [
+			makeRedirectRoute([[staticPart('blog')], [dynamicPart('slug')]]),
+			makeRedirectRoute([[staticPart('blog')], [spreadPart('...slug')]]),
+		];
+		const redirects = getRedirects(routes, makeConfig('ignore', '/docs'));
+		assert.deepEqual(
+			redirects.map((redirect) => redirect.source),
+			['/docs/blog/:slug', '/docs/blog/:slug*'],
+		);
+	});
+
+	it('handles base with trailing slash without producing double slashes', () => {
+		const routes = [makeRedirectRoute([[staticPart('old')]])];
+		const redirects = getRedirects(routes, makeConfig('always', '/docs/'));
+		assert.equal(redirects[0].source, '/docs/old/');
+		assert.equal(redirects[0].destination, '/docs/new/');
+	});
+
+	it('handles root redirect under a base path', () => {
+		const routes = [makeRedirectRoute([])];
+		assert.equal(getRedirects(routes, makeConfig('ignore', '/docs'))[0].source, '/docs');
+		assert.equal(getRedirects(routes, makeConfig('never', '/docs'))[0].source, '/docs');
+		assert.equal(getRedirects(routes, makeConfig('always', '/docs/'))[0].source, '/docs/');
+	});
+});

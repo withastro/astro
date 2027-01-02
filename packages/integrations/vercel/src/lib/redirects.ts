@@ -180,7 +180,7 @@ export function getRedirects(routes: IntegrationResolvedRoute[], config: AstroCo
 
 		const destination = getRedirectLocation(route, config);
 		const statusCode = getRedirectStatus(route);
-		const pattern = config.base + getMatchPattern(route.segments);
+		const pattern = pathJoin(config.base, getMatchPattern(route.segments));
 
 		if (config.trailingSlash === 'always' && endsWithDynamicSegment(route.segments)) {
 			// The resolved value may or may not contain a dot, so keep a rule for
