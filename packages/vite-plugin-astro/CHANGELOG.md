@@ -1,5 +1,22 @@
 # @astrojs/vite-plugin-astro
 
+## 0.1.10
+
+### Patch Changes
+
+- [`ea6d49c`](https://github.com/withastro/astro/commit/ea6d49c0533508bdd20e3a789dac7b59f2ff6c9c) Thanks [@matthewp](https://github.com/matthewp)! - Fixes a bug where Astro could mistake plain text in content collections for image imports
+- Updated dependencies [[`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f), [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1), [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae)]:
+  - @astrojs/internal-helpers@0.14.2
+  - @astrojs/runtime@0.1.8
+
+## 0.1.9
+
+### Patch Changes
+
+- [`0ae2a98`](https://github.com/withastro/astro/commit/0ae2a98f637ed4c2702ccf9ca9cb9b5cf105ca33) Thanks [@astro-author](https://github.com/astro-author)! - Fixes the error module that `astro dev` serves when an `.astro` component is imported in client-side code. When the file path contained a quote, the generated JavaScript was invalid.
+- Updated dependencies [[`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542), [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a)]:
+  - @astrojs/runtime@0.1.6
+
 ## 0.1.8
 
 ### Patch Changes

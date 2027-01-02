@@ -11,6 +11,7 @@ const htmlBooleanAttributes =
 
 const AMPERSAND_REGEX = /&/g;
 const DOUBLE_QUOTE_REGEX = /"/g;
+const LESS_THAN_REGEX = /</g;
 
 const STATIC_DIRECTIVES = new Set(['set:html', 'set:text']);
 
@@ -43,11 +44,21 @@ const toIdent = (k: string) =>
 		return index === 0 ? match : match.toUpperCase();
 	});
 
+/**
+ * Escapes a value for use inside a double-quoted attribute.
+ *
+ * `<` is escaped as well as `&` and `"`: inside raw text elements such as `<noscript>`
+ * and `<iframe>`, the HTML parser ends the element at its closing tag even when that
+ * tag appears within a quoted attribute value.
+ */
 export const toAttributeString = (value: any, shouldEscape = true) => {
 	if (!shouldEscape) return value;
 	const str = String(value);
-	if (!str.includes('&') && !str.includes('"')) return str;
-	return str.replace(AMPERSAND_REGEX, '&amp;').replace(DOUBLE_QUOTE_REGEX, '&quot;');
+	if (!str.includes('&') && !str.includes('"') && !str.includes('<')) return str;
+	return str
+		.replace(AMPERSAND_REGEX, '&amp;')
+		.replace(DOUBLE_QUOTE_REGEX, '&quot;')
+		.replace(LESS_THAN_REGEX, '&lt;');
 };
 
 const kebab = (k: string) =>

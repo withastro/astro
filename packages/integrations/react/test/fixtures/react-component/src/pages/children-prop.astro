@@ -1,0 +1,18 @@
+---
+import Label from '../components/Label';
+
+const text = '<img src=x onerror=alert(1)>';
+const props = { id: 'spread', children: text };
+---
+
+<html>
+  <head>
+    <!-- Head Stuff -->
+  </head>
+  <body>
+		<Label id="prop" children={text} />
+		<Label {...props} />
+		<Label id="island" client:load children={text} />
+		<Label id="slot">{text}</Label>
+  </body>
+</html>

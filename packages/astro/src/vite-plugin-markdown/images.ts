@@ -1,3 +1,5 @@
+import { isLocalImagePath } from '../assets/utils/resolveImports.js';
+
 export type MarkdownImagePath = { raw: string; safeName: string };
 
 export function getMarkdownCodeForImages(
@@ -5,6 +7,12 @@ export function getMarkdownCodeForImages(
 	remoteImagePaths: string[],
 	html: string,
 ) {
+	for (const { raw } of localImagePaths) {
+		if (!isLocalImagePath(raw)) {
+			throw new Error(`Invalid local image path: ${raw}`);
+		}
+	}
+
 	return `
 			import { getImage } from "astro:assets";
 			${localImagePaths

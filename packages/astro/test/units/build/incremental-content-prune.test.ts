@@ -7,8 +7,10 @@ import { pathToFileURL } from 'node:url';
 import type { IncrementalManifest } from '../../../dist/core/build/incremental.js';
 import {
 	computeContentPruneKeepSet,
+	expandContentPrunePlan,
 	type ContentPruneCache,
 	type ContentPrunePlan,
+	findPrunedContentEntryError,
 	generatePrunedContentModulesCode,
 	parseContentModulesMap,
 	PRUNED_CONTENT_ERROR_CODE,
@@ -283,5 +285,63 @@ describe('incremental-content-prune', () => {
 			// a (anchor) + b + c = 3 / 6 = 50% -> fallback.
 			assert.equal(res, null);
 		});
+	});
+
+	describe('findPrunedContentEntryError', () => {
+		function makePrunedError(entryPath: string) {
+			return Object.assign(new Error(`Pruned content entry: ${entryPath}`), {
+				code: PRUNED_CONTENT_ERROR_CODE,
+				entryPath,
+			});
+		}
+
+		it('matches a direct pruned content entry error', () => {
+			const err = makePrunedError('src/content/docs/a.mdx');
+			assert.equal(findPrunedContentEntryError(err), err);
+		});
+
+		it('unwraps a pruned content entry error nested in Error.cause', () => {
+			const pruned = makePrunedError('src/content/docs/a.mdx');
+			const wrapped = new Error('failed to render prose entry', { cause: pruned });
+			const doublyWrapped = new Error('page render failed', { cause: wrapped });
+			assert.equal(findPrunedContentEntryError(wrapped), pruned);
+			assert.equal(findPrunedContentEntryError(doublyWrapped), pruned);
+		});
+
+		it('returns null for unrelated errors, primitives, and cyclic cause chains', () => {
+			assert.equal(findPrunedContentEntryError(null), null);
+			assert.equal(findPrunedContentEntryError('boom'), null);
+			assert.equal(findPrunedContentEntryError(new Error('ordinary')), null);
+
+			const a: Error & { cause?: unknown } = new Error('a');
+			const b: Error & { cause?: unknown } = new Error('b', { cause: a });
+			a.cause = b;
+			assert.equal(findPrunedContentEntryError(a), null);
+		});
+	});
+});
+
+describe('expandContentPrunePlan', () => {
+	const plan = (total: number, kept: number): ContentPrunePlan => {
+		const keys = Array.from({ length: total }, (_, i) => `docs/${i}.mdx`);
+		return {
+			contentModulesId: 'content-modules.mjs',
+			currentEntries: new Map(keys.map((k) => [k, k])),
+			keepEntries: new Set(keys.slice(0, kept)),
+			prunedEntries: new Set(keys.slice(kept)),
+			previousCache: makeCache(),
+		};
+	};
+
+	it('moves the needed entries from pruned to kept', () => {
+		const expanded = expandContentPrunePlan(plan(10, 1), new Set(['docs/5.mdx']));
+		assert.deepEqual([...expanded!.keepEntries], ['docs/0.mdx', 'docs/5.mdx']);
+		assert.equal(expanded!.prunedEntries.size, 8);
+		assert.ok(!expanded!.prunedEntries.has('docs/5.mdx'));
+	});
+
+	it('returns null when half of the entries would be bundled', () => {
+		const needed = new Set(['docs/1.mdx', 'docs/2.mdx', 'docs/3.mdx', 'docs/4.mdx']);
+		assert.equal(expandContentPrunePlan(plan(10, 1), needed), null);
 	});
 });

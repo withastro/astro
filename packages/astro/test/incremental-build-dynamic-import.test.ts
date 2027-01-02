@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { before, describe, it } from 'node:test';
+import type { AstroInlineConfig, IncrementalBuildModuleMeta } from '../dist/types/public/index.js';
 import { loadFixture } from './test-utils.ts';
 
 describe('experimental.incrementalBuild dynamic imports', () => {
@@ -14,10 +15,11 @@ describe('experimental.incrementalBuild dynamic imports', () => {
 		return cache.routes[ROUTE]?.dependencyHash;
 	}
 
-	async function build(): Promise<void> {
+	async function build(vite?: AstroInlineConfig['vite']): Promise<void> {
 		const fixture = await loadFixture({
 			root,
 			experimental: { incrementalBuild: true },
+			vite,
 		});
 		await fixture.build();
 	}
@@ -47,5 +49,29 @@ describe('experimental.incrementalBuild dynamic imports', () => {
 
 	it('changes the route dependency hash when a dynamically imported dependency changes', () => {
 		assert.notEqual(hashBefore, hashAfter);
+	});
+
+	it('ignores a dependency that a plugin marks as content data', async () => {
+		const meta: IncrementalBuildModuleMeta = { astroIncremental: { kind: 'content-data' } };
+		const vite = {
+			plugins: [
+				{
+					name: 'test:content-data',
+					transform: { filter: { id: /\/src\/lib\/dep\.js$/ }, handler: () => ({ meta }) },
+				},
+			],
+		};
+		try {
+			await build(vite);
+			const marked = routeHash();
+			assert.ok(marked);
+			assert.notEqual(marked, hashBefore);
+
+			fs.writeFileSync(depFile, "export const label = 'v2';\n");
+			await build(vite);
+			assert.equal(routeHash(), marked);
+		} finally {
+			fs.writeFileSync(depFile, "export const label = 'v1';\n");
+		}
 	});
 });

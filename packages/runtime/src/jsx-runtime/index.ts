@@ -1,6 +1,9 @@
 import { escapeHTML, Fragment, isHTMLString, markHTMLString, Renderer } from '../server/index.js';
 
-const AstroJSX = 'astro:jsx';
+// A registered symbol rather than a string key, so that plain data (for example
+// the result of `JSON.parse`) can never be mistaken for a vnode. `Symbol.for`
+// keeps vnodes recognizable across duplicated copies of this module.
+const AstroJSX = Symbol.for('astro:jsx');
 const Empty = Symbol('empty');
 
 export interface AstroVNode {
@@ -13,7 +16,7 @@ export interface AstroVNode {
 const toSlotName = (slotAttr: string) => slotAttr;
 
 export function isVNode(vnode: any): vnode is AstroVNode {
-	return vnode && typeof vnode === 'object' && vnode[AstroJSX];
+	return !!vnode && typeof vnode === 'object' && vnode[AstroJSX] === true;
 }
 
 export function transformSlots(vnode: AstroVNode) {

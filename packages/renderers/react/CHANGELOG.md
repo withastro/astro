@@ -1,5 +1,22 @@
 # @astrojs/react-renderer
 
+## 0.1.8
+
+### Patch Changes
+
+- [`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes UI framework components without a `client:*` directive altering text that looks like an `<astro-static-slot>` or `<astro-slot>` tag, for example in `<script>` content or in HTML passed with `set:html`. Astro now removes only the slot wrappers that the renderer added around slot content
+- Updated dependencies [[`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f)]:
+  - @astrojs/runtime@0.1.9
+
+## 0.1.7
+
+### Patch Changes
+
+- [`3ce3c5a`](https://github.com/withastro/astro/commit/3ce3c5a7c3a259e1a7e58255b66a85e02c9260cc) Thanks [@astro-author](https://github.com/astro-author)! - Fixes a string passed to a React component as the `children` prop (for example `<Button children={label} />` or a spread object with a `children` key) being rendered as HTML instead of text. It now renders the same as `<Button>{label}</Button>`.
+- Updated dependencies [[`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f), [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1), [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae)]:
+  - @astrojs/internal-helpers@0.14.2
+  - @astrojs/runtime@0.1.8
+
 ## 0.1.6
 
 ### Patch Changes

@@ -59,6 +59,11 @@ export async function handleMiddleware(
 				state.request,
 			);
 			applyRewriteToState(state, payload, result);
+			// `ctx` still describes the route the request was rewritten away
+			// from (`sequence()` does not update it for the last handler), so
+			// action and endpoint dispatch get a context rebuilt for the target.
+			await state.getProps();
+			ctx = state.getAPIContext();
 		}
 		return renderRouteCallback(state, ctx);
 	};

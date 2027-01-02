@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import http from 'node:http';
 import net from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import nodejs from '../dist/index.js';
@@ -19,6 +20,28 @@ function requestWithHost(host: string, port: number, hostHeader: string): Promis
 		socket.on('data', (chunk) => (body += chunk));
 		socket.on('end', () => resolve(body.split('\r\n')[0] ?? ''));
 		socket.on('error', reject);
+	});
+}
+
+/**
+ * Sends a request with the given method and resolves with the status code.
+ * `fetch` refuses methods the Fetch standard forbids (such as `TRACE`), so
+ * `node:http` is used instead.
+ */
+function requestWithMethod(
+	host: string,
+	port: number,
+	method: string,
+	path: string,
+): Promise<number> {
+	return new Promise((resolve, reject) => {
+		const req = http.request({ host, port, method, path, agent: false }, (res) => {
+			res.resume();
+			res.on('end', () => resolve(res.statusCode ?? 0));
+		});
+		req.setTimeout(5000, () => req.destroy(new Error(`${method} ${path} got no response`)));
+		req.on('error', reject);
+		req.end();
 	});
 }
 
@@ -167,6 +190,19 @@ describe('Static headers', () => {
 		const res = await fetch(`http://${server.host}:${server.port}/`);
 		assert.equal(res.status, 200);
 	});
+
+	it('survives a request with a method that Request does not support', async () => {
+		// `new Request()` throws for `TRACE`. The static handler builds a Request
+		// to look up per-route headers, and the throw must not take the process
+		// down; a follow-up request must still be served.
+		const host = server.host ?? '127.0.0.1';
+		for (const path of ['/', '/does-not-exist', '/echo']) {
+			const status = await requestWithMethod(host, server.port, 'TRACE', path);
+			assert.ok(status > 0, `TRACE ${path} should get a response`);
+		}
+		const res = await fetch(`http://${server.host}:${server.port}/`);
+		assert.equal(res.status, 200);
+	});
 });
 
 describe('Static headers listener cleanup', () => {
@@ -193,7 +229,6 @@ describe('Static headers listener cleanup', () => {
 	});
 
 	it('does not leak socket close listeners on keep-alive connections', async () => {
-		const http = await import('node:http');
 		const agent = new http.Agent({ keepAlive: true });
 
 		let warningEmitted = false;

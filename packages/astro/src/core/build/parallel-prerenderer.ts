@@ -36,6 +36,7 @@ export interface SerializedWorkerError {
 	frame?: string;
 	loc?: unknown;
 	id?: string;
+	cause?: SerializedWorkerError;
 }
 
 interface RenderWorkerRequest {
@@ -144,7 +145,12 @@ function resolveParallelPrerenderWorkers(
 }
 
 function deserializeError(serialized: SerializedWorkerError): Error {
-	return Object.assign(new Error(serialized.message), serialized);
+	const { cause, ...rest } = serialized;
+	const error = new Error(
+		serialized.message,
+		cause !== undefined ? { cause: deserializeError(cause) } : undefined,
+	);
+	return Object.assign(error, rest);
 }
 
 class PrerenderWorkerPool {

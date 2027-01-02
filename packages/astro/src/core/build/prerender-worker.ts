@@ -46,9 +46,14 @@ function serialize(value: unknown): string | undefined {
 	}
 }
 
-function serializeError(error: unknown): SerializedWorkerError {
+function serializeError(error: unknown, seen = new Set<unknown>()): SerializedWorkerError {
 	if (!(error instanceof Error)) return { message: String(error) };
+	seen.add(error);
 	const record = error as Error & Record<string, unknown>;
+	const cause =
+		record.cause !== undefined && !seen.has(record.cause)
+			? serializeError(record.cause, seen)
+			: undefined;
 	return {
 		message: error.message,
 		name: error.name,
@@ -61,6 +66,7 @@ function serializeError(error: unknown): SerializedWorkerError {
 		frame: typeof record.frame === 'string' ? record.frame : undefined,
 		loc: record.loc,
 		id: typeof record.id === 'string' ? record.id : undefined,
+		...(cause !== undefined ? { cause } : {}),
 	};
 }
 

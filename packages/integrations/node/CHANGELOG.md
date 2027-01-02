@@ -1,5 +1,11 @@
 # @astrojs/node
 
+## 11.2.3
+
+### Patch Changes
+
+- [`9256e23`](https://github.com/withastro/astro/commit/9256e23d0ba8dc3640e576b5a36f394c5c5bad3f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes a crash in standalone mode with `staticHeaders` enabled when a request uses an HTTP method that `Request` does not support, such as `TRACE`
+
 ## 11.2.2
 
 ### Patch Changes

@@ -46,15 +46,36 @@ export interface ContentPrunePlan {
 	previousCache: ContentPruneCache;
 }
 
-export function isPrunedContentEntryError(
-	err: unknown,
-): err is Error & { code: typeof PRUNED_CONTENT_ERROR_CODE; entryPath: string } {
-	return (
-		typeof err === 'object' &&
-		err !== null &&
-		(err as Record<string, unknown>).code === PRUNED_CONTENT_ERROR_CODE &&
-		typeof (err as Record<string, unknown>).entryPath === 'string'
-	);
+export type PrunedContentEntryError = Error & {
+	code: typeof PRUNED_CONTENT_ERROR_CODE;
+	entryPath: string;
+	/** Every pruned entry the build's stale paths need, when known before rendering. */
+	neededEntries?: ReadonlySet<string>;
+};
+
+export function createPrunedContentEntriesError(
+	neededEntries: ReadonlySet<string>,
+): PrunedContentEntryError {
+	const [entryPath] = neededEntries;
+	return Object.assign(new Error(`Pruned content entry: ${entryPath}`), {
+		code: PRUNED_CONTENT_ERROR_CODE,
+		entryPath,
+		neededEntries,
+	} as const);
+}
+
+export function findPrunedContentEntryError(err: unknown): PrunedContentEntryError | null {
+	const seen = new Set<unknown>();
+	let current: unknown = err;
+	while (typeof current === 'object' && current !== null && !seen.has(current)) {
+		seen.add(current);
+		const record = current as Record<string, unknown>;
+		if (record.code === PRUNED_CONTENT_ERROR_CODE && typeof record.entryPath === 'string') {
+			return current as PrunedContentEntryError;
+		}
+		current = record.cause;
+	}
+	return null;
 }
 
 const getCacheFile = (settings: AstroSettings) => new URL(CACHE_FILE, settings.config.cacheDir);
@@ -217,6 +238,23 @@ export async function prepareContentPrunePlan(
 				previousCache,
 			}
 		: null;
+}
+
+/**
+ * Add entries to a plan's bundle. Returns `null` when that leaves too little pruned for
+ * the plan to be worth more than a full build.
+ */
+export function expandContentPrunePlan(
+	plan: ContentPrunePlan,
+	neededEntries: ReadonlySet<string>,
+): ContentPrunePlan | null {
+	const keepEntries = new Set([...plan.keepEntries, ...neededEntries]);
+	if (keepEntries.size / plan.currentEntries.size >= FULL_BUILD_FALLBACK_RATIO) return null;
+	return {
+		...plan,
+		keepEntries,
+		prunedEntries: new Set([...plan.prunedEntries].filter((k) => !keepEntries.has(k))),
+	};
 }
 
 export async function saveContentPruneCache(opts: {

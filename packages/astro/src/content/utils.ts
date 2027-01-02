@@ -25,7 +25,6 @@ import {
 	CONTENT_LAYER_TYPE,
 	CONTENT_MODULE_FLAG,
 	DEFERRED_MODULE,
-	IMAGE_IMPORT_PREFIX,
 	LIVE_CONTENT_TYPE,
 } from './consts.js';
 import { glob, secretLegacyFlag } from './loaders/glob.js';
@@ -171,6 +170,14 @@ export function parseEntrySlug({
 	}
 }
 
+export class ImageImport {
+	readonly src: string;
+
+	constructor(src: string) {
+		this.src = src;
+	}
+}
+
 export async function getEntryData<
 	TInputData extends Record<string, unknown> = Record<string, unknown>,
 	TOutputData extends TInputData = TInputData,
@@ -219,7 +226,7 @@ export async function getEntryData<
 								normalizedPath = `./${val}`;
 							}
 						}
-						return `${IMAGE_IMPORT_PREFIX}${normalizedPath}`;
+						return new ImageImport(normalizedPath);
 					}),
 			});
 		}

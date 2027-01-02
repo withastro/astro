@@ -333,6 +333,35 @@ describe('astro()', () => {
 			await fs.rm(projectRoot, { recursive: true, force: true });
 		}
 	});
+
+	it('keeps the file name inside the error message of the client stub for `.astro` imports', async () => {
+		const plugins = astro();
+		const config = await resolveConfig(
+			{ configFile: false, logLevel: 'silent', root: rootPath, plugins },
+			'serve',
+		);
+		const buildPlugin = config.plugins.find((p) => p.name === 'astro:build') as any;
+		const filename = `/src/it's "quoted"';globalThis.ranExtraCode=1;'.astro`;
+		const result = await buildPlugin.transform.handler.call(
+			{ environment: { config: { consumer: 'client', command: 'serve' } } },
+			'',
+			filename,
+		);
+		const body = (result.code as string)
+			.replace('export default', 'return')
+			.replace('import.meta.env.DEV', 'true');
+		// eslint-disable-next-line @typescript-eslint/no-implied-eval -- executes the generated stub code directly, not a dynamic string from user input
+		const stub = new Function(body)();
+		assert.equal(typeof stub, 'function');
+		assert.throws(stub, (error: Error) => {
+			assert.equal(
+				error.message,
+				`Astro components cannot be used in the browser.\nTried to render "${filename}".`,
+			);
+			return true;
+		});
+		assert.equal((globalThis as any).ranExtraCode, undefined);
+	});
 });
 
 describe('getAstroApi()', () => {

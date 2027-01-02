@@ -3,7 +3,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Http2ServerResponse } from 'node:http2';
 import type { Socket } from 'node:net';
 import type { RemotePattern } from '../../types/public/config.js';
-import { clientAddressSymbol, nodeRequestAbortControllerCleanupSymbol } from '../constants.js';
+import {
+	abortRequestSymbol,
+	clientAddressSymbol,
+	nodeRequestAbortControllerCleanupSymbol,
+} from '../constants.js';
 import { deserializeManifest } from './manifest.js';
 import { createOutgoingHttpHeaders } from './createOutgoingHttpHeaders.js';
 import type { RenderOptions } from './base.js';
@@ -108,6 +112,7 @@ export function createRequestFromNodeRequest(
 	const request = new Request(url, options);
 
 	wireAbortController(req, controller);
+	Reflect.set(request, abortRequestSymbol, () => controller.abort());
 
 	// Resolve client address. Trust X-Forwarded-For only when the Host
 	// header is validated against allowedDomains (same rule as createRequest).
@@ -193,6 +198,7 @@ export function createRequest(
 	const request = new Request(url, options);
 
 	wireAbortController(req, controller);
+	Reflect.set(request, abortRequestSymbol, () => controller.abort());
 
 	// Get the IP of end client behind the proxy.
 	// Only trust X-Forwarded-For when the request's host was validated against allowedDomains,
@@ -399,6 +405,27 @@ function getHostnamePort(hostname: string | string[] | undefined, port?: string)
 }
 
 /**
+ * Returns the path and query of a request target, so that it can be appended to a host.
+ *
+ * Node passes the request target through as sent. Origin-form targets (`/path?query`) are
+ * returned unchanged. For any other form, only the parsed pathname and search are kept and
+ * the target's own scheme and authority are dropped: the absolute form
+ * `http://example.com/path` yields `/path`, and an asterisk-form or unparseable target yields
+ * an empty string. A target that is not in origin form cannot be appended verbatim, because
+ * its leading characters would be parsed as part of the host.
+ */
+function getRequestPathAndQuery(requestTarget: string | undefined): string {
+	if (!requestTarget || requestTarget.startsWith('/')) {
+		return requestTarget ?? '';
+	}
+	if (!URL.canParse(requestTarget)) {
+		return '';
+	}
+	const { pathname, search } = new URL(requestTarget);
+	return pathname.startsWith('/') ? pathname + search : '';
+}
+
+/**
  * Builds the request URL from a client-supplied host, which may contain an
  * unparseable port (e.g. `example.com:65536`). Parsing degrades in steps so
  * that construction always yields a URL:
@@ -414,7 +441,7 @@ function buildRequestUrl(
 	requestPath: string | undefined,
 	serverPort?: number,
 ): URL {
-	const path = requestPath ?? '';
+	const path = getRequestPathAndQuery(requestPath);
 	if (URL.canParse(`${protocol}://${hostnamePort}${path}`)) {
 		return new URL(`${protocol}://${hostnamePort}${path}`);
 	}

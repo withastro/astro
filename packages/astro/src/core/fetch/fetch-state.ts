@@ -14,6 +14,7 @@ import type { RouteData, SSRResult } from '../../types/public/internal.js';
 import { AstroCookies } from '../cookies/index.js';
 import { Slots } from '../render/index.js';
 import {
+	abortRequestSymbol,
 	ASTRO_GENERATOR,
 	fetchStateSymbol,
 	originPathnameSymbol,
@@ -295,6 +296,13 @@ export class FetchState implements AstroFetchState {
 	url: URL;
 	/** Client address for this request. */
 	clientAddress: string | undefined;
+	/**
+	 * Aborts the incoming request's `signal`, when the adapter that created the request provides a
+	 * way to (see {@link abortRequestSymbol}). Read once from the original request, because the
+	 * request objects rebuilt for rewrites and forwarded URLs share its signal but not its symbols.
+	 * For a HEAD request without one, `this.request` is rebuilt with a signal this function aborts.
+	 */
+	readonly abortRequest: (() => void) | undefined;
 	/** Whether this is a partial render (container API). */
 	partial: boolean | undefined;
 	/** Internal metadata about the current response route type. */
@@ -409,6 +417,42 @@ export class FetchState implements AstroFetchState {
 		}
 		this.timeStart = performance.now();
 		this.clientAddress = options?.clientAddress;
+		const abortRequest = Reflect.get(request, abortRequestSymbol);
+		if (typeof abortRequest === 'function') {
+			this.abortRequest = abortRequest;
+		} else if (request.method === 'HEAD') {
+			// `renderEndpoint()` cancels the body it discards for HEAD requests. Handlers that clean up
+			// only on `request.signal` need that signal to abort first, or their next `enqueue()` throws.
+			// The dev server and adapters that pass the platform's request don't provide a way to abort
+			// it, so give the request a signal that Astro can abort.
+			// Built from the URL rather than the request itself, which would carry over a body that some
+			// hosts attach to HEAD requests (see `copyRequest()`).
+			const controller = new AbortController();
+			this.request = new Request(request.url, {
+				method: 'HEAD',
+				headers: request.headers,
+				referrer: request.referrer,
+				referrerPolicy: request.referrerPolicy,
+				mode: request.mode,
+				credentials: request.credentials,
+				cache: request.cache,
+				redirect: request.redirect,
+				integrity: request.integrity,
+				keepalive: request.keepalive,
+				signal: AbortSignal.any([request.signal, controller.signal]),
+			});
+			// The `Request` constructor drops non-standard properties such as Cloudflare's
+			// `request.cf`, which users read from `Astro.request.cf`.
+			if ('cf' in request) {
+				Object.defineProperty(this.request, 'cf', {
+					value: Reflect.get(request, 'cf'),
+					enumerable: true,
+				});
+			}
+			this.abortRequest = () => controller.abort();
+		} else {
+			this.abortRequest = undefined;
+		}
 		this.locals = (options?.locals ?? {}) as App.Locals;
 		this.url = url;
 		this.cookies = new AstroCookies(request, this.logger);

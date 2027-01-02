@@ -39,6 +39,17 @@ export type GetStaticPaths = (
 export type GetCacheKey = () => Promise<string | number | undefined> | string | number | undefined;
 
 /**
+ * Module `meta` a Vite plugin returns from `load()` or `transform()` to mark a module as
+ * data when `experimental.incrementalBuild` is enabled. A data module, and whatever only it
+ * imports, is left out of the dependency hash of every page that uses it, so a change to it
+ * does not re-render those pages. Each page's `cacheKey` must cover the data it shows, or
+ * the page goes stale.
+ */
+export interface IncrementalBuildModuleMeta {
+	astroIncremental: { kind: 'content-data' };
+}
+
+/**
  * paginate() Options
  *
  * [Astro reference](https://docs.astro.build/en/reference/routing-reference/#paginate)

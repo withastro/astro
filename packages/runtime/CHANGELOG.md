@@ -1,5 +1,33 @@
 # @astrojs/runtime
 
+## 0.1.9
+
+### Patch Changes
+
+- [`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes UI framework components without a `client:*` directive altering text that looks like an `<astro-static-slot>` or `<astro-slot>` tag, for example in `<script>` content or in HTML passed with `set:html`. Astro now removes only the slot wrappers that the renderer added around slot content
+
+## 0.1.8
+
+### Patch Changes
+
+- [#19164](https://github.com/withastro/astro/pull/19164) [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes `Astro.slots.render()` dropping a component's script when the component appears first inside a `<template>` and again outside it. The script now renders after the instance outside the template too, as it does with `<slot />`.
+
+- [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae) Thanks [@astro-author](https://github.com/astro-author)! - Fixes slotted content of UI framework components without a `client:*` directive being altered when it contains text that looks like an `<astro-static-slot>` or `<astro-slot>` tag. Astro now removes only complete slot wrapper tags added by the renderer
+
+## 0.1.7
+
+### Patch Changes
+
+- [`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2) Thanks [@astro-author](https://github.com/astro-author)! - Fixes dynamic attribute values containing a closing tag such as `</noscript>` ending the surrounding `<noscript>` or `<iframe>` element early. Astro now escapes `<` in attribute values, in addition to `&` and `"`
+
+## 0.1.6
+
+### Patch Changes
+
+- [`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `<astro-island>` attributes such as `component-export` and `component-url` not being HTML-escaped when rendering hydrated framework components
+
+- [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a) Thanks [@astro-author](https://github.com/astro-author)! - Fixes plain objects with an `astro:jsx` property (for example, data from `JSON.parse()`) being rendered as HTML elements instead of as text in templates, JSX, and MDX
+
 ## 0.1.5
 
 ### Patch Changes

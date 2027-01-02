@@ -43,6 +43,11 @@ export function handleAction(
 	if (apiContext.isPrerendered) {
 		return undefined;
 	}
+	// A context built for a different route than the one being dispatched
+	// (for example, from before a rewrite) must not decide which action runs.
+	if (state.routeData && apiContext.routePattern !== state.routeData.route) {
+		return undefined;
+	}
 
 	const { action, setActionResult } = getActionContext(apiContext);
 	if (!action) {

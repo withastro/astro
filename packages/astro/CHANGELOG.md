@@ -1,5 +1,81 @@
 # astro
 
+## 7.5.8
+
+### Patch Changes
+
+- [`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes UI framework components without a `client:*` directive altering text that looks like an `<astro-static-slot>` or `<astro-slot>` tag, for example in `<script>` content or in HTML passed with `set:html`. Astro now removes only the slot wrappers that the renderer added around slot content
+- Updated dependencies [[`ee58ec5`](https://github.com/withastro/astro/commit/ee58ec5b8c4f2761db367baa0193f1e0be33b31f)]:
+  - @astrojs/runtime@0.1.9
+
+## 7.5.7
+
+### Patch Changes
+
+- [`f0e7d0e`](https://github.com/withastro/astro/commit/f0e7d0e8957b164d394db50ef9390b44b07f7b4c) Thanks [@astro-author](https://github.com/astro-author)! - Fixes rewrites from middleware with `next()` so that actions and endpoints use the rewritten route. Previously, an action targeted by the original request could still run, and an endpoint reached through the rewrite received the original `url`, `request`, `routePattern`, and `params`.
+
+## 7.5.6
+
+### Patch Changes
+
+- [`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f) Thanks [@astro-author](https://github.com/astro-author)! - Fixes attributes passed to the `<Code />` component, such as `title`, ending a surrounding `<noscript>` or `<iframe>` element early when their value contains its closing tag. `<` is now escaped in these attribute values
+
+- [#19214](https://github.com/withastro/astro/pull/19214) [`e586f14`](https://github.com/withastro/astro/commit/e586f14a5fa3c509b2e2ce1719ec40d98a26ee3b) Thanks [@mvvmm](https://github.com/mvvmm)! - Adds a documented way for Vite plugins to mark a module as data when `experimental.incrementalBuild` is enabled
+  
+  When one module holds data for many pages, any change to it re-renders every page that imports it. A plugin can now return `meta` with the module to leave it out of those pages' dependency hashes:
+  
+  ```ts
+  import type { IncrementalBuildModuleMeta } from 'astro';
+  
+  const meta: IncrementalBuildModuleMeta = { astroIncremental: { kind: 'content-data' } };
+  
+  // In the plugin's `load()` or `transform()` hook
+  return { code, meta };
+  ```
+  
+  A change to the module no longer re-renders those pages, so include the data each page uses in its `cacheKey`.
+
+- [#19213](https://github.com/withastro/astro/pull/19213) [`38b5edc`](https://github.com/withastro/astro/commit/38b5edc557ea36d442fc98a20c6e15bcf0f67c3b) Thanks [@mvvmm](https://github.com/mvvmm)! - Improves `experimental.incrementalBuild` performance when a page must re-render but its content file is unchanged, such as when its `cacheKey` covers other data. The build now adds only the content those pages need to the bundle, instead of bundling all content again.
+
+- [`ea6d49c`](https://github.com/withastro/astro/commit/ea6d49c0533508bdd20e3a789dac7b59f2ff6c9c) Thanks [@matthewp](https://github.com/matthewp)! - Fixes a bug where Astro could mistake plain text in content collections for image imports
+
+- [#19179](https://github.com/withastro/astro/pull/19179) [`418933e`](https://github.com/withastro/astro/commit/418933e3294021fa2e334f4b762abb96d4f11416) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a bug where mentioning `import.meta.env` in a comment caused private environment variables to be inlined into the server bundle
+
+- [#19200](https://github.com/withastro/astro/pull/19200) [`662a82a`](https://github.com/withastro/astro/commit/662a82a9516490afefa3f48d6bebd54fa43450c9) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a crash in `astro dev` and in adapters such as `@astrojs/vercel` and `@astrojs/netlify` when a `HEAD` request reaches a streaming endpoint that stops its stream on `request.signal`
+
+- [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae) Thanks [@astro-author](https://github.com/astro-author)! - Fixes slotted content of UI framework components without a `client:*` directive being altered when it contains text that looks like an `<astro-static-slot>` or `<astro-slot>` tag. Astro now removes only complete slot wrapper tags added by the renderer
+- Updated dependencies [[`08d50a2`](https://github.com/withastro/astro/commit/08d50a29ff9723f6b814a09adb1f26b8a65b158f), [`ea6d49c`](https://github.com/withastro/astro/commit/ea6d49c0533508bdd20e3a789dac7b59f2ff6c9c), [`14f50eb`](https://github.com/withastro/astro/commit/14f50eb120e55244cbcb44abb7b143ef9c60c2e1), [`82a9e9d`](https://github.com/withastro/astro/commit/82a9e9d979b00f204cf552dbe732670bca448eae)]:
+  - @astrojs/internal-helpers@0.14.2
+  - @astrojs/vite-plugin-astro@0.1.10
+  - @astrojs/runtime@0.1.8
+
+## 7.5.5
+
+### Patch Changes
+
+- [#19209](https://github.com/withastro/astro/pull/19209) [`0a348df`](https://github.com/withastro/astro/commit/0a348df2af48df6de548a29cf4dbb759cee2f3d5) Thanks [@mvvmm](https://github.com/mvvmm)! - Fixes `experimental.incrementalBuild` failing instead of falling back to a full content bundle when a pruned content entry error is wrapped in `Error.cause`, including across `experimental.parallelPrerender` worker threads.
+
+- [`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2) Thanks [@astro-author](https://github.com/astro-author)! - Fixes dynamic attribute values containing a closing tag such as `</noscript>` ending the surrounding `<noscript>` or `<iframe>` element early. Astro now escapes `<` in attribute values, in addition to `&` and `"`
+- Updated dependencies [[`af072f9`](https://github.com/withastro/astro/commit/af072f9db32b01ba55fa051b89000285004140b2)]:
+  - @astrojs/runtime@0.1.7
+
+## 7.5.4
+
+### Patch Changes
+
+- [`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `<astro-island>` attributes such as `component-export` and `component-url` not being HTML-escaped when rendering hydrated framework components
+
+- [#19099](https://github.com/withastro/astro/pull/19099) [`828cedf`](https://github.com/withastro/astro/commit/828cedfc8053dff8adc671cd2b62734de5cfa228) Thanks [@hrishikesh-k](https://github.com/hrishikesh-k)! - Fixes dynamic redirects to external URLs, such as `'/ext/[slug]': 'https://example.org/[slug]'`. Route params are now filled into the external URL, so `/ext/hello` redirects to `https://example.org/hello`. Params in the URL's host are left as written, so a request can't change which site the redirect leads to. The generated `_redirects` file also no longer points these redirects back at their own path, which made them loop on Netlify and Cloudflare.
+
+- [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a) Thanks [@astro-author](https://github.com/astro-author)! - Fixes plain objects with an `astro:jsx` property (for example, data from `JSON.parse()`) being rendered as HTML elements instead of as text in templates, JSX, and MDX
+
+- [#19192](https://github.com/withastro/astro/pull/19192) [`69c4820`](https://github.com/withastro/astro/commit/69c4820a09452f55b714fa3c91019168b6e057d8) Thanks [@astro-factory-author](https://github.com/apps/astro-factory-author)! - Fixes streaming endpoints that export `GET` but not `HEAD` continuing to run after a `HEAD` request. Astro now cancels the response body it discards for `HEAD` requests and, with the Node adapter, aborts `request.signal` first.
+
+- [`505f182`](https://github.com/withastro/astro/commit/505f182b2cf2e5ca47ddd5c24f75fad05c61dd34) Thanks [@astro-author](https://github.com/astro-author)! - Fixes the request URL on Node when the request target is not a plain path, such as an absolute-form target (`GET http://example.com/page`). Only the path and query of the target are used, and the host always comes from the validated `Host` or `X-Forwarded-Host` header
+- Updated dependencies [[`5a39e2d`](https://github.com/withastro/astro/commit/5a39e2d69580b066fa3f61272efa07a2f11d3542), [`0ae2a98`](https://github.com/withastro/astro/commit/0ae2a98f637ed4c2702ccf9ca9cb9b5cf105ca33), [`b53b9a3`](https://github.com/withastro/astro/commit/b53b9a3b56bd19f0021fa2e858a20f2d3c55370a)]:
+  - @astrojs/runtime@0.1.6
+  - @astrojs/vite-plugin-astro@0.1.9
+
 ## 7.5.3
 
 ### Patch Changes

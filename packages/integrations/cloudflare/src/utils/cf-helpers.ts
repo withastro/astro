@@ -16,6 +16,13 @@ export interface ManifestLike {
 }
 
 /**
+ * Redirects from the ASSETS binding (e.g. trailing-slash or path normalization)
+ * are returned to the client rather than followed inside the Worker, so the
+ * browser requests the asset at its canonical URL, as it would without a Worker.
+ */
+const ASSETS_FETCH_INIT: RequestInit = { redirect: 'manual' };
+
+/**
  * Returns a `Response` from the ASSETS binding if the request pathname
  * is a known static asset. Returns `undefined` otherwise.
  */
@@ -26,7 +33,10 @@ export function matchStaticAsset(
 ): Response | undefined {
 	const { pathname } = new URL(requestUrl);
 	if (manifest.assets.has(pathname)) {
-		return env.ASSETS.fetch(requestUrl.replace(/\.html$/, '')) as unknown as Response;
+		return env.ASSETS.fetch(
+			requestUrl.replace(/\.html$/, ''),
+			ASSETS_FETCH_INIT,
+		) as unknown as Response;
 	}
 	return undefined;
 }
@@ -41,6 +51,7 @@ export async function fallbackToAssets(
 ): Promise<Response | undefined> {
 	const asset = await env.ASSETS.fetch(
 		requestUrl.replace(/index.html$/, '').replace(/\.html$/, ''),
+		ASSETS_FETCH_INIT,
 	);
 	if (asset.status !== 404) {
 		return asset as unknown as Response;

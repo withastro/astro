@@ -77,17 +77,27 @@ export function createStaticHandler(
 			let pathname = urlPath;
 
 			if (headersMap && headersMap.length > 0) {
-				// Skip the body so this throwaway Request doesn't start consuming `req`
-				// before the SSR handler reads it (#18561).
-				const request = createRequestFromNodeRequest(req, {
-					skipBody: true,
-					port: options.port,
-				});
-				const routeData = app.match(request, true);
-				// The Request is only used for route matching above. Clean up the
-				// socket `close` listener that wireAbortController added, otherwise
-				// keep-alive connections accumulate listeners on every request.
-				getAbortControllerCleanup(req)?.();
+				let routeData: ReturnType<BaseApp['match']>;
+				try {
+					// Skip the body so this throwaway Request doesn't start consuming `req`
+					// before the SSR handler reads it (#18561).
+					const request = createRequestFromNodeRequest(req, {
+						skipBody: true,
+						port: options.port,
+					});
+					routeData = app.match(request, true);
+				} catch {
+					// `new Request()` rejects methods the Fetch standard forbids (e.g. `TRACE`).
+					// This handler runs synchronously inside the http listener, so a throw here
+					// would crash the process. Treat the request as matching no route and let it
+					// continue; the SSR handler has its own error handling for it.
+					routeData = undefined;
+				} finally {
+					// The Request is only used for route matching above. Clean up the
+					// socket `close` listener that wireAbortController added, otherwise
+					// keep-alive connections accumulate listeners on every request.
+					getAbortControllerCleanup(req)?.();
+				}
 				// Headers are keyed by base-less route paths. Dynamic routes built with
 				// `trailingSlash: "always"` are stored with a trailing slash (e.g. "/one/"),
 				// others without (e.g. "/one"), so strip config.base and the trailing slash

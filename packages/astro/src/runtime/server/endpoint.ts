@@ -1,5 +1,5 @@
 import colors from 'piccolore';
-import { REROUTABLE_STATUS_CODES } from '../../core/constants.js';
+import { abortRequestSymbol, REROUTABLE_STATUS_CODES } from '../../core/constants.js';
 import { AstroError } from '@astrojs/runtime/_internal/core/errors/errors.js';
 import { EndpointDidNotReturnAResponse } from '@astrojs/runtime/_internal/core/errors/errors-data.js';
 import type { FetchState } from '../../core/fetch/fetch-state.js';
@@ -72,6 +72,16 @@ export async function renderEndpoint(
 
 	if (method === 'HEAD') {
 		// make sure HEAD responses doesnt have body
+		if (response.body) {
+			// Nothing will read or cancel the discarded body, so a stream that produces data on its own
+			// (for example, server-sent events) would keep running. Abort the request first, so handlers
+			// that clean up on `request.signal` stop before their stream is closed, then cancel the body.
+			const abortRequest = state?.abortRequest ?? Reflect.get(request, abortRequestSymbol);
+			if (typeof abortRequest === 'function') abortRequest();
+			if (!response.body.locked) {
+				response.body.cancel().catch(() => {});
+			}
+		}
 		return new Response(null, response);
 	}
 
