@@ -654,6 +654,51 @@ describe('CSP Rendering', () => {
 		});
 	});
 
+	// A CSP `<meta>` policy only applies to content parsed after it
+	// (https://github.com/withastro/astro/issues/18606).
+	describe('Meta tag placement', () => {
+		it('places the CSP meta tag after <meta charset> and before head scripts in non-streaming renders', async () => {
+			const pipeline = createCspPipeline({ streaming: false });
+			const HeadScriptPage = createComponent(() => {
+				return render`<html><head><meta charset="utf-8"><title>Head</title><script src="/head-script.js"></script>${renderHead()}</head><body>${maybeRenderHead()}<h1>Test</h1></body></html>`;
+			});
+
+			const { html } = await renderPage(HeadScriptPage, pipeline);
+			const $ = cheerio.load(html);
+			const order = $('head')
+				.children()
+				.map((_, el) => {
+					const $el = $(el);
+					if ($el.attr('charset')) return 'charset';
+					if ($el.attr('http-equiv') === 'content-security-policy') return 'csp';
+					return el.tagName;
+				})
+				.get();
+
+			assert.deepEqual(order, ['charset', 'csp', 'title', 'script']);
+		});
+
+		it('places the CSP meta tag immediately after <head> when there is no <meta charset>', async () => {
+			const pipeline = createCspPipeline({ streaming: false });
+			const NoCharsetPage = createComponent(() => {
+				return render`<html><head><title>Head</title><script src="/head-script.js"></script>${renderHead()}</head><body>${maybeRenderHead()}<h1>Test</h1></body></html>`;
+			});
+
+			const { html } = await renderPage(NoCharsetPage, pipeline);
+			const $ = cheerio.load(html);
+			const order = $('head')
+				.children()
+				.map((_, el) => {
+					const $el = $(el);
+					if ($el.attr('http-equiv') === 'content-security-policy') return 'csp';
+					return el.tagName;
+				})
+				.get();
+
+			assert.deepEqual(order, ['csp', 'title', 'script']);
+		});
+	});
+
 	describe('Font Source Directive', () => {
 		it('should not inject font-src by default when fonts are not used', async () => {
 			const pipeline = createCspPipeline({
