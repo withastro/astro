@@ -45,10 +45,10 @@
   "devDependencies": {
     "@astrojs/vite-plugin-astro": "workspace:*",
     "@solidjs/vite-plugin": "^3.0.1",
-    "@solidjs/web": "^2.0.5",
+    "@solidjs/web": "^2.0.6",
     "astro-scripts": "workspace:*",
-    "solid-js": "^2.0.5",
-    "vite": "^8.4.2"
+    "solid-js": "^2.0.6",
+    "vite": "^8.4.6"
   },
   "publishConfig": {
     "provenance": true

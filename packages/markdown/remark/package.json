@@ -69,8 +69,8 @@
     "mdast-util-mdx": "^3.0.0",
     "mdast-util-mdx-expression": "^2.0.1",
     "mdast-util-mdx-jsx": "^3.2.2",
-    "rolldown": "~1.5.0",
-    "shiki": "^4.6.1"
+    "rolldown": "~1.6.0",
+    "shiki": "^4.8.3"
   },
   "publishConfig": {
     "provenance": true

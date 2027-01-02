@@ -15,11 +15,11 @@
     "@astrojs/react-renderer": "^0.1.8",
     "@astrojs/runtime": "^0.1.9",
     "@astrojs/vite-plugin-astro": "^0.1.10",
-    "@hono/node-server": "^2.1.11",
-    "@vitejs/plugin-react": "^6.3.1",
-    "hono": "^5.0.1",
+    "@hono/node-server": "^2.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "hono": "^5.0.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.6"
   }
 }

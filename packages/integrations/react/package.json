@@ -41,18 +41,18 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/react-renderer": "workspace:^",
-    "@vitejs/plugin-react": "^6.3.1"
+    "@vitejs/plugin-react": "^6.4.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
+    "@babel/core": "^8.1.9",
     "@rolldown/plugin-babel": "^0.3.2",
     "@types/babel__core": "^7.20.5",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
     "cheerio": "1.2.0",
-    "oxc-transform-react": "^0.158.0",
+    "oxc-transform-react": "^0.164.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
