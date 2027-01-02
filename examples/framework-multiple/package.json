@@ -18,15 +18,15 @@
     "@astrojs/solid-js": "^8.0.1",
     "@astrojs/svelte": "^9.1.7",
     "@astrojs/vue": "^7.1.7",
-    "@solidjs/web": "^2.0.5",
-    "@types/react": "^19.3.3",
+    "@solidjs/web": "^2.0.6",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.5.8",
     "preact": "^11.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "solid-js": "^2.0.5",
-    "svelte": "^5.60.2",
-    "vue": "^3.5.47"
+    "solid-js": "^2.0.6",
+    "svelte": "^5.63.1",
+    "vue": "^3.5.48"
   }
 }

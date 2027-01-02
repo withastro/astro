@@ -42,10 +42,10 @@
   },
   "devDependencies": {
     "@astrojs/vite-plugin-astro": "workspace:*",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "astro-scripts": "workspace:*",
-    "vite": "^8.4.2",
-    "vue": "^3.5.47"
+    "vite": "^8.4.6",
+    "vue": "^3.5.48"
   },
   "publishConfig": {
     "provenance": true

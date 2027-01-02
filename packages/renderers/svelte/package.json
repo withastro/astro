@@ -43,10 +43,10 @@
   },
   "devDependencies": {
     "@astrojs/vite-plugin-astro": "workspace:*",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "astro-scripts": "workspace:*",
-    "svelte": "^5.60.2",
-    "vite": "^8.4.2"
+    "svelte": "^5.63.1",
+    "vite": "^8.4.6"
   },
   "publishConfig": {
     "provenance": true

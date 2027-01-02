@@ -15,6 +15,6 @@
   "dependencies": {
     "@astrojs/node": "^11.2.3",
     "astro": "^7.5.8",
-    "hono": "^5.0.1"
+    "hono": "^5.0.7"
   }
 }

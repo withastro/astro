@@ -31,7 +31,7 @@
     "test": "astro-scripts test \"**/*.test.ts\"  --tsx true"
   },
   "dependencies": {
-    "@astrojs/language-server": "^2.17.4",
+    "@astrojs/language-server": "^2.17.5",
     "chokidar": "^6.0.1",
     "kleur": "^4.1.5",
     "yargs": "^18.2.1"
@@ -41,7 +41,7 @@
     "@types/yargs": "^17.0.35",
     "astro-scripts": "workspace:*",
     "tinyglobby": "^0.2.17",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.18"
   },
   "peerDependencies": {
     "typescript": "^5.0.0 || ^6.0.0"

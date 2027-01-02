@@ -39,7 +39,7 @@
   "dependencies": {
     "@astrojs/internal-helpers": "workspace:^",
     "@astrojs/runtime": "workspace:^",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "entities": "^9.0.0",
     "ultrahtml": "^1.7.0"
   },
@@ -51,13 +51,13 @@
   },
   "devDependencies": {
     "@astrojs/vite-plugin-astro": "workspace:*",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "astro-scripts": "workspace:*",
     "linkedom": "^0.18.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.6"
   },
   "publishConfig": {
     "provenance": true

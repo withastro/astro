@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.13",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.5.8",
     "react": "^19.3.1",

@@ -36,7 +36,7 @@
   "devDependencies": {
     "@types/node": "^22.10.6",
     "astro-scripts": "workspace:*",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3"
   }
 }
