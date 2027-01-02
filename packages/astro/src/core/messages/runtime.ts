@@ -396,6 +396,24 @@ export function printHelp({
 	console.log(message.join('\n') + '\n');
 }
 
+/**
+ * Whether the policy Astro renders allows inline `style` attributes, which Shiki relies on.
+ * They are governed by `style-src-attr` when the user scoped entries to it, and by `style-src`
+ * otherwise. Astro drops hashes from a directive containing `'unsafe-inline'`, so the keyword is
+ * honored by browsers.
+ */
+function cspAllowsInlineStyleAttributes(csp: AstroConfig['security']['csp']): boolean {
+	if (typeof csp !== 'object') return false;
+	const sources = partitionByKind({
+		resources: csp.styleDirective?.resources ?? [],
+		hashes: csp.styleDirective?.hashes ?? [],
+	});
+	const attributeActive =
+		sources.attribute.resources.length > 0 || sources.attribute.hashes.length > 0;
+	const governing = attributeActive ? sources.attribute : sources.default;
+	return governing.resources.includes("'unsafe-inline'");
+}
+
 export function warnIfCspWithShiki(config: AstroConfig, logger: AstroLogger): void {
 	// Check if CSP is enabled
 	const cspEnabled = config.security.csp !== false;
@@ -407,7 +425,7 @@ export function warnIfCspWithShiki(config: AstroConfig, logger: AstroLogger): vo
 		syntaxHighlight === 'shiki' ||
 		(typeof syntaxHighlight === 'object' && syntaxHighlight?.type === 'shiki');
 
-	if (isShiki) {
+	if (isShiki && !cspAllowsInlineStyleAttributes(config.security.csp)) {
 		logger.warn(
 			'config',
 			'Shiki syntax highlighting uses inline styles that are not compatible with Content Security Policy (CSP). ' +

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { warnIfCspResourceFallbackShadowing } from '../../../dist/core/messages/runtime.js';
+import {
+	warnIfCspResourceFallbackShadowing,
+	warnIfCspWithShiki,
+} from '../../../dist/core/messages/runtime.js';
 import { SpyLogger } from '../test-utils.ts';
 
 function configWithCsp(csp: unknown): any {
@@ -76,5 +79,73 @@ describe('warnIfCspResourceFallbackShadowing', () => {
 		const loggerTrue = new SpyLogger();
 		warnIfCspResourceFallbackShadowing(configWithCsp(true), loggerTrue);
 		assert.equal(cspWarnings(loggerTrue).length, 0);
+	});
+});
+
+describe('warnIfCspWithShiki', () => {
+	function shikiConfig(csp: unknown): any {
+		return { security: { csp }, markdown: { syntaxHighlight: 'shiki' } };
+	}
+
+	function shikiWarnings(logger: SpyLogger): string[] {
+		return logger.logs
+			.filter((l) => l.label === 'config' && l.level === 'warn' && /Shiki/.test(l.message))
+			.map((l) => l.message);
+	}
+
+	it('warns when CSP is enabled with the default policy', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(shikiConfig(true), logger);
+		assert.equal(shikiWarnings(logger).length, 1);
+	});
+
+	it('warns when style-src does not allow unsafe-inline', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(shikiConfig({ styleDirective: { resources: ["'self'"] } }), logger);
+		assert.equal(shikiWarnings(logger).length, 1);
+	});
+
+	it('does not warn when style-src allows unsafe-inline', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(
+			shikiConfig({ styleDirective: { resources: ["'self'", "'unsafe-inline'"] } }),
+			logger,
+		);
+		assert.equal(shikiWarnings(logger).length, 0);
+	});
+
+	it('does not warn when style-src-attr allows unsafe-inline', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(
+			shikiConfig({
+				styleDirective: { resources: [{ resource: "'unsafe-inline'", kind: 'attribute' }] },
+			}),
+			logger,
+		);
+		assert.equal(shikiWarnings(logger).length, 0);
+	});
+
+	it('warns when unsafe-inline is only scoped to style-src-elem', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(
+			shikiConfig({
+				styleDirective: { resources: [{ resource: "'unsafe-inline'", kind: 'element' }] },
+			}),
+			logger,
+		);
+		assert.equal(shikiWarnings(logger).length, 1);
+	});
+
+	it('warns when style-src-attr overrides an unsafe-inline style-src', () => {
+		const logger = new SpyLogger();
+		warnIfCspWithShiki(
+			shikiConfig({
+				styleDirective: {
+					resources: ["'unsafe-inline'", { resource: "'none'", kind: 'attribute' }],
+				},
+			}),
+			logger,
+		);
+		assert.equal(shikiWarnings(logger).length, 1);
 	});
 });
